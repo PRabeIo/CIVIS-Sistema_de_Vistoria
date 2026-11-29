@@ -106,7 +106,7 @@ CLIENTE
 3. Sistema cria vistoria automaticamente  
 4. Cliente agenda a data da vistoria  
 5. Vistoriador inicia vistoria  
-6. Vistoriador gera relatório técnico  
+6. Vistoriador faz a coleta em campo (cômodo por cômodo, com fotos; o rascunho fica salvo no servidor) e envia, o que gera o relatório técnico  
 7. Sistema aguarda validação do cliente  
 8. Cliente valida ou rejeita  
 9. Se validar → vistoriador finaliza  
@@ -156,24 +156,21 @@ datas e observações, mas não o status.
 
 O backend segue arquitetura em camadas (Layered Architecture), com separação clara entre camada HTTP, regras de negócio e persistência.
 
-routes → definição das rotas (/api/...) e aplicação de middlewares  
-controllers → camada HTTP: valida req/res, chama services e retorna JSON  
-services → regras de negócio + acesso ao banco (queries SQL)  
-middlewares → autenticação (JWT) e autorização (roles)  
-config → conexão com o banco
-utils → helpers (JWT)
+- `routes` → rotas (`/api/...`) e middlewares de cada uma
+- `controllers` → camada HTTP: valida a entrada (zod), chama os services e devolve JSON
+- `services` → regras de negócio e acesso ao banco (SQL com postgres.js)
+- `domain` → máquina de estados da vistoria, papéis, códigos de erro, LGPD
+- `validacao` → schemas zod de entrada
+- `middlewares` → sessão, papéis, segurança (helmet, limites) e tratamento central de erros
+- `config` → ambiente, banco, transação e logger (pino)
 
 ### Arquitetura Frontend
 
-O frontend foi completamente refatorado para garantir:
-
-- Layout 100% responsivo (desktop e mobile)
-- CSS escopado por página (evitando vazamento de estilos)
-- Componentes desacoplados
-- Navbar centralizada e configurável via `navConfig.js`
-- Estilos compartilhados organizados em `src/pages/styles`
-
-Cada página possui seu próprio arquivo CSS ou utiliza estilos globais padronizados quando necessário (ex: páginas de Perfil, Cadastro e EditarPerfil).
+- React 19 + Vite, TanStack Query para dados do servidor, react-hook-form + zod nos formulários
+- Design system em `src/ui` (Input, Select, Table, StatusBadge, toasts e diálogos de confirmação)
+- Um único layout com navbar (`src/layout/AppLayout.tsx`), itens por perfil em `src/utils/navConfig.ts`
+- Endereços das telas centralizados em `src/rotas.ts`; rotas antigas redirecionam para as novas
+- Utilizável em celular (375 px); um teste limita o tamanho do CSS e proíbe cores fora dos tokens
 
 ---
 
@@ -213,9 +210,7 @@ O sistema utiliza autenticação baseada em JWT com controle de acesso por perfi
 - Listagens mostram o CPF mascarado (`***.456.789-**`); o CPF completo só aparece no detalhe para o admin e no perfil do próprio usuário.
 - A IA (Gemini) não recebe nome, CPF nem contato: só a avaliação dos cômodos. As observações livres são limitadas a 2000 caracteres e passam por limpeza (caracteres invisíveis, marcadores de prompt e frases que tentam dar ordens ao modelo) antes de ir para o prompt.
 
-Se token expirar:
-- frontend remove token
-- redireciona para login
+Se a sessão expirar e o refresh falhar, o frontend volta para o login.
 
 ---
 
@@ -224,27 +219,27 @@ Se token expirar:
 ```bash  
 CIVIS/
  ├── backend/
- │   ├── src/
- │   │   ├── controllers/
- │   │   ├── routes/
- │   │   ├── services/
- │   │   ├── middlewares/
- │   │   ├── utils/
- │   │   └── config/
- │   ├── uploads/
- │   │   ├── clientes/
- │   │   ├── empreendimentos/
- │   │   └── funcionarios/
- │   ├── relatorios/
- │   └── server.js
+ │   ├── src/              # TypeScript
+ │   │   ├── routes/ controllers/ services/
+ │   │   ├── domain/ validacao/ middlewares/
+ │   │   ├── config/ emails/ utils/ cli/
+ │   │   ├── app.ts
+ │   │   └── server.ts
+ │   ├── migrations/       # schema do banco (SQL, em ordem)
+ │   ├── scripts/          # migrate, seed
+ │   ├── tests/            # integração (Vitest + supertest + Postgres)
+ │   ├── uploads/          # avatares e imagens de empreendimento (públicos)
+ │   └── storage/          # relatórios e fotos em dev (privado, fora do Git)
  │
  ├── frontend/
- │   ├── src/
- │   │   ├── pages/
- │   │   ├── services/
- │   │   └── utils/
- │   └── public/
+ │   └── src/
+ │       ├── pages/        # telas por perfil (HomeAdm, HomeCliente, HomeVistoriador, Vistoria...)
+ │       ├── ui/           # design system
+ │       ├── layout/ auth/ services/ utils/ validacao/
+ │       ├── rotas.ts
+ │       └── main.tsx
  │
+ ├── docs/API.md           # referência das rotas
  ├── diagramas/
  └── docker-compose.yml
 ```  
@@ -261,8 +256,9 @@ Tabelas principais:
 - funcionario: perfil 1:1 de admin e vistoriador (`id` = `usuario.id`)
 - empreendimento
 - imovel
-- vistoria
-- relatoriotecnico
+- vistoria, vistoria_evento (histórico/auditoria), vistoria_comodo e vistoria_foto (coleta em campo)
+- relatorio (versões do PDF) e relatorio_job (fila da geração em segundo plano)
+- sessao e redefinicao_senha
 
 O schema é criado **só por migrations** (`backend/migrations/*.sql`), aplicadas em ordem pelo
 `backend/scripts/migrate.js`, que registra cada uma em `schema_migrations`.
@@ -297,11 +293,15 @@ Principais grupos de rotas:
 - /funcionarios → gestão de funcionários (admin)
 - /empreendimentos → gestão de empreendimentos
 - /imoveis → imóveis vinculados a clientes
-- /vistorias → fluxo completo da vistoria
-- /relatorio → geração e acesso a relatórios
+- /vistorias → fluxo completo da vistoria, painel do admin, coleta em campo, fotos e relatórios
+- /relatorio → geração do relatório
+- /vistoriadores → lista de vistoriadores (admin)
 
-Todas as rotas (exceto login e cadastro) exigem JWT:
-Authorization: Bearer TOKEN
+Todas as rotas, exceto login, cadastro, refresh e recuperação de senha, exigem sessão: o cookie
+`civis_at` (navegador) ou `Authorization: Bearer TOKEN` (scripts e testes). Erros seguem um formato
+único: `{ "erro": { "codigo", "mensagem", "campos"?, "requestId" } }`.
+
+A lista completa de rotas, com quem pode chamar cada uma, está em [docs/API.md](docs/API.md).
 
 ---
 
@@ -456,8 +456,10 @@ cd frontend && npm test && npm run lint && npm run typecheck
 
 ### TypeScript
 
-O projeto está migrando para TypeScript de forma incremental: `.js` e `.ts` convivem, e só os arquivos
-TypeScript são checados (`npm run typecheck`). Arquivos novos ou reescritos devem ser `.ts`/`.tsx`.
+O backend (`src/`) é todo TypeScript strict. No frontend, a base (rotas, utils, auth, ui, layout e as
+telas reescritas) é `.ts`/`.tsx`; cerca de 35 telas antigas ainda são `.jsx` e não são checadas
+(`checkJs: false`). Arquivos novos ou reescritos devem ser `.ts`/`.tsx`. O CI roda `npm run typecheck`
+nos dois.
 
 No backend, `npm run dev` usa `tsx watch`; para produção, `npm run build` gera `dist/` e
 `npm start` roda `node dist/server.js`.
@@ -467,7 +469,7 @@ antes da suíte.
 
 No frontend, `npm run check:imports` (também rodado pelo `npm run build`) confere se todo import
 relativo existe com a mesma caixa de letras: no Windows `Home.css` acha `home.css`, no Linux não.
-Os endereços das telas ficam em `src/rotas.js`, e um teste garante que nenhum link aponta para
+Os endereços das telas ficam em `src/rotas.ts`, e um teste garante que nenhum link aponta para
 uma rota inexistente ou de outro perfil.
 
 ---
@@ -495,36 +497,34 @@ Caso a variável `GEMINI_API_KEY` não esteja configurada, o sistema gera um rel
 ## Regras de negócio implementadas
 
 - Vistoria só pode ser iniciada se estiver agendada
-- Apenas o vistoriador que iniciou pode finalizar
-- Cliente pode validar ou rejeitar vistorias
-- Vistoria rejeitada encerra o ciclo atual
-- Token expirado força logout automático
+- Apenas o vistoriador atribuído coleta, envia e finaliza
+- Cliente valida ou rejeita com motivo; rejeição volta para revisão (até `MAX_REVISOES`, depois o admin decide)
+- Um imóvel tem no máximo uma vistoria em aberto
+- Até 10 fotos por cômodo, comprimidas no celular antes do envio
 - Não é possível agendar datas no passado
+- Imóveis e empreendimentos são excluídos logicamente (soft delete)
 
 ---
 
 ## Roadmap (próximas melhorias)
 
-- Soft delete de Imóveis/Empreendimentos
-- Edição de Imóveis/Empreendimentos
-- Reativar fluxo de Reagendamento: caso o cliente rejeite, permite novo agendamento da vistoria
-- Histórico de vistorias para o Vistoriador
-- Logs administrativos para o Administrador
-- Dashboard com métricas
+Ver a seção "Pós-MVP" do [Planning.md](Planning.md): acessibilidade e performance, nova página
+inicial, app instalável (PWA), monitoramento de erros, backup e as telas antigas em TypeScript.
 
 ---
 
 ## Stack Tecnológico
 
 ### Frontend
-- React (Vite)
-- React Router DOM
-- Framer Motion
+- React 19 + Vite, TypeScript
+- React Router, TanStack Query, react-hook-form + zod
+- Vitest + Testing Library
 
 ### Backend
-- Node.js
-- Express
-- PostgreSQL (Supabase)
+- Node.js 22, Express, TypeScript
+- PostgreSQL (Supabase) com postgres.js
+- zod, pino, nodemailer
+- Vitest + supertest
 - Google Gemini API (geração de relatórios técnicos humanizados)
 - PDFKit
 

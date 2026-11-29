@@ -334,17 +334,19 @@ stateDiagram-v2
 
 ## Definição de "pronto para produção"
 
-- [ ] Nenhuma resposta da API expõe senha, hash, token ou erro interno.
-- [ ] Relatórios e fotos só são acessíveis por quem tem permissão.
-- [ ] Todos os fluxos dos 3 perfis funcionam ponta a ponta, cobertos por testes de integração.
-- [ ] Transições de status passam exclusivamente pela máquina de estados e ficam auditadas.
-- [ ] E-mails transacionais reais e recuperação de senha funcionando.
-- [ ] Nenhum `alert()`, nenhuma URL `localhost` fixa, nenhuma navbar duplicada.
-- [ ] Telas principais utilizáveis em celular (375 px), Lighthouse Acessibilidade ≥ 90.
-- [ ] Migrations + seed criam o ambiente do zero; CI verde; staging publicado com HTTPS.
-- [ ] Logs estruturados, healthcheck, monitoramento de erros e backup verificados.
-- [ ] Backend e frontend em TypeScript strict, com `typecheck` no CI.
-- [ ] README e documentação da API atualizados.
+Conferido em 29/11/2026 (cada item diz o que comprova ou o que falta):
+
+- [x] Nenhuma resposta da API expõe senha, hash, token ou erro interno. *(só `usuario.service` lê `senha_hash`; erro central sem SQL/stack; testes em usuario, sessao, erros-validacao, bugs e painel)*
+- [x] Relatórios e fotos só são acessíveis por quem tem permissão. *(storage privado; arquivos-seguranca e coleta testam outro usuário → 404 e sem sessão → 401)*
+- [x] Todos os fluxos dos 3 perfis funcionam ponta a ponta, cobertos por testes de integração. *(vistoria-status: fluxo completo, revisões, reagendamento, cancelamento; coleta, atribuicao, nova-vistoria; não há E2E no navegador)*
+- [x] Transições de status passam exclusivamente pela máquina de estados e ficam auditadas. *(gatilho no banco recusa UPDATE de status por fora; cada transição grava `vistoria_evento`)*
+- [ ] E-mails transacionais reais e recuperação de senha funcionando. *(código pronto com `EMAIL_DRIVER=smtp`; falta provedor real no deploy)*
+- [x] Nenhum `alert()`, nenhuma URL `localhost` fixa, nenhuma navbar duplicada. *(teste semAlert; `localhost` só como padrão de dev em `config.ts`, o deploy precisa definir `VITE_SERVER_URL`; navbar só no AppLayout)*
+- [ ] Telas principais utilizáveis em celular (375 px), Lighthouse Acessibilidade ≥ 90. *(375 px conferido no navegador; Lighthouse ainda não rodado)*
+- [ ] Migrations + seed criam o ambiente do zero; CI verde; staging publicado com HTTPS. *(migrations do zero no CI e seed-dev testado; falta ver o CI verde e publicar staging)*
+- [ ] Logs estruturados, healthcheck, monitoramento de erros e backup verificados. *(pino + `/health` prontos; falta Sentry (O7) e backup (O8))*
+- [ ] Backend e frontend em TypeScript strict, com `typecheck` no CI. *(backend todo TS strict; ~35 telas `.jsx` no front ficam para o T6)*
+- [x] README e documentação da API atualizados. *(README revisado; rotas em `docs/API.md`)*
 
 ---
 

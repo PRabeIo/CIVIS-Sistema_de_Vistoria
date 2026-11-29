@@ -101,6 +101,9 @@ describe('U9: coleta em campo', () => {
     const ver = await request(app).get(`/api/vistorias/${id}/fotos/${idfoto}`).set(bearer(cliente));
     expect(ver.status).toBe(200);
     expect(ver.headers['content-type']).toBe('image/png');
+    // quem não vê a vistoria não vê a foto
+    expect((await request(app).get(`/api/vistorias/${id}/fotos/${idfoto}`).set(bearer(outroVistoriador))).status).toBe(404);
+    expect((await request(app).get(`/api/vistorias/${id}/fotos/${idfoto}`)).status).toBe(401);
 
     const [{ storage_chave: chave }] = await sql`SELECT storage_chave FROM vistoria_foto WHERE id = ${idfoto}`;
     expect(fs.existsSync(path.join(STORAGE_LOCAL_DIR, chave))).toBe(true);
