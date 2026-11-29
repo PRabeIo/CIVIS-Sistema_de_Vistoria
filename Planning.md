@@ -4,7 +4,7 @@
 >
 > Baseado na análise completa do código feita em 25/11/2026 (branch `main`, commit `7924985`).
 >
-> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Próximo: Fase 3 (U1 design system → U2 layout → U4 camada de dados) ou Fase 4 (O3 CI, que destrava o "vermelho é corrigido antes"). Detalhes no [checklist](#checklist-de-acompanhamento).
+> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Fase 4: O1 · O2 · O3 · O4 · O5 · T5 (+ R4). Próximo: Fase 3 (U1 design system → U2 layout → U4 camada de dados) e O6 (deploy, depende de contas externas). Detalhes no [checklist](#checklist-de-acompanhamento).
 
 ---
 
@@ -489,17 +489,35 @@ stateDiagram-v2
   - **F7** (adiantado, era P2): status `Vistoria Cancelada` no CHECK, `PUT /vistorias/:id/cancelar` (admin, motivo obrigatório, só antes do início) e botão "Cancelar vistoria" no detalhe do admin.
   - Rejeição aceita `motivo` opcional (a tela pergunta); fica no histórico.
   - Testes: `backend/tests/vistoria-status.test.ts` (21 novos, 153 no total): cada ação × cada status × cada papel, fluxo completo pela API com o histórico esperado, 409/404/403, PUT do admin sem status, gatilho do banco e cancelamento. Verificado no navegador: histórico e cancelamento como admin.
-- [x] R1 · [x] R2 · [ ] R3 · [ ] R4 · [ ] R5
+- [x] R1 · [x] R2 · [ ] R3 · [x] R4 · [ ] R5
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
 - [ ] U1 · [ ] U2 · [ ] U3 · [ ] U4 · [ ] U5 · [ ] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
 
 ### Fase 4
-- [ ] O1 · [ ] O2 · [ ] O3 · [ ] O4 · [ ] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10
+- [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10
+- Notas de O4 e R4:
+  - **O4:** `@vitest/coverage-v8`; `npm run test:coverage` exige 70% de linhas e instruções em `src/services` e `src/domain` (o CI roda esse script no lugar do `npm test`). Hoje: 73% linhas, 70,6% instruções, 70,6% funções, 59% ramos. Relatório HTML em `backend/coverage/` (ignorado no git).
+  - Testes novos (`ia-storage-imovel.test.ts`, 9): o **driver Supabase** do storage, que nunca tinha teste (pendência do S2), contra um servidor HTTP falso local (salvar, ler, URL assinada, inexistente, fora do ar, chave inválida, cabeçalhos com a chave); IA com cliente falso; listagens e edição de imóveis.
+  - **R4** (adiantado, era P2): `GEMINI_MODEL` (troca de modelo sem deploy), `GEMINI_TIMEOUT_MS` (padrão 30 s) e `GEMINI_TENTATIVAS` (padrão 2; JSON inválido também conta como falha), validados no `env.ts`. A métrica de uso do fallback é o `relatorio.gerado_por_ia` de cada versão, e cada fallback gera um `warn` no log (O5). `definirClienteIA()` troca o cliente nos testes.
+  - 230 testes no total.
+
+- Notas de O1 e O2:
+  - **O1:** `npm run seed:dev` (`scripts/seed-dev.ts`): o seed mínimo + 3 empreendimentos, 4 clientes, 2 vistoriadores e 11 vistorias cobrindo **todos os status** (uma no pool para as próximas 24 h, para o lembrete), com histórico; as que já têm relatório recebem dados do formulário e um job `regerar`, e o worker gera os PDFs. `npm run db:reset` agora usa este seed; os testes continuam no seed mínimo. Teste `seed-dev.test.ts` confere todos os status e os PDFs gerados pela fila.
+  - **O2:** `backend/Dockerfile` (build com `tsc`, imagem final só com dependências de produção, usuário `node`, `HEALTHCHECK` no `/health`, aplica as migrations na subida) e `frontend/Dockerfile` (vite build + nginx com fallback da SPA). `docker compose up --build` sobe banco + API (http://localhost:3001) + front (http://localhost:8080), com e-mail em log e storage em volume. Verificado: imagens construídas, `/health` ok com migrations conferidas, SPA respondendo em rota interna.
+  - **Corrigido junto:** o `npm run build` não copiava `src/assets` (o fundo do PDF sumia em produção) e deixava arquivos velhos em `dist/`; agora limpa `dist` e copia os assets.
+  - Teste do lembrete isolado das vistorias de outros arquivos (o vitest não roda os arquivos em ordem alfabética).
+
+- Notas de O3, O5 e T5:
+  - **O3/T5:** `.github/workflows/ci.yml` em todo push e PR na `main`: backend (lint, typecheck, testes com Postgres 17 de serviço, build, `npm audit --audit-level=high`) e frontend (lint, typecheck, testes, `vite build` em Linux, audit). As migrations rodam do zero em todo teste (`globalSetup`), o que já cobre o "CI aplica as migrations num banco vazio" do O1. **Ainda não rodou no GitHub:** roda no primeiro push.
+  - Para o audit passar: `npm audit fix` nos dois projetos (body-parser, multer, path-to-regexp, proxy-addr, protobufjs...) e `nodemailer` 7 → 10 (major; a API usada não mudou, testes verdes).
+  - **O5:** `pino` + `pino-http` (`src/config/logger.ts`): JSON por linha com `req.id` (o mesmo do `X-Request-Id`), método, caminho **sem query string**, status, tempo e usuário (id/papel). 5xx = error, 4xx = warn. `redact` oculta senha, token, refresh, CPF, assinatura, `Authorization`, cookies e `Set-Cookie`. Nível por `LOG_LEVEL` (silencioso nos testes). Os `console.*` da API viraram `logger` (CLI e validação do env continuam no console). O uso do fallback da IA agora é logado (`warn`, risco 5 / R4).
+  - **`GET /health`** (fora de `/api`, sem log de acesso): `{ status, banco, uptime_s, versao }`, 503 se o banco não responde em 2 s, `Cache-Control: no-store`.
+  - Testes: `backend/tests/saude-logs.test.ts` (3 novos, 220 no total). Verificado no servidor de dev: linha de log de uma requisição com query string (a query não aparece) e o `/health`.
 
 ### Trilha TypeScript
-- [x] T1 · [ ] T2 · [ ] T3 · [ ] T4 · [ ] T5 · [ ] T6
+- [x] T1 · [ ] T2 · [ ] T3 · [ ] T4 · [x] T5 · [ ] T6
 - Notas do T1:
   - TypeScript 6, `strict`, `allowJs` sem `checkJs`. Backend: `tsconfig.json` (checagem de `src`, `scripts` e `tests`) e `tsconfig.build.json` (`src` → `dist`). `nodemon` foi trocado por `tsx watch`.
   - O backend continua CommonJS em tempo de execução até o fim do T3. Os `.ts` usam sintaxe `import`/`export`, compilada para `require`.

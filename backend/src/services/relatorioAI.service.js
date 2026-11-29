@@ -7,6 +7,27 @@ function getAI() {
   return ai;
 }
 
+/** Testes: troca o cliente da IA (objeto com `models.generateContent`); `null` volta ao Gemini. */
+function definirClienteIA(cliente) {
+  ai = cliente;
+}
+
+// R4: modelo, tempo limite e tentativas configuráveis por env (troca de modelo sem deploy de código).
+const MODELO_PADRAO = "gemini-3-flash-preview";
+const config = () => ({
+  modelo: process.env.GEMINI_MODEL || MODELO_PADRAO,
+  timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 30_000,
+  tentativas: Number(process.env.GEMINI_TENTATIVAS) || 2,
+});
+
+function comTempoLimite(promessa, ms) {
+  let timer;
+  const limite = new Promise((_, rej) => {
+    timer = setTimeout(() => rej(new Error(`IA não respondeu em ${ms} ms.`)), ms);
+  });
+  return Promise.race([promessa, limite]).finally(() => clearTimeout(timer));
+}
+
 function montarPrompt(context) {
   return `
 Você é um engenheiro civil responsável por elaborar relatórios técnicos de vistoria imobiliária (pt-BR).
@@ -149,17 +170,37 @@ function extrairJsonSeguro(text) {
   throw new Error("IA não retornou JSON válido.");
 }
 
+/**
+ * R4: chama a IA com tempo limite e repete (até GEMINI_TENTATIVAS) se ela falhar ou devolver um JSON
+ * inválido. Se todas falharem, lança: quem chama usa o texto padrão (fallback) e registra no log;
+ * a versão do relatório guarda `gerado_por_ia`, que serve de métrica de uso do fallback.
+ */
 async function gerarRelatorioIA(context) {
-  const model = "gemini-3-flash-preview";
+  const { tentativas } = config();
+  let ultimoErro;
+  for (let i = 1; i <= tentativas; i++) {
+    try {
+      return await tentarGerar(context);
+    } catch (err) {
+      ultimoErro = err;
+    }
+  }
+  throw ultimoErro;
+}
 
-  const resp = await getAI().models.generateContent({
-    model,
-    contents: montarPrompt(context),
-    generationConfig: {
-      temperature: 0.2,
-      topP: 0.8,
-    },
-  });
+async function tentarGerar(context) {
+  const { modelo, timeoutMs } = config();
+  const resp = await comTempoLimite(
+    getAI().models.generateContent({
+      model: modelo,
+      contents: montarPrompt(context),
+      generationConfig: {
+        temperature: 0.2,
+        topP: 0.8,
+      },
+    }),
+    timeoutMs,
+  );
 
   const text = (resp.text || "").trim();
   const json = extrairJsonSeguro(text);
@@ -196,4 +237,4 @@ async function gerarRelatorioIA(context) {
   return limitarTamanhos(json);
 }
 
-module.exports = { gerarRelatorioIA, montarPrompt, validarRelatorioJSON };
+module.exports = { gerarRelatorioIA, montarPrompt, validarRelatorioJSON, definirClienteIA, MODELO_PADRAO };

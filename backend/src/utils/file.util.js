@@ -7,7 +7,7 @@ function safeUnlink(filePath) {
     }
   } catch (err) {
     // não estoura erro por falha de limpeza
-    console.warn("[safeUnlink] Falha ao remover arquivo:", filePath, err.message);
+    require("../config/logger").logger.warn({ err, arquivo: filePath }, "falha ao remover arquivo");
   }
 }
 

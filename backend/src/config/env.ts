@@ -49,6 +49,10 @@ const schema = z
     SUPABASE_BUCKET_RELATORIOS: z.string().optional(),
 
     GEMINI_API_KEY: z.string().optional(),
+    // R4: modelo, tempo limite (ms) e tentativas da IA
+    GEMINI_MODEL: z.string().optional(),
+    GEMINI_TIMEOUT_MS: inteiro(1000, 300_000),
+    GEMINI_TENTATIVAS: inteiro(1, 5),
 
     // E1: e-mail
     EMAIL_DRIVER: z.enum(['smtp', 'ethereal', 'log'], { error: 'use smtp, ethereal ou log' }).optional(),

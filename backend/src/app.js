@@ -4,6 +4,8 @@ const cookieParser = require('cookie-parser');
 const path = require('path');
 const { requestId, rotaNaoEncontrada, tratarErros } = require('./middlewares/erro.middleware');
 const { cabecalhosSeguranca } = require('./middlewares/seguranca.middleware');
+const { logRequisicoes } = require('./config/logger');
+const { verificarSaude } = require('./services/saude.service');
 
 const app = express();
 
@@ -16,6 +18,7 @@ const origensPermitidas = (process.env.CORS_ORIGIN || 'http://localhost:5173')
 
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
 app.use(requestId);
+app.use(logRequisicoes); // O5
 app.use(cabecalhosSeguranca); // S4
 app.disable('x-powered-by');
 app.use(cors({ origin: origensPermitidas, credentials: true }));
@@ -26,6 +29,13 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // S2: relatórios NÃO são servidos estaticamente; ver GET /api/vistorias/:id/relatorio.
+
+// O5: healthcheck (app + banco) para o balanceador/monitoramento; sem dados sensíveis
+app.get('/health', async (_req, res) => {
+  const saude = await verificarSaude();
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(saude.status === 'ok' ? 200 : 503).json(saude);
+});
 
 // Rotas da API
 app.use('/api', require('./routes'));

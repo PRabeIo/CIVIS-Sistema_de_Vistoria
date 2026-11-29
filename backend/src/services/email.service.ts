@@ -4,6 +4,7 @@
 // - EMAIL_DRIVER=log (padrão nos testes): não envia; guarda em memória (`caixaDeSaida`) e loga o assunto.
 // O envio nunca derruba a requisição nem o servidor (B13): `enviar` agenda e registra a falha no log.
 import nodemailer, { type Transporter } from 'nodemailer';
+import { logger } from '../config/logger';
 
 export interface Mensagem {
   para: string;
@@ -50,7 +51,7 @@ function obterTransporter(): Promise<Transporter> {
       });
     }
     const conta = await nodemailer.createTestAccount();
-    console.log('[email] Ethereal pronto (dev): os e-mails não saem de verdade; veja o link de cada um no log.');
+    logger.info('e-mail: Ethereal pronto (dev); os e-mails não saem de verdade, o link de cada um vai para o log');
     return nodemailer.createTransport({
       host: 'smtp.ethereal.email',
       port: 587,
@@ -69,14 +70,13 @@ export async function enviarAgora(m: Mensagem): Promise<void> {
   if (driver() === 'log') {
     caixaDeSaida.push(m);
     // dev: mostra o texto (com os links) no console, como o link do Ethereal; produção exige smtp (env.ts)
-    if (process.env.NODE_ENV !== 'test') console.log(`[email] (log) para ${m.para}: ${m.assunto}
-${m.texto}`);
+    logger.info({ assunto: m.assunto, texto: m.texto }, 'e-mail (driver log)');
     return;
   }
   const t = await obterTransporter();
   const info = await t.sendMail({ from: remetente(), to: m.para, subject: m.assunto, html: m.html, text: m.texto });
   const link = nodemailer.getTestMessageUrl(info);
-  if (link) console.log(`[email] "${m.assunto}" para ${m.para}: ${link}`);
+  if (link) logger.info({ assunto: m.assunto, link }, 'e-mail enviado (Ethereal)');
 }
 
 const pendentes = estado.pendentes;
@@ -85,7 +85,7 @@ const pendentes = estado.pendentes;
 export function emSegundoPlano(descricao: string, fn: () => Promise<void>): void {
   const p: Promise<void> = Promise.resolve()
     .then(fn)
-    .catch((err) => console.error(`[email] falha em ${descricao}:`, (err as Error)?.message || err))
+    .catch((err) => logger.error({ err, tarefa: descricao }, 'falha em tarefa de e-mail'))
     .finally(() => pendentes.delete(p));
   pendentes.add(p);
 }

@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import PDFDocument from 'pdfkit';
 import db from '../config/db';
+import { logger } from '../config/logger';
 import { emTransacao, type Executor } from '../config/transacao';
 import { AppError } from '../domain/erros';
 import { sanitizarTextoParaIA } from '../domain/textoIA';
@@ -238,7 +239,7 @@ async function enviarFotos(idvistoria: number, arquivos: ArquivoEnviado[]): Prom
     try {
       await storage.salvar(chave, file.buffer, file.mimetype);
     } catch (err) {
-      console.error(`[relatorio] falha ao salvar foto da vistoria ${idvistoria}:`, err);
+      logger.error({ err, idvistoria }, 'falha ao salvar foto da vistoria');
       throw new AppError(502, 'STORAGE_INDISPONIVEL', 'Não foi possível salvar as fotos agora. Tente novamente em instantes.');
     }
     (porComodo[comodo] ??= []).push({ chave, tipo: file.mimetype });
@@ -426,7 +427,8 @@ async function gerarPdfDosDados(idvistoria: number, d: Detalhes): Promise<{ pdf:
   try {
     relatorioIA = await gerarRelatorioIA(contextIA);
   } catch (e) {
-    console.error('[IA] Falha ao gerar relatório via Gemini. Usando fallback:', (e as Error)?.message || e);
+    // R4/risco 5: registra quando o fallback é usado
+    logger.warn({ err: e, idvistoria }, 'IA indisponível: relatório com o texto padrão (fallback)');
   }
   return { pdf: await montarPdf(d, comodosAtivos, fotos, relatorioIA), geradoPorIA: Boolean(relatorioIA) };
 }
@@ -437,7 +439,7 @@ async function enviarPdf(idvistoria: number, pdf: Buffer): Promise<string> {
   try {
     await storage.salvar(chave, pdf, 'application/pdf');
   } catch (err) {
-    console.error(`[relatorio] falha ao salvar o PDF da vistoria ${idvistoria}:`, err);
+    logger.error({ err, idvistoria }, 'falha ao salvar o PDF da vistoria');
     throw new AppError(502, 'STORAGE_INDISPONIVEL', 'Não foi possível salvar o relatório agora. Tente novamente em instantes.');
   }
   return chave;
@@ -582,7 +584,7 @@ async function processarJob(job: Job): Promise<void> {
     // mensagem de negócio vai para a tela; o resto só para o log (B11: a vistoria fica como estava)
     const msg = err instanceof AppError ? err.message : ERRO_GENERICO;
     if (!(err instanceof AppError) || err.status >= 500) {
-      console.error(`[relatorio] job ${job.id} (vistoria ${job.idvistoria}) falhou:`, err);
+      logger.error({ err, job: job.id, idvistoria: job.idvistoria }, 'job de relatório falhou');
     }
     await db`UPDATE relatorio_job SET status = 'erro', concluido_em = now(), erro = ${msg} WHERE id = ${job.id}`;
   }
@@ -609,7 +611,7 @@ export function processarFila(): Promise<number> {
 /** Acorda o worker logo após um pedido (sem esperar o próximo ciclo do intervalo). */
 function dispararWorker(): void {
   setImmediate(() => {
-    processarFila().catch((err) => console.error('[relatorio] falha no worker:', err));
+    processarFila().catch((err) => logger.error({ err }, 'falha no worker de relatórios'));
   });
 }
 

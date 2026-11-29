@@ -163,6 +163,9 @@ describe('E2: lembrete 24 h antes', () => {
   it('envia uma vez para as agendadas nas próximas 24 h; reagendar libera um novo lembrete', async () => {
     const amanha = await vistoriaEm(STATUS.agendada, true, daqui(20));
     const longe = await vistoriaEm(STATUS.agendada, true, daqui(24 * 5));
+    // isola o teste: vistorias de outros arquivos (ex.: seed:dev) não entram nesta rodada
+    await sql`UPDATE vistoria SET lembrete_enviado_em = now()
+              WHERE lembrete_enviado_em IS NULL AND idvistoria NOT IN (${amanha}, ${longe})`;
 
     await enviarLembretes();
     const m = await enviados();

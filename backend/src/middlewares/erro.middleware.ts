@@ -2,6 +2,7 @@
 import { randomUUID } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { MulterError } from 'multer';
+import { logger } from '../config/logger';
 import { AppError, type CodigoErro } from '../domain/erros';
 
 /** Formato padrão de erro da API (o antigo campo `error` saiu no B3). */
@@ -77,8 +78,8 @@ export function tratarErros(err: unknown, req: Request, res: Response, _next: Ne
   }
 
   // 500: loga tudo internamente, responde só o id para rastrear.
-  console.error(`[erro ${req.id}] ${req.method} ${req.originalUrl}`, err);
+  logger.error({ err, requestId: req.id, method: req.method, url: req.originalUrl.split('?')[0] }, 'erro interno');
   const mensagem = 'Erro interno do servidor. Tente novamente mais tarde.';
-  const corpo: CorpoErro = { erro: { codigo: 'ERRO_INTERNO', mensagem, requestId: req.id } };
+  const corpo: CorpoErro = { erro: { codigo: 'ERRO_INTERNO', mensagem, requestId: String(req.id) } };
   return res.status(500).json(corpo);
 }

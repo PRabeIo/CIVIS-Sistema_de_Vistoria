@@ -23,5 +23,12 @@ export default defineConfig({
     },
     // Os testes compartilham um único banco: rodar arquivos em série evita interferência.
     fileParallelism: false,
+    // O4: cobertura mínima de services/ e domain/ (npm run test:coverage, também no CI)
+    coverage: {
+      provider: 'v8',
+      include: ['src/services/**', 'src/domain/**'],
+      reporter: ['text-summary', 'html'],
+      thresholds: { lines: 70, statements: 70 },
+    },
   },
 });
