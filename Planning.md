@@ -601,7 +601,11 @@ stateDiagram-v2
   - Testes: `backend/tests/saude-logs.test.ts` (3 novos, 220 no total). Verificado no servidor de dev: linha de log de uma requisição com query string (a query não aparece) e o `/health`.
 
 ### Trilha TypeScript
-- [x] T1 · [ ] T2 · [x] T3 · [x] T4 · [x] T5 · [ ] T6
+- [x] T1 · [x] T2 · [x] T3 · [x] T4 · [x] T5 · [ ] T6
+- Notas do T2:
+  - Tipos de domínio no backend: `Papel`, `Cargo`, `StatusVistoria`, `TipoVistoria`, `AcaoVistoria`, `Ator`, `VistoriaEstado` (domain), `UsuarioRow`, `Empreendimento`, `RelatorioIA`/`AchadoComodo`, as respostas do painel (`ItemVistoria`, `Pagina`) e `req.usuario` (`types/express.d.ts`); erro sempre `{ erro: { codigo, mensagem, campos? } }` com `CodigoErro` fechado. Nenhum `any` em `domain/`.
+  - Pacote compartilhado avaliado e descartado por ora (mexeria no build dos dois projetos e no Docker; ver U5). No lugar, `backend/tests/contrato-front.test.ts` lê do front os status, os tipos de vistoria, os cômodos e os estados da coleta e falha se divergirem do backend (conferido mudando um status no front: o teste quebrou).
+  - Ficou de fora: tipar cada linha das consultas antigas de vistoria e imóvel (`sql<T[]>`) e gerar tipos a partir do schema (`kanel`); entram junto com o T6.
 - Notas do T4:
   - Front: camada de dados (`services/api`, `consultas`, `cep`), auth, design system (`ui/`), validação e os componentes compartilhados já eram TS; agora também `main`, `App`, `rotas`, `utils/` (`navConfig`, `tipoVistoria`, `geracaoRelatorio`, `lgpd`, `estadosECidades`) e `components/` (Navbar, histórico, versões e aviso de geração do relatório). As telas novas do U5–U10 já saíram em `.tsx`. Sobram ~35 telas antigas em `.jsx`, que ficam para o T6 (pós-MVP).
   - Navbar: os itens viraram `<Link>` com `aria-current="page"` e o botão do menu ganhou `aria-expanded` (antes `<a href="#">` + `navigate`, que leitor de tela e "abrir em nova aba" não entendiam); o logo também é um link.
