@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
+import type { z } from "zod";
 import "../../../styles/formulario.css";
 import { apiFetch } from "../../../../services/api";
 import { avisar, confirmar, Input, Skeleton } from "../../../../ui";
@@ -13,10 +14,19 @@ import VistoriasDoImovel from "./VistoriasDoImovel";
 
 const CAMPOS = ["descricao", "bloco", "numero"];
 
+interface Imovel {
+  idempreendimento?: number | null;
+  nomeempreendimento?: string | null;
+  nomecliente?: string | null;
+  descricao?: string | null;
+  bloco?: string | null;
+  numero?: string | null;
+}
+
 function EditarImovel() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const navigate = useNavigate();
-  const [imovel, setImovel] = useState(null);
+  const [imovel, setImovel] = useState<Imovel | null>(null);
 
   const {
     register,
@@ -25,7 +35,7 @@ function EditarImovel() {
     setError,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm({
+  } = useForm<z.input<typeof imovelEdicao>, unknown, z.output<typeof imovelEdicao>>({
     resolver: zodResolver(imovelEdicao),
     mode: "onTouched",
     defaultValues: { descricao: "", bloco: "", numero: "" },
@@ -35,13 +45,13 @@ function EditarImovel() {
     navigate(imovel?.idempreendimento ? `/imoveis?empreendimentoid=${imovel.idempreendimento}` : "/empreendimentos");
 
   useEffect(() => {
-    apiFetch(`/imoveis/${id}`)
+    apiFetch<Imovel>(`/imoveis/${id}`)
       .then((data) => {
         setImovel(data);
         reset({ descricao: data.descricao || "", bloco: data.bloco || "", numero: data.numero || "" });
       })
       .catch((err) => {
-        avisar.erro(err.message || "Imóvel não encontrado.");
+        avisar.erro((err as Error).message || "Imóvel não encontrado.");
         navigate("/empreendimentos");
       });
   }, [id, navigate, reset]);
@@ -52,7 +62,7 @@ function EditarImovel() {
       avisar.sucesso("Imóvel atualizado.");
       voltar();
     } catch (erro) {
-      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro(erro.message || "Erro ao atualizar imóvel.");
+      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro((erro as Error).message || "Erro ao atualizar imóvel.");
     }
   });
 
@@ -69,7 +79,7 @@ function EditarImovel() {
       avisar.sucesso("Imóvel excluído.");
       voltar();
     } catch (erro) {
-      avisar.erro(erro.message);
+      avisar.erro((erro as Error).message);
     }
   };
 

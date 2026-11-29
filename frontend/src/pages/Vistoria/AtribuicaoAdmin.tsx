@@ -1,19 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "../../services/api";
+
+interface Funcionario {
+  id: number;
+  nome: string;
+  cargo: string;
+  ativo: boolean;
+}
+
+interface Props {
+  vistoria: { idvistoria: number; idvistoriador?: number | null; nomevistoriador?: string | null };
+  aoConcluir: () => void;
+}
 
 // F5 (DEC-2): antes do início, o admin atribui, troca ou devolve ao pool o vistoriador.
 // Conflito de horário (mesmo vistoriador a menos de 2 h) é recusado pela API (409).
 // A tela monta com `key={idvistoriador}` para o select voltar ao valor atual depois de salvar.
-export default function AtribuicaoAdmin({ vistoria, aoConcluir }) {
+export default function AtribuicaoAdmin({ vistoria, aoConcluir }: Props) {
   const atual = vistoria.idvistoriador == null ? "" : String(vistoria.idvistoriador);
-  const [vistoriadores, setVistoriadores] = useState([]);
+  const [vistoriadores, setVistoriadores] = useState<Funcionario[]>([]);
   const [idvistoriador, setIdvistoriador] = useState(atual);
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
 
   useEffect(() => {
-    apiFetch("/funcionarios")
+    apiFetch<Funcionario[]>("/funcionarios")
       .then((lista) =>
         setVistoriadores(Array.isArray(lista) ? lista.filter((f) => f.cargo === "Vistoriador" && f.ativo) : [])
       )
@@ -22,7 +34,7 @@ export default function AtribuicaoAdmin({ vistoria, aoConcluir }) {
 
   const semMudanca = idvistoriador === atual;
 
-  const salvar = async (e) => {
+  const salvar = async (e: FormEvent) => {
     e.preventDefault();
     setErro("");
     setEnviando(true);
@@ -37,7 +49,7 @@ export default function AtribuicaoAdmin({ vistoria, aoConcluir }) {
       setMotivo("");
       aoConcluir();
     } catch (err) {
-      setErro(err.message || "Não foi possível atribuir o vistoriador.");
+      setErro((err as Error).message || "Não foi possível atribuir o vistoriador.");
     } finally {
       setEnviando(false);
     }

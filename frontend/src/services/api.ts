@@ -43,8 +43,7 @@ function montarHeaders(options: RequestInit): Record<string, string> {
  * fetch com: baseURL, cookies de sessão, JSON automático (exceto FormData),
  * renovação automática da sessão e erro padronizado.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as telas em JS ainda leem campos livres
-export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
   const executar = () => fetch(urlDe(path), { ...options, headers: montarHeaders(options), credentials: "include" });
 
   let response = await executar();

@@ -1,20 +1,20 @@
 import { useNavigate } from "react-router-dom";
 import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
 import { apiFetch } from "../../../services/api";
-import { chaves, useFuncionarios, useAtualizarLista } from "../../../services/consultas";
+import { chaves, useClientes, useAtualizarLista } from "../../../services/consultas";
 import { avisar, confirmar } from "../../../ui";
 import { formatarCpf, formatarTelefone } from "../../../utils/mascaras";
 
-function Funcionarios() {
+function Clientes() {
   const navigate = useNavigate();
   // U4: lista com cache (TanStack Query); erro de carregamento vira toast
-  const { dados: funcionarios, isLoading: loading } = useFuncionarios();
+  const { dados: clientes, isLoading: loading } = useClientes();
   const atualizarLista = useAtualizarLista();
 
-  const handleExcluir = async (id, nome) => {
+  const handleExcluir = async (id: number, nome: string) => {
     // U3: uma confirmação só, digitando o nome (antes eram duas: confirmar e digitar SIM)
     const ok = await confirmar({
-      titulo: `Excluir o funcionário(a) ${nome}?`,
+      titulo: `Excluir o cliente ${nome}?`,
       mensagem: "O cadastro sai das listas. As vistorias já feitas continuam no histórico.",
       textoConfirmar: "Excluir",
       perigoso: true,
@@ -23,17 +23,17 @@ function Funcionarios() {
     if (!ok) return;
 
     try {
-      await apiFetch(`/funcionarios/${id}`, {
+      await apiFetch(`/clientes/${id}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirmacao: "SIM" }),
       });
 
-      void atualizarLista(chaves.funcionarios);
-      avisar.sucesso(`Funcionário(a) ${nome} excluído(a) com sucesso!`);
+      void atualizarLista(chaves.clientes);
+      avisar.sucesso(`Cliente ${nome} excluído(a) com sucesso!`);
     } catch (err) {
-      console.error("Erro ao excluir funcionário:", err);
-      avisar.erro(err.message || "Erro ao excluir funcionário.");
+      console.error("Erro ao excluir cliente:", err);
+      avisar.erro((err as Error).message || "Erro ao excluir cliente.");
     }
   };
 
@@ -42,20 +42,20 @@ function Funcionarios() {
 
       <main className="admin-page-container">
         <div className="admin-header">
-          <h1 className="titulo-centralizado">Gestão de Funcionários</h1>
+          <h1 className="titulo-centralizado">Gestão de Clientes</h1>
 
           <button
             className="admin-action-button"
-            onClick={() => navigate("/cadastrar-funcionario")}
+            onClick={() => navigate("/cadastrar-cliente")}
           >
-            + Adicionar Funcionário
+            + Adicionar Cliente
           </button>
         </div>
 
         {loading ? (
-          <p>Carregando funcionários...</p>
-        ) : funcionarios.length === 0 ? (
-          <p className="sem-registros">Nenhum funcionário cadastrado.</p>
+          <p>Carregando clientes...</p>
+        ) : clientes.length === 0 ? (
+          <p className="sem-registros">Nenhum cliente cadastrado.</p>
         ) : (
           <div className="table-responsive">
             <table className="lista-tabela">
@@ -65,33 +65,31 @@ function Funcionarios() {
                   <th>CPF</th>
                   <th>Email</th>
                   <th>Telefone</th>
-                  <th>Cargo</th>
                   <th>Ações</th>
                 </tr>
               </thead>
 
               <tbody>
-                {funcionarios.map((func) => (
-                  <tr key={func.id}>
-                    <td data-label="Nome">{func.nome}</td>
-                    <td data-label="CPF">{formatarCpf(func.cpf)}</td>
+                {clientes.map((cli) => (
+                  <tr key={cli.idcliente}>
+                    <td data-label="Nome">{cli.nome}</td>
+                    <td data-label="CPF">{formatarCpf(cli.cpf)}</td>
                     <td className="mobile-hidden" data-label="Email">
-                      {func.email}
+                      {cli.email}
                     </td>
-                    <td data-label="Telefone">{formatarTelefone(func.telefone) || "-"}</td>
-                    <td data-label="Cargo">{func.cargo}</td>
+                    <td data-label="Telefone">{formatarTelefone(cli.telefone) || "-"}</td>
 
                     <td className="acoes-botoes" data-label="">
                       <button
                         className="btn-editar"
-                        onClick={() => navigate(`/editar-funcionario/${func.id}`)}
+                        onClick={() => navigate(`/editar-cliente/${cli.idcliente}`)}
                       >
                         Editar
                       </button>
 
                       <button
                         className="btn-excluir"
-                        onClick={() => handleExcluir(func.id, func.nome)}
+                        onClick={() => handleExcluir(cli.idcliente, cli.nome)}
                       >
                         Excluir
                       </button>
@@ -107,4 +105,4 @@ function Funcionarios() {
   );
 }
 
-export default Funcionarios;
+export default Clientes;

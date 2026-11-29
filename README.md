@@ -456,10 +456,8 @@ cd frontend && npm test && npm run lint && npm run typecheck
 
 ### TypeScript
 
-O backend (`src/`) é todo TypeScript strict. No frontend, a base (rotas, utils, auth, ui, layout e as
-telas reescritas) é `.ts`/`.tsx`; cerca de 35 telas antigas ainda são `.jsx` e não são checadas
-(`checkJs: false`). Arquivos novos ou reescritos devem ser `.ts`/`.tsx`. O CI roda `npm run typecheck`
-nos dois.
+Backend e frontend são TypeScript strict (sobram em `.js`/`.jsx` só alguns testes antigos do front,
+que não são checados). Arquivos novos devem ser `.ts`/`.tsx`. O CI roda `npm run typecheck` nos dois.
 
 No backend, `npm run dev` usa `tsx watch`; para produção, `npm run build` gera `dist/` e
 `npm start` roda `node dist/server.js`.
@@ -509,7 +507,7 @@ Caso a variável `GEMINI_API_KEY` não esteja configurada, o sistema gera um rel
 ## Roadmap (próximas melhorias)
 
 Ver a seção "Pós-MVP" do [Planning.md](Planning.md): acessibilidade e performance, nova página
-inicial, app instalável (PWA), monitoramento de erros, backup e as telas antigas em TypeScript.
+inicial, app instalável (PWA), monitoramento de erros e backup.
 
 ---
 

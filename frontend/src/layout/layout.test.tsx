@@ -50,7 +50,7 @@ describe("U2: rotas protegidas e layout único", () => {
 });
 
 describe("U2: um só componente de navegação", () => {
-  const telas = import.meta.glob<string>(["../pages/**/*.jsx", "!../pages/components/Navbar/**", "!../**/*.test.*"], {
+  const telas = import.meta.glob<string>(["../pages/**/*.{jsx,tsx}", "!../pages/components/Navbar/**", "!../**/*.test.*"], {
     query: "?raw",
     import: "default",
     eager: true,

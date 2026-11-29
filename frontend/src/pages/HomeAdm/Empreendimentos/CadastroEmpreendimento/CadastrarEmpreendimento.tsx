@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+import type { z } from "zod";
 import "../../../styles/formulario.css";
 import { apiFetch, IMAGENS_ACEITAS } from "../../../../services/api";
 import { buscarCep } from "../../../../services/cep";
@@ -20,7 +21,7 @@ const ESTADOS = Object.keys(estadosECidades);
 function CadastrarEmpreendimento() {
   const navigate = useNavigate();
   const atualizar = useAtualizarLista();
-  const [anexo, setAnexo] = useState(null);
+  const [anexo, setAnexo] = useState<File | null>(null);
   const [buscandoCep, setBuscandoCep] = useState(false);
 
   const {
@@ -31,7 +32,7 @@ function CadastrarEmpreendimento() {
     getValues,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm({
+  } = useForm<z.input<typeof empreendimentoCriacao>, unknown, z.output<typeof empreendimentoCriacao>>({
     resolver: zodResolver(empreendimentoCriacao),
     mode: "onTouched",
     defaultValues: { nome: "", construtora: "", estado: "", cidade: "", cep: "", rua: "" },
@@ -39,7 +40,7 @@ function CadastrarEmpreendimento() {
   const estado = watch("estado");
   const cidade = watch("cidade");
 
-  const preencherPeloCep = async (cep) => {
+  const preencherPeloCep = async (cep: string) => {
     setBuscandoCep(true);
     const end = await buscarCep(cep);
     setBuscandoCep(false);
@@ -61,7 +62,7 @@ function CadastrarEmpreendimento() {
 
   const enviar = handleSubmit(async (dados) => {
     const form = new FormData();
-    for (const [campo, valor] of Object.entries(dados)) if (valor) form.append(campo, valor);
+    for (const [campo, valor] of Object.entries(dados)) if (valor) form.append(campo, String(valor));
     if (anexo) form.append("anexos", anexo);
     try {
       await apiFetch("/empreendimentos", { method: "POST", body: form });
@@ -69,7 +70,7 @@ function CadastrarEmpreendimento() {
       avisar.sucesso("Empreendimento cadastrado.");
       navigate("/empreendimentos");
     } catch (erro) {
-      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro(erro.message || "Erro ao cadastrar empreendimento.");
+      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro((erro as Error).message || "Erro ao cadastrar empreendimento.");
     }
   });
 
@@ -132,7 +133,7 @@ function CadastrarEmpreendimento() {
               onChange={(e) => setValue("cidade", e.target.value, { shouldValidate: true })}
             >
               <option value="">Selecione a cidade</option>
-              {(estadosECidades[estado] || []).map((nome) => (
+              {(estadosECidades[estado ?? ""] || []).map((nome) => (
                 <option key={nome} value={nome}>
                   {nome}
                 </option>

@@ -1,36 +1,43 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch, urlDaApi } from "../../../services/api";
 import "../../styles/formulario.css"; // U1/U2: estilo único dos formulários
 import { avisar, confirmar } from "../../../ui";
+
+interface Pendente {
+  idvistoria: number;
+  relatorio_url?: string | null;
+  nomeempreendimento?: string | null;
+  bloco?: string | null;
+  numero?: string | null;
+}
 
 function ValidarVistoria() {
   const navigate = useNavigate();
 
   const [vistoriaSelecionada, setVistoriaSelecionada] = useState("");
   const [relatorioUrl, setRelatorioUrl] = useState("");
-  const [pendentes, setPendentes] = useState([]);
+  const [pendentes, setPendentes] = useState<Pendente[]>([]);
   const [motivo, setMotivo] = useState(""); // F2: obrigatório para rejeitar
 
   useEffect(() => {
     const fetchPendentes = async () => {
       try {
-        const data = await apiFetch("/vistorias/minhas/pendentes-validacao", {
+        const data = await apiFetch<Pendente[]>("/vistorias/minhas/pendentes-validacao", {
           method: "GET",
         });
         setPendentes(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Erro ao buscar pendentes de validação:", err);
 
-        avisar.erro(err.message || "Erro ao carregar imóveis pendentes.");
+        avisar.erro((err as Error).message || "Erro ao carregar imóveis pendentes.");
       }
     };
 
     fetchPendentes();
-     
   }, []);
 
-  const handleSelectChange = (e) => {
+  const handleSelectChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value; // string do select
     if (!id) {
       setVistoriaSelecionada("");
@@ -45,7 +52,7 @@ function ValidarVistoria() {
 
   const podeAcao = Boolean(vistoriaSelecionada);
 
-  const handleValidar = async (e) => {
+  const handleValidar = async (e: FormEvent) => {
     e.preventDefault();
     if (!podeAcao) return;
 
@@ -56,7 +63,7 @@ function ValidarVistoria() {
       avisar.sucesso("Vistoria validada com sucesso!");
       navigate("/home");
     } catch (err) {
-      avisar.erro(err.message || "Erro ao validar vistoria.");
+      avisar.erro((err as Error).message || "Erro ao validar vistoria.");
     }
   };
 
@@ -71,7 +78,7 @@ function ValidarVistoria() {
 
     try {
       // F2: volta para o vistoriador corrigir (ou para o administrador, se as revisões acabaram)
-      const v = await apiFetch(`/vistorias/${vistoriaSelecionada}/rejeitar`, {
+      const v = await apiFetch<{ status?: string }>(`/vistorias/${vistoriaSelecionada}/rejeitar`, {
         method: "PUT",
         body: JSON.stringify({ motivo }),
       });
@@ -82,14 +89,12 @@ function ValidarVistoria() {
       );
       navigate("/home");
     } catch (err) {
-      avisar.erro(err.message || "Erro ao rejeitar vistoria.");
+      avisar.erro((err as Error).message || "Erro ao rejeitar vistoria.");
     }
   };
 
   return (
     <div className="home-container form-admin">
-      {/* Navbar reutilizável */}
-
       <main className="admin-page-container">
         <div className="page-header">
           <h1 className="titulo-centralizado">Validar Vistoria</h1>

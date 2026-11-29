@@ -3,6 +3,8 @@
 // inclusive os que a API devolve (ex.: CPF já cadastrado pela construtora, F8).
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import type { ReactNode } from "react";
+import type { z } from "zod";
 import { Link, useNavigate } from "react-router-dom";
 import "../Login/Login.css";
 import { apiFetch } from "../../services/api";
@@ -14,8 +16,17 @@ import { clienteCadastro } from "../../validacao/regras";
 
 const CAMPOS = ["nome", "cpf", "email", "telefone", "senha", "confirmarSenha", "aceiteTermos"];
 
+type Entrada = z.input<typeof clienteCadastro>;
+
+interface PropsCampo {
+  id: string;
+  rotulo: string;
+  erro?: string;
+  children: (aria: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode;
+}
+
 /** Campo com rótulo, erro ligado por aria-describedby e borda vermelha (aria-invalid). */
-function Campo({ id, rotulo, erro, children }) {
+function Campo({ id, rotulo, erro, children }: PropsCampo) {
   return (
     <>
       <label htmlFor={id}>{rotulo}</label>
@@ -36,10 +47,10 @@ function CadastroLogin() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm({
+  } = useForm<Entrada, unknown, z.output<typeof clienteCadastro>>({
     resolver: zodResolver(clienteCadastro),
     mode: "onTouched",
-    defaultValues: { nome: "", cpf: "", email: "", telefone: "", senha: "", confirmarSenha: "", aceiteTermos: false },
+    defaultValues: { nome: "", cpf: "", email: "", telefone: "", senha: "", confirmarSenha: "", aceiteTermos: false as unknown as true },
   });
 
   const enviar = handleSubmit(async (dados) => {
@@ -53,11 +64,11 @@ function CadastroLogin() {
       avisar.sucesso("Cadastro realizado! Agora você pode entrar.");
       navigate(ROTAS.login);
     } catch (erro) {
-      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro(erro.message || "Erro ao cadastrar. Tente novamente.");
+      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro((erro as Error).message || "Erro ao cadastrar. Tente novamente.");
     }
   });
 
-  const erro = (campo) => errors[campo]?.message;
+  const erro = (campo: keyof Entrada) => errors[campo]?.message;
 
   return (
     <div className="login-page">

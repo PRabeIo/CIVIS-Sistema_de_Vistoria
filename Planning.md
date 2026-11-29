@@ -345,7 +345,7 @@ Conferido em 29/11/2026 (cada item diz o que comprova ou o que falta):
 - [ ] Telas principais utilizáveis em celular (375 px), Lighthouse Acessibilidade ≥ 90. *(375 px conferido no navegador; Lighthouse ainda não rodado)*
 - [ ] Migrations + seed criam o ambiente do zero; CI verde; staging publicado com HTTPS. *(migrations do zero no CI e seed-dev testado; falta ver o CI verde e publicar staging)*
 - [ ] Logs estruturados, healthcheck, monitoramento de erros e backup verificados. *(pino + `/health` prontos; falta Sentry (O7) e backup (O8))*
-- [ ] Backend e frontend em TypeScript strict, com `typecheck` no CI. *(backend todo TS strict; ~35 telas `.jsx` no front ficam para o T6)*
+- [x] Backend e frontend em TypeScript strict, com `typecheck` no CI. *(todo o código do app; `allowJs` desligado no front; só testes antigos em JS)*
 - [x] README e documentação da API atualizados. *(README revisado; rotas em `docs/API.md`)*
 
 ---
@@ -609,7 +609,7 @@ Conferido em 29/11/2026 (cada item diz o que comprova ou o que falta):
   - Pacote compartilhado avaliado e descartado por ora (mexeria no build dos dois projetos e no Docker; ver U5). No lugar, `backend/tests/contrato-front.test.ts` lê do front os status, os tipos de vistoria, os cômodos e os estados da coleta e falha se divergirem do backend (conferido mudando um status no front: o teste quebrou).
   - Ficou de fora: tipar cada linha das consultas antigas de vistoria e imóvel (`sql<T[]>`) e gerar tipos a partir do schema (`kanel`); entram junto com o T6.
 - Notas do T4:
-  - Front: camada de dados (`services/api`, `consultas`, `cep`), auth, design system (`ui/`), validação e os componentes compartilhados já eram TS; agora também `main`, `App`, `rotas`, `utils/` (`navConfig`, `tipoVistoria`, `geracaoRelatorio`, `lgpd`, `estadosECidades`) e `components/` (Navbar, histórico, versões e aviso de geração do relatório). As telas novas do U5–U10 já saíram em `.tsx`. Sobram ~35 telas antigas em `.jsx`, que ficam para o T6 (pós-MVP).
+  - Front: camada de dados (`services/api`, `consultas`, `cep`), auth, design system (`ui/`), validação e os componentes compartilhados já eram TS; agora também `main`, `App`, `rotas`, `utils/` (`navConfig`, `tipoVistoria`, `geracaoRelatorio`, `lgpd`, `estadosECidades`) e `components/` (Navbar, histórico, versões e aviso de geração do relatório). As telas novas do U5–U10 já saíram em `.tsx`. As telas antigas também já são `.tsx`, com `allowJs` desligado no front e `any` proibido; do T6 faltam os testes em TypeScript e o `noUncheckedIndexedAccess`.
   - Navbar: os itens viraram `<Link>` com `aria-current="page"` e o botão do menu ganhou `aria-expanded` (antes `<a href="#">` + `navigate`, que leitor de tela e "abrir em nova aba" não entendiam); o logo também é um link.
   - Teste novo no `Navbar.test.jsx` (links e `aria-current`). 125 no front.
 - Notas do T3:

@@ -47,15 +47,44 @@ function useLista<T>(chave: QueryKey, caminho: string, mensagemErro: string) {
   return { ...consulta, dados: consulta.data ?? [] };
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- as telas ainda são JS; os tipos de cada recurso vêm no T4 */
-export const useClientes = () => useLista<any>(chaves.clientes, "/clientes", "Não foi possível carregar os clientes.");
+export interface Cliente {
+  idcliente: number;
+  nome: string;
+  cpf: string;
+  email: string;
+  telefone?: string | null;
+}
+
+export interface Funcionario {
+  id: number;
+  nome: string;
+  cpf: string;
+  email: string;
+  telefone?: string | null;
+  cargo: string;
+  ativo: boolean;
+}
+
+export interface Empreendimento {
+  idempreendimento: number;
+  nome: string;
+  construtora?: string | null;
+  rua?: string | null;
+  cidade?: string | null;
+  estado?: string | null;
+  cep?: string | null;
+  anexos?: string | null;
+  imagemempreendimento?: string | null;
+  imagem?: string | null;
+}
+
+export const useClientes = () => useLista<Cliente>(chaves.clientes, "/clientes", "Não foi possível carregar os clientes.");
 export const useFuncionarios = () =>
-  useLista<any>(chaves.funcionarios, "/funcionarios", "Não foi possível carregar os funcionários.");
+  useLista<Funcionario>(chaves.funcionarios, "/funcionarios", "Não foi possível carregar os funcionários.");
 export const useEmpreendimentos = () =>
-  useLista<any>(chaves.empreendimentos, "/empreendimentos", "Não foi possível carregar os empreendimentos.");
+  useLista<Empreendimento>(chaves.empreendimentos, "/empreendimentos", "Não foi possível carregar os empreendimentos.");
 export const useVistoriadores = () =>
   useLista<{ idvistoriador: number; nome: string }>(chaves.vistoriadores, "/vistoriadores", "Não foi possível carregar os vistoriadores.");
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** Marca a lista como desatualizada e busca de novo (depois de criar, editar ou excluir). */
 export function useAtualizarLista() {

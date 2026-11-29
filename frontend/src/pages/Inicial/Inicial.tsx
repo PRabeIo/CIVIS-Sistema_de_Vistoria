@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./Inicial.css";
+import logo from "./logo.png";
 import QuemSomosIcon from '/assets/imagenstelainicial/2.png';
 import VistoriasImobiliarias from '/assets/imagenstelainicial/3.png';
 import LocalizacaoIcon from '/assets/imagenstelainicial/4.png';
@@ -22,14 +23,14 @@ function Inicial() {
         setIsMenuOpen(!isMenuOpen);
     };
 
-    const handleMenuItemClick = (path) => {
+    const handleMenuItemClick = (path: string) => {
         setIsMenuOpen(false); 
 
     if (path === "/login") {
         navigate(path); // Navega para a página de login
     } else {
         // Mapeia os caminhos para os IDs das seções no HTML para rolagem
-        const sectionIdMap = {
+        const sectionIdMap: Record<string, string> = {
             "/quem-somos": "quem-somos-section",
             "/servicos": "servicos-section",
             "/localizacao": "localizacao-section",
@@ -51,7 +52,7 @@ function Inicial() {
         <div className="inicial-page-container">
             <header className="inicial-header">
                 <div className="logo-section">
-                    <img src="/src\pages\Inicial\logo.png" alt="CIVIS Logo" className="header-logo" />
+                    <img src={logo} alt="CIVIS Logo" className="header-logo" />
                 </div>
 
                 <button className="hamburger-menu" onClick={toggleMenu} aria-label="Abrir Menu">

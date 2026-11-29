@@ -1,17 +1,18 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { apiFetch, IMAGENS_PDF, urlDaApi } from "../../../services/api";
 import { avisar, confirmar } from "../../../ui";
 
 // B12: assinatura opcional do vistoriador, impressa no fim do PDF do relatório.
 // A imagem fica no banco e só o próprio vistoriador a vê (GET /funcionarios/me/assinatura).
-export default function AssinaturaCard({ temAssinatura: inicial }) {
+export default function AssinaturaCard({ temAssinatura: inicial }: { temAssinatura?: boolean }) {
   const [temAssinatura, setTemAssinatura] = useState(Boolean(inicial));
-  const [arquivo, setArquivo] = useState(null);
+  const [arquivo, setArquivo] = useState<File | null>(null);
   const [versao, setVersao] = useState(0); // força recarregar a imagem depois de trocar
   const [salvando, setSalvando] = useState(false);
 
-  const enviar = async (e) => {
+  const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!arquivo) return;
     setSalvando(true);
     try {
@@ -21,10 +22,10 @@ export default function AssinaturaCard({ temAssinatura: inicial }) {
       setTemAssinatura(true);
       setArquivo(null);
       setVersao((v) => v + 1);
-      e.target.reset();
+      form.reset();
       avisar.sucesso("Assinatura salva. Ela aparecerá nos próximos relatórios.");
     } catch (err) {
-      avisar.erro(err.message);
+      avisar.erro((err as Error).message);
     } finally {
       setSalvando(false);
     }
@@ -36,7 +37,7 @@ export default function AssinaturaCard({ temAssinatura: inicial }) {
       await apiFetch("/funcionarios/me/assinatura", { method: "DELETE" });
       setTemAssinatura(false);
     } catch (err) {
-      avisar.erro(err.message);
+      avisar.erro((err as Error).message);
     }
   };
 

@@ -1,10 +1,14 @@
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import "./Login.css";
 import { apiFetch } from "../../services/api";
 import { avisar } from "../../ui";
 import { useAuth } from "../../auth/useAuth";
-import { consumirSessaoExpirada } from "../../auth/sessao";
+import { consumirSessaoExpirada, type TipoUsuario } from "../../auth/sessao";
+
+interface RespostaLogin {
+  usuario?: { tipo?: TipoUsuario; id?: number; cargo?: string | null };
+}
 
 function Login() {
   const navigate = useNavigate();
@@ -16,15 +20,14 @@ function Login() {
     if (consumirSessaoExpirada()) avisar.info("Sua sessão expirou. Entre de novo para continuar.");
   }, []);
 
-  const handleLogin = async (e) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const email = e.target.elements[0].value;
-    const senha = e.target.elements[1].value;
+    const [{ value: email }, { value: senha }] = e.currentTarget.querySelectorAll("input");
     setLoading(true);
 
     try {
       // apiFetch: cookies de sessão (S5) e erro padronizado; 401 no login não tenta renovar
-      const data = await apiFetch("/auth/login", { method: "POST", body: JSON.stringify({ email, senha }) });
+      const data = await apiFetch<RespostaLogin>("/auth/login", { method: "POST", body: JSON.stringify({ email, senha }) });
 
       const tipo = data?.usuario?.tipo;
       const id = data?.usuario?.id;
@@ -38,7 +41,7 @@ function Login() {
       avisar.sucesso(`Login de ${tipo} realizado com sucesso!`);
       navigate("/home");
     } catch (err) {
-      avisar.erro(err.message);
+      avisar.erro((err as Error).message);
     } finally {
       setLoading(false);
     }

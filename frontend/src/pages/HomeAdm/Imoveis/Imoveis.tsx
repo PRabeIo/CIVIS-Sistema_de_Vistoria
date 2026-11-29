@@ -1,8 +1,18 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
-import { apiFetch } from "../../../services/api";  
+import { apiFetch } from "../../../services/api";
 import { avisar, confirmar } from "../../../ui";
+
+interface Imovel {
+  idimovel: number;
+  descricao?: string | null;
+  bloco?: string | null;
+  numero?: string | null;
+  status_vistoria?: string | null;
+  vistoriasrealizadas?: number | null;
+  observacoes_vistoria?: string | null;
+}
 
 function ListagemImoveis() {
   const navigate = useNavigate();
@@ -10,7 +20,7 @@ function ListagemImoveis() {
 
   const empreendimentoid = new URLSearchParams(location.search).get("empreendimentoid");
 
-  const [imoveis, setImoveis] = useState([]);
+  const [imoveis, setImoveis] = useState<Imovel[]>([]);
   const [empreendimentoNome, setEmpreendimentoNome] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -19,7 +29,7 @@ function ListagemImoveis() {
     const fetchEmpreendimento = async () => {
       try {
         if (!empreendimentoid) return;
-        const data = await apiFetch(`/empreendimentos/${empreendimentoid}`, { method: "GET" });
+        const data = await apiFetch<{ nome?: string }>(`/empreendimentos/${empreendimentoid}`, { method: "GET" });
         setEmpreendimentoNome(data?.nome ?? "Desconhecido");
       } catch (err) {
         console.error("Erro ao buscar nome do empreendimento:", err);
@@ -36,13 +46,13 @@ function ListagemImoveis() {
       try {
         if (!empreendimentoid) return;
 
-        const data = await apiFetch(`/empreendimentos/${empreendimentoid}/imoveis`, {
+        const data = await apiFetch<Imovel[]>(`/empreendimentos/${empreendimentoid}/imoveis`, {
           method: "GET",
         });
         setImoveis(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Erro ao buscar imóveis:", err);
-        avisar.erro(err.message || "Erro ao buscar imóveis.");
+        avisar.erro((err as Error).message || "Erro ao buscar imóveis.");
       } finally {
         setLoading(false);
       }
@@ -52,7 +62,7 @@ function ListagemImoveis() {
   }, [empreendimentoid]);
 
   // Mantém "Excluir" por agora (depois você troca pra PATCH e faz soft delete)
-  const handleExcluir = async (id, descricao) => {
+  const handleExcluir = async (id: number, descricao?: string | null) => {
     if (!(await confirmar(`Tem certeza que deseja excluir o imóvel "${descricao}"?`))) return;
 
     try {
@@ -62,7 +72,7 @@ function ListagemImoveis() {
       avisar.sucesso(`Imóvel "${descricao}" excluído com sucesso.`);
     } catch (err) {
       console.error("Erro ao excluir imóvel:", err);
-      avisar.erro(err.message || "Erro ao excluir imóvel.");
+      avisar.erro((err as Error).message || "Erro ao excluir imóvel.");
     }
   };
 

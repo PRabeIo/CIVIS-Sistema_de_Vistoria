@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../../services/api";
 import { ROTAS } from "../../../rotas";
@@ -27,23 +27,23 @@ export default function MeusDadosCard() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      avisar.erro(err.message);
+      avisar.erro((err as Error).message);
     } finally {
       setBaixando(false);
     }
   };
 
-  const excluir = async (e) => {
+  const excluir = async (e: FormEvent) => {
     e.preventDefault();
     if (!(await confirmar("Excluir sua conta? Esta ação não pode ser desfeita."))) return;
     setExcluindo(true);
     try {
-      const r = await apiFetch("/clientes/me", { method: "DELETE", body: JSON.stringify({ senha, confirmacao }) });
+      const r = await apiFetch<{ message?: string }>("/clientes/me", { method: "DELETE", body: JSON.stringify({ senha, confirmacao }) });
       avisar.sucesso(r?.message || "Conta excluída.");
       limparUsuario(); // a página recarrega em seguida
       window.location.assign(ROTAS.inicial);
     } catch (err) {
-      avisar.erro(err.message);
+      avisar.erro((err as Error).message);
       setExcluindo(false);
     }
   };

@@ -90,7 +90,7 @@ function Privacidade() {
   );
 }
 
-export default function Legal({ tipo }) {
+export default function Legal({ tipo }: { tipo: "termos" | "privacidade" }) {
   const navigate = useNavigate();
   const voltar = () => (window.history.length > 1 ? navigate(-1) : navigate(ROTAS.inicial));
 

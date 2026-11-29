@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Login.css";
 import { apiFetch } from "../../services/api";
@@ -6,7 +6,7 @@ import { ROTAS } from "../../rotas";
 
 // E3: "Esqueci minha senha" (pede o link por e-mail) e "Redefinir senha" (abre pelo link do e-mail).
 
-function Moldura({ titulo, voltar, children }) {
+function Moldura({ titulo, voltar, children }: { titulo: string; voltar: () => void; children: ReactNode }) {
   return (
     <div className="login-page">
       <div className="login-logo-section">
@@ -32,15 +32,15 @@ export function EsqueciSenha() {
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
 
-  const enviar = async (e) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault();
     setErro("");
     setEnviando(true);
     try {
-      const data = await apiFetch("/auth/esqueci-senha", { method: "POST", body: JSON.stringify({ email }) });
+      const data = await apiFetch<{ message: string }>("/auth/esqueci-senha", { method: "POST", body: JSON.stringify({ email }) });
       setMensagem(data.message);
     } catch (err) {
-      setErro(err.message || "Não foi possível enviar agora. Tente novamente.");
+      setErro((err as Error).message || "Não foi possível enviar agora. Tente novamente.");
     } finally {
       setEnviando(false);
     }
@@ -82,7 +82,7 @@ export function RedefinirSenha() {
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
 
-  const enviar = async (e) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault();
     setErro("");
     if (senha !== confirmacao) {
@@ -91,10 +91,10 @@ export function RedefinirSenha() {
     }
     setEnviando(true);
     try {
-      const data = await apiFetch("/auth/redefinir-senha", { method: "POST", body: JSON.stringify({ token, senha }) });
+      const data = await apiFetch<{ message: string }>("/auth/redefinir-senha", { method: "POST", body: JSON.stringify({ token, senha }) });
       setMensagem(data.message);
     } catch (err) {
-      setErro(err.message || "Não foi possível redefinir a senha.");
+      setErro((err as Error).message || "Não foi possível redefinir a senha.");
     } finally {
       setEnviando(false);
     }

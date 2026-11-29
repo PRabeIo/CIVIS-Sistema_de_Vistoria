@@ -49,7 +49,7 @@ function links() {
 describe("B10: links e rotas", () => {
   it("encontra os links do código (sanidade do teste)", () => {
     // telas novas usam as constantes de ROTAS (não entram aqui); o piso só confere que a busca funciona
-    expect(links().length).toBeGreaterThan(20);
+    expect(links().length).toBeGreaterThan(15);
   });
 
   it("todo link aponta para uma rota existente do papel da tela", () => {

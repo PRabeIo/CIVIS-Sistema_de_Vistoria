@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
+import type { z } from "zod";
 import "../../../styles/formulario.css";
 import { apiFetch } from "../../../../services/api";
 import { useClientes } from "../../../../services/consultas";
@@ -24,7 +25,7 @@ function CadastrarImovel() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm({
+  } = useForm<z.input<typeof imovelCriacao>, unknown, z.output<typeof imovelCriacao>>({
     resolver: zodResolver(imovelCriacao),
     mode: "onTouched",
     defaultValues: { idcliente: "", descricao: "", bloco: "", numero: "" },
@@ -43,7 +44,7 @@ function CadastrarImovel() {
       avisar.sucesso("Imóvel cadastrado.");
       navigate(lista);
     } catch (erro) {
-      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro(erro.message || "Erro ao cadastrar imóvel.");
+      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro((erro as Error).message || "Erro ao cadastrar imóvel.");
     }
   });
 

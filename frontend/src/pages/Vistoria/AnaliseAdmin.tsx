@@ -2,21 +2,39 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../../services/api";
 import { avisar, confirmar } from "../../ui";
 
+interface Funcionario {
+  id: number;
+  nome: string;
+  cargo: string;
+  ativo: boolean;
+}
+
+interface Props {
+  vistoria: {
+    idvistoria: number;
+    idvistoriador?: number | null;
+    nomevistoriador?: string | null;
+    revisoes?: number;
+    motivo_revisao?: string | null;
+  };
+  aoConcluir: () => void;
+}
+
 // F2: depois de esgotadas as revisões, o admin decide: devolver para revisão (podendo trocar o
 // vistoriador), encerrar com parecer ou cancelar (botão "Cancelar vistoria" da tela).
-export default function AnaliseAdmin({ vistoria, aoConcluir }) {
+export default function AnaliseAdmin({ vistoria, aoConcluir }: Props) {
   const [parecer, setParecer] = useState("");
-  const [vistoriadores, setVistoriadores] = useState([]);
+  const [vistoriadores, setVistoriadores] = useState<Funcionario[]>([]);
   const [idvistoriador, setIdvistoriador] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    apiFetch("/funcionarios")
+    apiFetch<Funcionario[]>("/funcionarios")
       .then((lista) => setVistoriadores(Array.isArray(lista) ? lista.filter((f) => f.cargo === "Vistoriador" && f.ativo) : []))
       .catch(() => setVistoriadores([]));
   }, []);
 
-  const executar = async (acao, body, confirmacao) => {
+  const executar = async (acao: string, body: Record<string, unknown>, confirmacao: string) => {
     if (!parecer.trim()) {
       avisar.erro("Escreva o parecer (ele fica no histórico da vistoria).");
       return;
@@ -28,7 +46,7 @@ export default function AnaliseAdmin({ vistoria, aoConcluir }) {
       setParecer("");
       aoConcluir();
     } catch (err) {
-      avisar.erro(err.message);
+      avisar.erro((err as Error).message);
     } finally {
       setEnviando(false);
     }

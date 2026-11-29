@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
 import "./Empreendimentos.css";
 import { apiFetch } from "../../../services/api";
-import { chaves, useEmpreendimentos, useAtualizarLista } from "../../../services/consultas";
+import { chaves, useEmpreendimentos, type Empreendimento, useAtualizarLista } from "../../../services/consultas";
 import { SERVER_URL } from "../../../config";
 import { avisar, confirmar } from "../../../ui";
 
@@ -12,7 +12,7 @@ function Empreendimentos() {
   const { dados: empreendimentos, isLoading: loading } = useEmpreendimentos();
   const atualizarLista = useAtualizarLista();
 
-  const handleExcluir = async (id, nome) => {
+  const handleExcluir = async (id: number, nome: string) => {
     if (!(await confirmar(`Tem certeza que deseja excluir o empreendimento "${nome}"?`))) return;
 
     try {
@@ -21,15 +21,15 @@ function Empreendimentos() {
       avisar.sucesso(`Empreendimento "${nome}" excluído com sucesso!`);
     } catch (err) {
       console.error("Erro ao excluir:", err);
-      avisar.erro(err.message);
+      avisar.erro((err as Error).message);
     }
   };
 
   // Helper pra evitar quebrar se mudar o nome do campo no backend
-  const getImg = (emp) => emp?.anexos ?? emp?.imagemempreendimento ?? emp?.imagem ?? null;
+  const getImg = (emp: Empreendimento) => emp?.anexos ?? emp?.imagemempreendimento ?? emp?.imagem ?? null;
   const BASE_UPLOAD_URL = `${SERVER_URL}/uploads`;
 
-  const buildImgUrl = (imgPath) => {
+  const buildImgUrl = (imgPath: string | null) => {
     if (!imgPath) return "/imagens/vistoria.png";
 
     // se já vier com "http..." retorna direto
