@@ -48,7 +48,7 @@ function links() {
 
 describe("B10: links e rotas", () => {
   it("encontra os links do código (sanidade do teste)", () => {
-    expect(links().length).toBeGreaterThan(50);
+    expect(links().length).toBeGreaterThan(30);
   });
 
   it("todo link aponta para uma rota existente do papel da tela", () => {

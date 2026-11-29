@@ -214,7 +214,7 @@ Regra: uma tarefa adiada só entra no MVP se outra sair, para o prazo não cresc
 | U5 | P1 | **Formulários** com `react-hook-form` + `zod` (mesmos schemas do backend, pacote compartilhado opcional), máscaras de CPF/telefone/CEP num só utilitário, busca de endereço por CEP (ViaCEP). | Erros exibidos por campo, sem `alert`. |
 | U6 | P1 | **Painel do administrador** (substitui Home estática + `VistoriasAgendadas`): KPIs (aguardando agendamento, agendadas hoje/semana, em andamento, aguardando validação, rejeitadas), lista de vistorias com filtros (status, empreendimento, vistoriador, período), busca e paginação no backend. | Admin acompanha todas as vistorias numa tela. |
 | U7 | P1 | **Detalhe da vistoria unificado** (uma tela, ações conforme papel e status): dados do imóvel, linha do tempo (D5), relatório(s), fotos, ações disponíveis. Substitui `VistoriaDetalhes`, `VistoriaDataEntryPage` e `IniciarVistoriaDetalhesPage`. | Uma rota `/vistorias/:id` para os 3 perfis. |
-| U8 | P1 | **Área do cliente**: "Meus imóveis" e "Minhas vistorias" reais (hoje OFF), com status claro e próximo passo ("Agende sua vistoria", "Valide o relatório"). Agendar/validar a partir do card, sem select genérico. | Cliente faz o ciclo inteiro sem procurar a vistoria num dropdown. |
+| U8 | P1 | **Área do cliente na Home** (as telas "Meus imóveis" e "Minhas vistorias" eram protótipos com dados fixos e foram apagadas: a Home já lista os imóveis com a vistoria atual). Melhorar o card: botão do próximo passo conforme o status ("Agendar vistoria", "Validar relatório", "Ver relatório"), agendando/validando aquela vistoria direto, sem select genérico; histórico das vistorias anteriores de cada imóvel; busca funcionando; tirar a paginação falsa. | Cliente faz o ciclo inteiro a partir do card do imóvel e vê todas as vistorias dele. |
 | U9 | P1 | **Vistoriador em campo (mobile-first)**: agenda do dia, formulário por cômodo em passos com salvamento automático no servidor (não só no `localStorage`), captura pela câmera (`capture="environment"`), compressão no cliente, pré-visualização e remoção de fotos, indicador de envio. | Fluxo completo utilizável em celular de 375 px. |
 | U10 | P1 | **Histórico do vistoriador** (página hoje OFF). | Lista paginada de vistorias finalizadas. |
 | U11 | P2 | **Acessibilidade**: `button`/`Link` no lugar de `a href="#"` e `div onClick`; `label htmlFor` em todos os campos (Login lê `e.target.elements[0]`); foco visível; contraste AA; navegação por teclado no menu mobile. | Lighthouse Accessibility ≥ 90 nas telas principais. |
@@ -357,7 +357,7 @@ stateDiagram-v2
   - Migrations com runner próprio (`backend/scripts/migrate.js`, só usa `postgres`), em vez de node-pg-migrate/dbmate. `script.sql` foi removido; `0001_baseline.sql` é a nova fonte e já usa `status` VARCHAR + CHECK.
   - B1 e B2 foram corrigidos junto com o F0.5, porque o ESLint (`no-undef`) bloqueava o lint. Cada um tem teste.
   - Ficou para depois: `react-input-mask-next` (alpha) continua no projeto e entra na Fase 3 com os formulários (react-hook-form). Os 2 warnings de `react-hooks/exhaustive-deps` (Navbar, AgendarVistoria) também ficam para a Fase 3.
-  - As páginas OFF foram para `frontend/src/_arquivadas/` e saíram do router e do menu ("Histórico" do vistoriador).
+  - As páginas OFF foram para `frontend/src/_arquivadas/` e saíram do router e do menu ("Histórico" do vistoriador). Na Fase 3 (U8), `MeuImovel`, `MinhasVistorias` e `ImovelDetalhado` foram apagadas: eram protótipos com dados fixos e a Home do cliente já cobre o que mostravam.
 
 ### Fase 1
 - [x] D1
@@ -493,7 +493,7 @@ stateDiagram-v2
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
-- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [ ] U5 · [ ] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [ ] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
 
 - Notas do U1:
   - **Feito:** `src/ui/` em TypeScript: `tokens.css` (cores da marca e de estado com contraste AA, tipografia, espaço de 4 px, raio, sombra e foco visível), `ui.css` (só tokens) e os componentes `Button` (variantes), `Badge`/`StatusBadge` (cor por status da vistoria, tabela única em `statusVistoria.ts`, mesmos status do backend), `Card`, `PageHeader`, `EmptyState`, `ConfirmDialog` (Esc/clique fora cancelam, foco no Cancelar, opção de digitar o nome para liberar exclusões destrutivas, U3) e `ToastProvider`/`useToast` (envolve o app em `main.jsx`). Os testes do front passaram a aceitar `.ts/.tsx`.
@@ -531,7 +531,7 @@ stateDiagram-v2
   - Teste `layout/cssOrcamento.test.js`: o CSS total não pode passar de 3.080 linhas, e nenhuma folha de página pode ter seletor global que vaze para outras telas (`body`, `*`, `.form-group`, `.titulo-centralizado`, `.btn`…). Lê do disco porque no Vitest o `?raw` de CSS chega vazio. 55 testes no front.
   - Testes: `layout/layout.test.tsx` (sem login → login; papel errado → home; layout com uma navegação só e rodapé; nenhuma tela importa a `Navbar`). 51 testes no front.
   - Verificado no navegador: home do admin, lista de vistorias e detalhe com a mesma barra e o rodapé no fim da página.
-- Notas do U5 (em andamento, ainda não marcado):
+- Notas do U5:
   - **Base pronta:** `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers`. `validacao/regras.ts` repete as regras do backend (`comum.ts`/`schemas.ts`: CPF pelos dígitos verificadores, e-mail, telefone com DDD, política de senha, nome até 100) e acrescenta a confirmação de senha; os testes usam os mesmos casos do backend. Não virou pacote compartilhado: exigiria mexer no build dos dois projetos e no Docker; fica anotado no topo do arquivo que uma mudança de regra precisa ser feita nos dois lados.
   - `services/api.ts` agora lança `ErroApi` (continua sendo `Error`, com `status`, `codigo` e `campos`); `validacao/formulario.ts` põe cada erro de campo da API no campo certo (`aplicarErrosDaApi`) e aplica máscara sem perder o `register` (`comMascara`).
   - Máscaras num só lugar: `utils/mascaras.ts` (`mascarar*` para digitação, `formatar*` para exibição, que preserva o CPF mascarado da LGPD). Saíram as cópias de `somenteDigitos`/`formatarCPF`/`formatarTelefone`/`formatarCEP` de 6 telas.
@@ -542,7 +542,8 @@ stateDiagram-v2
   - Edição de cliente e de funcionário pelo admin: o `FormularioPessoa` ganhou modo de edição (`id`): carrega com máscara, senha em branco mantém a atual (preenchida segue a política e precisa bater com a confirmação), salva com PUT. `EditarCliente`/`EditarFuncionario` viraram 8 linhas cada. Verificado no navegador (cliente salvo sem mudanças; funcionário com o cargo carregado).
   - Agendar e Reagendar viraram um componente (`components/FormularioAgendamento`, modos `agendar`/`reagendar`) com `validacao/agendamento.ts`: vistoria, data e hora obrigatórias, nada no passado (erro na hora), motivo obrigatório no reagendamento; sem vistorias, a tela explica e desliga o botão. Bug corrigido: o "hoje" do campo de data vinha de `toISOString()` (UTC), então das 21h à meia-noite no Brasil o calendário já bloqueava o dia de hoje.
   - Cadastrar Imóvel migrado (lista de clientes pelo cache do TanStack Query, erro em cada campo, envia `idcliente` como número).
-  - **Falta para fechar o U5:** Editar Imóvel (tem exclusão e a seção de vistorias embutidas), Cadastrar Empreendimento (já com busca de CEP, falta o react-hook-form) e os perfis do próprio usuário ainda usam o formulário antigo, com erro por toast.
+  - **Fechamento:** Editar Imóvel (exclusão com `ConfirmDialog`, `Skeleton` no carregamento) e Cadastrar Empreendimento (CEP preenche estado/cidade/rua; estado, cidade e rua exigidos pela tela, CEP opcional) migrados. Os três "Editar perfil" (cliente, admin, vistoriador), cópias de ~440 linhas que só mudavam a URL, viraram `components/FormularioPerfil` (~250 linhas): dados e senha em dois formulários, telefone opcional como no backend (a tela antiga exigia), senha atual errada (`SENHA_INCORRETA`) aparece no campo, e o vistoriador recebe o card da assinatura por `extra`.
+  - Testes do fechamento: `FormularioPerfil.test.tsx`, `CadastrarEmpreendimento.test.jsx`, `EditarImovel.test.jsx` e regras novas em `regras.test.ts` (100 no front). Verificado no navegador: senha atual errada no perfil do vistoriador e CEP 01001-000 no cadastro de empreendimento.
   - Testes: `mascaras.test.ts`, `regras.test.ts`, `cep.test.ts`, `FormularioPessoa.test.tsx`, `CadastroLogin.test.jsx` os do agendamento e `CadastrarImovel.test.jsx` (28 novos, 91 no front). Verificado no navegador: erros por campo no Cadastrar Cliente e CEP 01001-000 preenchendo SP / São Paulo / Praça da Sé.
 
 ### Fase 4

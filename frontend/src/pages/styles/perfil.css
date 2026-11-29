@@ -119,11 +119,6 @@
   box-shadow: var(--foco);
 }
 
-.perfil-page .editar-input-readonly {
-  background: var(--cor-neutro-fundo);
-  color: var(--cor-texto-suave);
-}
-
 .perfil-page .editar-h2 {
   margin: 0;
   color: var(--cor-primaria-escura);

@@ -1,20 +1,35 @@
+// GET/PUT/DELETE /imoveis/:id. A exclusão é recusada pelo backend se houver vistoria em andamento
+// ou já realizada (B6). U5: react-hook-form + zod (imovelEdicao), erro em cada campo.
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
-import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários
+import "../../../styles/formulario.css";
 import { apiFetch } from "../../../../services/api";
+import { avisar, confirmar, Input, Skeleton } from "../../../../ui";
+import { aplicarErrosDaApi } from "../../../../validacao/formulario";
+import { imovelEdicao } from "../../../../validacao/regras";
 import VistoriasDoImovel from "./VistoriasDoImovel";
-import { avisar, confirmar } from "../../../../ui";
 
-// Antes esta tela lia e gravava um mock no localStorage (nunca falava com a API).
-// Agora: GET/PUT/DELETE /imoveis/:id. A exclusão é recusada pelo backend se houver
-// vistoria em andamento ou já realizada (B6).
+const CAMPOS = ["descricao", "bloco", "numero"];
+
 function EditarImovel() {
   const { id } = useParams();
   const navigate = useNavigate();
-
   const [imovel, setImovel] = useState(null);
-  const [formData, setFormData] = useState({ descricao: "", bloco: "", numero: "" });
-  const [salvando, setSalvando] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(imovelEdicao),
+    mode: "onTouched",
+    defaultValues: { descricao: "", bloco: "", numero: "" },
+  });
 
   const voltar = () =>
     navigate(imovel?.idempreendimento ? `/imoveis?empreendimentoid=${imovel.idempreendimento}` : "/empreendimentos");
@@ -23,98 +38,75 @@ function EditarImovel() {
     apiFetch(`/imoveis/${id}`)
       .then((data) => {
         setImovel(data);
-        setFormData({ descricao: data.descricao || "", bloco: data.bloco || "", numero: data.numero || "" });
+        reset({ descricao: data.descricao || "", bloco: data.bloco || "", numero: data.numero || "" });
       })
       .catch((err) => {
         avisar.erro(err.message || "Imóvel não encontrado.");
         navigate("/empreendimentos");
       });
-  }, [id, navigate]);
+  }, [id, navigate, reset]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleUpdate = async (e) => {
-    e.preventDefault();
-    setSalvando(true);
+  const salvar = handleSubmit(async (dados) => {
     try {
-      await apiFetch(`/imoveis/${id}`, { method: "PUT", body: JSON.stringify(formData) });
-      avisar.sucesso("Imóvel atualizado com sucesso!");
+      await apiFetch(`/imoveis/${id}`, { method: "PUT", body: JSON.stringify(dados) });
+      avisar.sucesso("Imóvel atualizado.");
       voltar();
-    } catch (err) {
-      avisar.erro(err.message);
-    } finally {
-      setSalvando(false);
+    } catch (erro) {
+      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro(erro.message || "Erro ao atualizar imóvel.");
     }
-  };
+  });
 
-  const handleDelete = async () => {
-    if (!(await confirmar(`Tem certeza que deseja EXCLUIR o imóvel "${formData.descricao}"? Esta ação não pode ser desfeita.`))) {
-      return;
-    }
+  const excluir = async () => {
+    const ok = await confirmar({
+      titulo: "Excluir imóvel?",
+      mensagem: `O imóvel "${getValues("descricao")}" sai das listas. Não é possível excluir se houver vistoria em andamento ou realizada.`,
+      textoConfirmar: "Excluir",
+      perigoso: true,
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/imoveis/${id}`, { method: "DELETE" });
-      avisar.sucesso("Imóvel excluído com sucesso.");
+      avisar.sucesso("Imóvel excluído.");
       voltar();
-    } catch (err) {
-      avisar.erro(err.message);
+    } catch (erro) {
+      avisar.erro(erro.message);
     }
   };
-
-  if (!imovel) {
-    return (
-      <div className="home-container form-admin">
-        <main className="admin-page-container">
-          <p>Carregando imóvel...</p>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="home-container form-admin">
-
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Editar Imóvel</h1>
 
-        <form onSubmit={handleUpdate} className="form-container form-pilha">
-          <div className="form-group">
-            <label>Empreendimento:</label>
-            <input type="text" value={imovel.nomeempreendimento || "-"} disabled />
-          </div>
-          <div className="form-group">
-            <label>Cliente:</label>
-            <input type="text" value={imovel.nomecliente || "-"} disabled />
-          </div>
-          <div className="form-group">
-            <label htmlFor="descricao">Descrição:</label>
-            <input id="descricao" name="descricao" value={formData.descricao} onChange={handleChange} required />
-          </div>
-          <div className="form-group">
-            <label htmlFor="bloco">Bloco:</label>
-            <input id="bloco" name="bloco" value={formData.bloco} onChange={handleChange} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="numero">Número da unidade:</label>
-            <input id="numero" name="numero" value={formData.numero} onChange={handleChange} required />
-          </div>
+        {!imovel ? (
+          <Skeleton linhas={5} rotulo="Carregando imóvel" />
+        ) : (
+          <>
+            <form onSubmit={salvar} className="form-container form-pilha" noValidate>
+              <Input rotulo="Empreendimento" value={imovel.nomeempreendimento || "-"} disabled readOnly />
+              <Input rotulo="Cliente" value={imovel.nomecliente || "-"} disabled readOnly />
+              <Input rotulo="Descrição" erro={errors.descricao?.message} {...register("descricao")} />
+              <div className="form-grid">
+                <Input rotulo="Bloco (opcional)" erro={errors.bloco?.message} {...register("bloco")} />
+                <Input rotulo="Número da unidade" erro={errors.numero?.message} {...register("numero")} />
+              </div>
 
-          <div className="form-actions">
-            <button type="button" className="btn-cancelar" onClick={voltar}>
-              Cancelar
-            </button>
-            <button type="button" className="btn-excluir" onClick={handleDelete}>
-              Excluir
-            </button>
-            <button type="submit" className="btn-salvar" disabled={salvando}>
-              {salvando ? "Salvando..." : "Atualizar Imóvel"}
-            </button>
-          </div>
-        </form>
+              <div className="form-actions">
+                <button type="button" className="btn-cancelar" onClick={voltar}>
+                  Cancelar
+                </button>
+                <button type="button" className="btn-excluir" onClick={excluir}>
+                  Excluir
+                </button>
+                <button type="submit" className="btn-salvar" disabled={isSubmitting}>
+                  {isSubmitting ? "Salvando..." : "Atualizar Imóvel"}
+                </button>
+              </div>
+            </form>
 
-        <VistoriasDoImovel idimovel={id} />
+            <VistoriasDoImovel idimovel={id} />
+          </>
+        )}
       </main>
     </div>
   );

@@ -1,29 +1,44 @@
-import React, { useState } from "react";
+// U5: react-hook-form + zod (empreendimentoCriacao), erro em cada campo. Com o CEP completo,
+// preenche estado, cidade e rua pelo ViaCEP; a pessoa pode corrigir depois.
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { estadosECidades } from "../../../../utils/estadosECidades";
-import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários do admin
+import "../../../styles/formulario.css";
 import { apiFetch, IMAGENS_ACEITAS } from "../../../../services/api";
-import { avisar } from "../../../../ui";
-import { mascararCep } from "../../../../utils/mascaras";
 import { buscarCep } from "../../../../services/cep";
+import { chaves, useAtualizarLista } from "../../../../services/consultas";
+import { avisar, Input, Select } from "../../../../ui";
+import { estadosECidades } from "../../../../utils/estadosECidades";
+import { mascararCep } from "../../../../utils/mascaras";
+import { aplicarErrosDaApi } from "../../../../validacao/formulario";
+import { empreendimentoCriacao } from "../../../../validacao/regras";
+
+const CAMPOS = ["nome", "construtora", "estado", "cidade", "cep", "rua"];
+const ESTADOS = Object.keys(estadosECidades);
 
 function CadastrarEmpreendimento() {
   const navigate = useNavigate();
-
-  const [formData, setFormData] = useState({
-    nome: "",
-    construtora: "",
-    estado: "",
-    cidade: "",
-    cep: "",
-    rua: "",
-    anexos: null,
-  });
-
-  const estados = Object.keys(estadosECidades);
+  const atualizar = useAtualizarLista();
+  const [anexo, setAnexo] = useState(null);
   const [buscandoCep, setBuscandoCep] = useState(false);
 
-  // U5: com o CEP completo, preenche estado, cidade e rua (ViaCEP); a pessoa pode corrigir depois
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    setError,
+    getValues,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(empreendimentoCriacao),
+    mode: "onTouched",
+    defaultValues: { nome: "", construtora: "", estado: "", cidade: "", cep: "", rua: "" },
+  });
+  const estado = watch("estado");
+  const cidade = watch("cidade");
+
   const preencherPeloCep = async (cep) => {
     setBuscandoCep(true);
     const end = await buscarCep(cep);
@@ -32,178 +47,105 @@ function CadastrarEmpreendimento() {
       avisar.info("CEP não encontrado. Preencha o endereço à mão.");
       return;
     }
-    const uf = estadosECidades[end.uf] ? end.uf : "";
-    const cidade = uf && estadosECidades[uf].includes(end.cidade) ? end.cidade : "";
+    const opcoes = { shouldValidate: true };
+    if (estadosECidades[end.uf]) {
+      setValue("estado", end.uf, opcoes);
+      setValue("cidade", estadosECidades[end.uf].includes(end.cidade) ? end.cidade : "", opcoes);
+    }
     const rua = [end.rua, end.bairro].filter(Boolean).join(", ");
-    setFormData((prev) => ({ ...prev, estado: uf || prev.estado, cidade: cidade || (uf ? "" : prev.cidade), rua: rua || prev.rua }));
+    if (rua) setValue("rua", rua, opcoes);
   };
 
-  const handleChange = (e) => {
-    const { name, value, files, type } = e.target;
+  const registroCep = register("cep");
+  const registroEstado = register("estado");
 
-    if (type === "file") {
-      setFormData((prev) => ({ ...prev, [name]: files?.[0] ?? null }));
-      return;
-    }
-
-    if (name === "cep") {
-      const cep = mascararCep(value);
-      setFormData((prev) => ({ ...prev, cep }));
-      if (cep.length === 9 && cep !== formData.cep) preencherPeloCep(cep);
-      return;
-    }
-
-    // trocar o estado à mão limpa a cidade (ela depende do estado)
-    if (name === "estado") {
-      setFormData((prev) => ({ ...prev, estado: value, cidade: "" }));
-      return;
-    }
-
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  const enviar = handleSubmit(async (dados) => {
+    const form = new FormData();
+    for (const [campo, valor] of Object.entries(dados)) if (valor) form.append(campo, valor);
+    if (anexo) form.append("anexos", anexo);
     try {
-      const form = new FormData();
-      for (const key in formData) {
-        if (formData[key]) form.append(key, formData[key]);
-      }
-
-      await apiFetch("/empreendimentos", {
-        method: "POST",
-        body: form, // ✅ FormData
-      });
-
-      avisar.sucesso("Empreendimento cadastrado com sucesso!");
+      await apiFetch("/empreendimentos", { method: "POST", body: form });
+      atualizar(chaves.empreendimentos);
+      avisar.sucesso("Empreendimento cadastrado.");
       navigate("/empreendimentos");
-    } catch (error) {
-      console.error("Erro ao cadastrar:", error);
-      avisar.erro(error.message);
+    } catch (erro) {
+      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro(erro.message || "Erro ao cadastrar empreendimento.");
     }
-  };
+  });
 
   return (
     <div className="home-container form-admin">
-
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Cadastrar Novo Empreendimento</h1>
 
-        <form onSubmit={handleSubmit} className="form-container">
+        <form onSubmit={enviar} className="form-container form-pilha" noValidate>
+          <Input rotulo="Nome" erro={errors.nome?.message} {...register("nome")} />
+          <Input rotulo="Construtora (opcional)" erro={errors.construtora?.message} {...register("construtora")} />
+          <Input
+            rotulo="Imagem (opcional)"
+            type="file"
+            accept={IMAGENS_ACEITAS}
+            onChange={(e) => setAnexo(e.target.files?.[0] ?? null)}
+          />
+
+          <h2 className="form-section-title">Endereço</h2>
+
           <div className="form-grid">
-            <div className="form-group full-width-field">
-              <label htmlFor="nome">Nome:</label>
-              <input
-                type="text"
-                id="nome"
-                name="nome"
-                value={formData.nome}
-                onChange={handleChange}
-                required
-              />
-            </div>
+            <Input
+              rotulo="CEP (opcional)"
+              placeholder="00000-000"
+              inputMode="numeric"
+              dica={buscandoCep ? "Buscando endereço..." : "Preenche estado, cidade e rua."}
+              erro={errors.cep?.message}
+              {...registroCep}
+              onChange={(e) => {
+                const anterior = getValues("cep");
+                e.target.value = mascararCep(e.target.value);
+                registroCep.onChange(e);
+                if (e.target.value.length === 9 && e.target.value !== anterior) preencherPeloCep(e.target.value);
+              }}
+            />
+            <Input rotulo="Rua" erro={errors.rua?.message} {...register("rua")} />
 
-            <div className="form-group full-width-field">
-              <label htmlFor="construtora">Construtora:</label>
-              <input
-                type="text"
-                id="construtora"
-                name="construtora"
-                value={formData.construtora}
-                onChange={handleChange}
-              />
-            </div>
+            <Select
+              rotulo="Estado"
+              erro={errors.estado?.message}
+              {...registroEstado}
+              onChange={(e) => {
+                registroEstado.onChange(e);
+                setValue("cidade", ""); // a cidade depende do estado
+              }}
+            >
+              <option value="">Selecione o estado</option>
+              {ESTADOS.map((uf) => (
+                <option key={uf} value={uf}>
+                  {uf}
+                </option>
+              ))}
+            </Select>
 
-            <div className="form-group full-width-field">
-              <label htmlFor="anexos">Anexos (Imagem):</label>
-              <input
-                type="file"
-                id="anexos"
-                name="anexos"
-                accept={IMAGENS_ACEITAS}
-                onChange={handleChange}
-              />
-            </div>
-
-            <h2 className="form-section-title">Endereço</h2>
-
-            <div className="form-group">
-              <label htmlFor="estado">Estado:</label>
-              <select
-                id="estado"
-                name="estado"
-                value={formData.estado}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Selecione o Estado</option>
-                {estados.map((estado) => (
-                  <option key={estado} value={estado}>
-                    {estado}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="cidade">Cidade:</label>
-              <select
-                id="cidade"
-                name="cidade"
-                value={formData.cidade}
-                onChange={handleChange}
-                required
-                disabled={!formData.estado}
-              >
-                <option value="">Selecione a Cidade</option>
-                {formData.estado &&
-                  estadosECidades[formData.estado].map((cidade) => (
-                    <option key={cidade} value={cidade}>
-                      {cidade}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="cep">CEP:</label>
-              <input
-                type="text"
-                id="cep"
-                name="cep"
-                value={formData.cep}
-                onChange={handleChange}
-                placeholder="00000-000"
-                inputMode="numeric"
-              />
-              {buscandoCep ? <small className="form-dica">Buscando endereço...</small> : null}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="rua">Rua:</label>
-              <input
-                type="text"
-                id="rua"
-                name="rua"
-                value={formData.rua}
-                onChange={handleChange}
-                required
-              />
-            </div>
+            <Select
+              rotulo="Cidade"
+              erro={errors.cidade?.message}
+              disabled={!estado}
+              value={cidade}
+              onChange={(e) => setValue("cidade", e.target.value, { shouldValidate: true })}
+            >
+              <option value="">Selecione a cidade</option>
+              {(estadosECidades[estado] || []).map((nome) => (
+                <option key={nome} value={nome}>
+                  {nome}
+                </option>
+              ))}
+            </Select>
           </div>
 
           <div className="form-actions">
-            <button
-              type="button"
-              className="btn-cancelar"
-              onClick={() => navigate("/empreendimentos")}
-            >
+            <button type="button" className="btn-cancelar" onClick={() => navigate("/empreendimentos")}>
               Cancelar
             </button>
-
-            <button type="submit" className="btn-salvar">
-              Criar Empreendimento
+            <button type="submit" className="btn-salvar" disabled={isSubmitting}>
+              {isSubmitting ? "Salvando..." : "Criar Empreendimento"}
             </button>
           </div>
         </form>

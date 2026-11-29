@@ -102,6 +102,44 @@ export const imovelCriacao = z.object({
   numero: texto("Número", 20),
 });
 
+/** PATCH /clientes/me e /funcionarios/me — espelha meuPerfilAtualizacao (telefone opcional). */
+export const perfilProprio = z.object({ nome: texto("Nome", 100), cpf, email, telefone: telefoneOpcional });
+
+/** PUT /.../me/senha — espelha trocaSenha do backend + confirmação. */
+export const trocaSenha = z
+  .object({
+    senhaAtual: z.string().min(1, { error: "Informe a senha atual." }),
+    senhaNova: senha,
+    confirmarSenha: z.string(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.senhaNova !== d.confirmarSenha) {
+      ctx.addIssue({ code: "custom", path: ["confirmarSenha"], message: "As senhas não coincidem." });
+    }
+  });
+
+/** PUT /imoveis/:id — espelha imovelAtualizacao (cliente e empreendimento não mudam nesta tela). */
+export const imovelEdicao = imovelCriacao.omit({ idcliente: true });
+
+/** CEP opcional: vazio passa; preenchido precisa ter 8 dígitos. */
+const cepOpcional = z
+  .string()
+  .transform(digitos)
+  .refine((v) => v === "" || v.length === 8, { error: "CEP inválido." });
+
+/**
+ * POST /empreendimentos — espelha empreendimentoCriacao do backend. Estado, cidade e rua são
+ * opcionais na API, mas a tela exige (o endereço aparece no relatório).
+ */
+export const empreendimentoCriacao = z.object({
+  nome: texto("Nome", 100),
+  construtora: z.string().trim().max(100, { error: "Construtora deve ter no máximo 100 caracteres." }),
+  estado: z.string().min(1, { error: "Selecione o estado." }),
+  cidade: z.string().min(1, { error: "Selecione a cidade." }),
+  cep: cepOpcional,
+  rua: texto("Rua", 150),
+});
+
 export type ClienteCadastro = z.input<typeof clienteCadastro>;
 export type ClienteCriacao = z.input<typeof clienteCriacao>;
 export type FuncionarioCriacao = z.input<typeof funcionarioCriacao>;

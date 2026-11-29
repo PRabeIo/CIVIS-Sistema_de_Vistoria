@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clienteCadastro, clienteCriacao, cpfValido, funcionarioCriacao } from "./regras";
+import { clienteCadastro, clienteCriacao, cpfValido, empreendimentoCriacao, funcionarioCriacao, perfilProprio, trocaSenha } from "./regras";
 
 const base = {
   nome: "Ana Souza",
@@ -49,5 +49,26 @@ describe("U5: mesmas regras do backend", () => {
     expect(erros(funcionarioCriacao.safeParse(base))).toHaveProperty("cargo");
     expect(funcionarioCriacao.safeParse({ ...base, cargo: "Vistoriador" }).success).toBe(true);
     expect(erros(clienteCadastro.safeParse(base))).toHaveProperty("aceiteTermos");
+  });
+
+  it("perfil próprio: telefone opcional, só dígitos; troca de senha confere a confirmação", () => {
+    expect(perfilProprio.parse({ nome: "Ana", cpf: "529.982.247-25", email: "A@B.com", telefone: "" })).toEqual({
+      nome: "Ana",
+      cpf: "52998224725",
+      email: "a@b.com",
+      telefone: "",
+    });
+    expect(erros(trocaSenha.safeParse({ senhaAtual: "", senhaNova: "Curta1", confirmarSenha: "x" }))).toEqual({
+      senhaAtual: "Informe a senha atual.",
+      senhaNova: "A senha deve ter pelo menos 8 caracteres.",
+      confirmarSenha: "As senhas não coincidem.",
+    });
+  });
+
+  it("empreendimento: CEP vazio passa, incompleto não; endereço exigido pela tela", () => {
+    const ok = { nome: "Sol", construtora: "", estado: "ES", cidade: "Vitória", cep: "", rua: "Rua A" };
+    expect(empreendimentoCriacao.safeParse(ok).success).toBe(true);
+    expect(erros(empreendimentoCriacao.safeParse({ ...ok, cep: "2901" }))).toEqual({ cep: "CEP inválido." });
+    expect(Object.keys(erros(empreendimentoCriacao.safeParse({ ...ok, estado: "", cidade: "", rua: "" })))).toEqual(["estado", "cidade", "rua"]);
   });
 });
