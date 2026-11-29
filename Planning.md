@@ -493,7 +493,7 @@ stateDiagram-v2
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
-- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [x] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [x] U7 · [x] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
 
 - Notas do U1:
   - **Feito:** `src/ui/` em TypeScript: `tokens.css` (cores da marca e de estado com contraste AA, tipografia, espaço de 4 px, raio, sombra e foco visível), `ui.css` (só tokens) e os componentes `Button` (variantes), `Badge`/`StatusBadge` (cor por status da vistoria, tabela única em `statusVistoria.ts`, mesmos status do backend), `Card`, `PageHeader`, `EmptyState`, `ConfirmDialog` (Esc/clique fora cancelam, foco no Cancelar, opção de digitar o nome para liberar exclusões destrutivas, U3) e `ToastProvider`/`useToast` (envolve o app em `main.jsx`). Os testes do front passaram a aceitar `.ts/.tsx`.
@@ -558,6 +558,13 @@ stateDiagram-v2
   - Os endereços antigos (`/vistoria-detalhes/:id`, `/cliente/vistoria/:id`, `/vistoriador/vistoria/:id`) redirecionam para o novo, então links de e-mails já enviados continuam funcionando. Os e-mails novos levam a `/vistorias/:id`, inclusive "agende sua vistoria" e "relatório pronto" (antes iam para telas com lista de seleção).
   - Ficou de fora: `IniciarVistoriaDetalhesPage` (dados gerais da coleta) continua separada, porque é o começo do fluxo do vistoriador em campo e será refeita no U9. Fotos da vistoria aparecem só no PDF: a API não tem listagem de fotos (U9).
   - Testes: `VistoriaPage.test.tsx` (6: dados e próximo passo, pedir correção com motivo, link de agendar com a vistoria, iniciar, cancelar pelo admin, redirecionamento de endereço antigo) e +1 no `FormularioAgendamento.test.tsx`; teste de e-mail do backend confere o link novo. 111 no front, 235 no backend. Verificado no navegador como admin (endereço antigo redirecionando, versões, histórico) e cliente (validar/pedir correção).
+
+- Notas do U8:
+  - A Home do cliente virou `HomeCliente.tsx`: um card por imóvel com a vistoria atual (status, tipo, data que importa agora) e o botão do próximo passo: "Agendar vistoria" (abre o formulário já com aquela vistoria), "Validar relatório" (leva ao detalhe, onde valida ou pede correção) ou "Ver relatório" (PDF). "Ver detalhes" abre `/vistorias/:id`.
+  - Histórico: "N vistorias anteriores" em cada card (de `/vistorias/minhas`, agrupadas por imóvel, sem repetir a atual), com link para o detalhe de cada uma. Antes só a última vistoria do imóvel aparecia.
+  - Busca funcionando (empreendimento, descrição, bloco, número; sem acento e sem maiúsculas) e a paginação falsa saiu. No lugar dos botões genéricos "Agendar"/"Validar", um aviso do que está pendente ("1 vistoria para agendar e 1 relatório para validar").
+  - As telas "Agendar Vistoria" e "Validar Vistoria" com lista de seleção continuam no menu como caminho alternativo; dá para tirá-las do menu depois, se ninguém sentir falta.
+  - Testes: `HomeCliente.test.tsx` (4: próximo passo por status, histórico, busca, boas-vindas). 115 no front. Verificado no navegador com o cliente do seed.
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10

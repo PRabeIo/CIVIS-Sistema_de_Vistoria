@@ -40,42 +40,40 @@
   height: auto;
 }
 
-/* Botões de ação do cliente */
-.home-painel .botao-central-container {
+/* U8: pendências e card do cliente (próximo passo + histórico) */
+.home-painel .pendencias-cliente {
+  margin: var(--espaco-4) max(var(--espaco-5), calc((100% - 1200px) / 2)) 0;
+  padding: var(--espaco-3) var(--espaco-5);
+  border-radius: var(--raio-md);
+  background: var(--cor-alerta-fundo);
+  color: var(--cor-alerta);
+  font-weight: var(--peso-medio);
+}
+
+.home-painel .cartao-cliente {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.home-painel .cartao-cliente__acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espaco-3);
-  max-width: 1200px;
-  margin: var(--espaco-5) auto var(--espaco-2);
-  padding: 0 var(--espaco-5);
+  gap: var(--espaco-2);
+  margin: auto var(--espaco-4) var(--espaco-4);
 }
 
-.home-painel .botao-central,
-.home-painel .botao-validar {
-  width: 260px;
-  min-height: 48px;
-  border: none;
-  border-radius: var(--raio-total);
-  color: var(--cor-sobre-primaria);
-  font-weight: var(--peso-forte);
-  cursor: pointer;
-  box-shadow: var(--sombra-sm);
+.home-painel .cartao-cliente__historico {
+  margin: 0 var(--espaco-4) var(--espaco-4);
+  font-size: var(--texto-sm);
 }
 
-.home-painel .botao-central {
-  background: var(--cor-primaria);
-}
-
-.home-painel .botao-central:hover {
-  background: var(--cor-primaria-escura);
-}
-
-.home-painel .botao-validar {
-  background: var(--cor-destaque);
-}
-
-.home-painel .botao-validar:hover {
-  filter: brightness(0.9);
+.home-painel .cartao-cliente__historico ul {
+  display: grid;
+  gap: var(--espaco-2);
+  margin: var(--espaco-2) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* Lista de imóveis/vistorias em cards, com busca e paginação */
@@ -236,11 +234,6 @@
   .home-painel .imagem img {
     max-width: 300px;
     margin: 0 auto;
-  }
-
-  .home-painel .botao-central-container {
-    flex-direction: column;
-    align-items: center;
   }
 
   .home-painel .possible-surveys-section {
