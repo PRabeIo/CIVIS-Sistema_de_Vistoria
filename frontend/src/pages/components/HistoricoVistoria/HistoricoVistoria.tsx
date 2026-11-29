@@ -3,7 +3,18 @@ import { apiFetch } from "../../../services/api";
 import "./HistoricoVistoria.css";
 
 // D5: linha do tempo da vistoria (GET /vistorias/:id/eventos). Mesma regra de acesso do detalhe.
-const ROTULO_ACAO = {
+interface Evento {
+  id: number;
+  acao: string;
+  papel?: string | null;
+  nome?: string | null;
+  status_de?: string | null;
+  status_para: string;
+  motivo?: string | null;
+  criado_em: string;
+}
+
+const ROTULO_ACAO: Record<string, string> = {
   criar: "Vistoria criada",
   importar: "Situação registrada",
   agendar: "Vistoria agendada",
@@ -20,27 +31,27 @@ const ROTULO_ACAO = {
   regerarRelatorio: "Relatório regerado",
 };
 
-const ROTULO_PAPEL = { admin: "administrador", vistoriador: "vistoriador", cliente: "cliente" };
+const ROTULO_PAPEL: Record<string, string> = { admin: "administrador", vistoriador: "vistoriador", cliente: "cliente" };
 
-const formatar = (iso) =>
+const formatar = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-function quem(e) {
+function quem(e: Evento) {
   if (!e.papel) return "Sistema";
   const papel = ROTULO_PAPEL[e.papel] || e.papel;
   return e.nome ? `${e.nome} (${papel})` : papel;
 }
 
 /** `versao` muda quando a tela executa uma ação, para recarregar o histórico. */
-export default function HistoricoVistoria({ idvistoria, versao = 0 }) {
-  const [eventos, setEventos] = useState(null);
+export default function HistoricoVistoria({ idvistoria, versao = 0 }: { idvistoria: string | number; versao?: number | string }) {
+  const [eventos, setEventos] = useState<Evento[] | null>(null);
   const [erro, setErro] = useState("");
 
   useEffect(() => {
     let ativo = true;
-    apiFetch(`/vistorias/${idvistoria}/eventos`)
+    apiFetch<Evento[]>(`/vistorias/${idvistoria}/eventos`)
       .then((data) => ativo && setEventos(Array.isArray(data) ? data : []))
-      .catch((err) => ativo && setErro(err.message || "Não foi possível carregar o histórico."));
+      .catch((err: Error) => ativo && setErro(err.message || "Não foi possível carregar o histórico."));
     return () => {
       ativo = false;
     };

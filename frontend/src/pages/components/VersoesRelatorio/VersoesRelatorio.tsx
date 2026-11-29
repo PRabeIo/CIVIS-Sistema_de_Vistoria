@@ -1,18 +1,33 @@
 import { useEffect, useState } from "react";
 import { apiFetch, urlDaApi } from "../../../services/api";
 
-const formatar = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+interface Versao {
+  versao: number;
+  atual?: boolean;
+  gerado_em: string;
+  gerado_por_ia?: boolean;
+  sha256?: string | null;
+}
+
+const formatar = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 // R1: versões do relatório (GET /vistorias/:id/relatorios), da mais recente para a mais antiga.
 // D3: o admin pode regerar o PDF a partir dos dados gravados (`podeRegerar`).
-export default function VersoesRelatorio({ idvistoria, versao = 0, podeRegerar = false, aoRegerar }) {
-  const [versoes, setVersoes] = useState(null);
+interface Props {
+  idvistoria: string | number;
+  versao?: number;
+  podeRegerar?: boolean;
+  aoRegerar?: () => void;
+}
+
+export default function VersoesRelatorio({ idvistoria, versao = 0, podeRegerar = false, aoRegerar }: Props) {
+  const [versoes, setVersoes] = useState<Versao[] | null>(null);
   const [erro, setErro] = useState("");
   const [regerando, setRegerando] = useState(false);
 
   useEffect(() => {
     let ativo = true;
-    apiFetch(`/vistorias/${idvistoria}/relatorios`)
+    apiFetch<Versao[]>(`/vistorias/${idvistoria}/relatorios`)
       .then((data) => ativo && setVersoes(Array.isArray(data) ? data : []))
       .catch(() => ativo && setVersoes([]));
     return () => {
@@ -27,7 +42,7 @@ export default function VersoesRelatorio({ idvistoria, versao = 0, podeRegerar =
       await apiFetch(`/vistorias/${idvistoria}/relatorio/regerar`, { method: "POST" });
       aoRegerar?.();
     } catch (err) {
-      setErro(err.message || "Não foi possível regerar o relatório.");
+      setErro((err as Error).message || "Não foi possível regerar o relatório.");
     } finally {
       setRegerando(false);
     }

@@ -601,7 +601,11 @@ stateDiagram-v2
   - Testes: `backend/tests/saude-logs.test.ts` (3 novos, 220 no total). Verificado no servidor de dev: linha de log de uma requisição com query string (a query não aparece) e o `/health`.
 
 ### Trilha TypeScript
-- [x] T1 · [ ] T2 · [x] T3 · [ ] T4 · [x] T5 · [ ] T6
+- [x] T1 · [ ] T2 · [x] T3 · [x] T4 · [x] T5 · [ ] T6
+- Notas do T4:
+  - Front: camada de dados (`services/api`, `consultas`, `cep`), auth, design system (`ui/`), validação e os componentes compartilhados já eram TS; agora também `main`, `App`, `rotas`, `utils/` (`navConfig`, `tipoVistoria`, `geracaoRelatorio`, `lgpd`, `estadosECidades`) e `components/` (Navbar, histórico, versões e aviso de geração do relatório). As telas novas do U5–U10 já saíram em `.tsx`. Sobram ~35 telas antigas em `.jsx`, que ficam para o T6 (pós-MVP).
+  - Navbar: os itens viraram `<Link>` com `aria-current="page"` e o botão do menu ganhou `aria-expanded` (antes `<a href="#">` + `navigate`, que leitor de tela e "abrir em nova aba" não entendiam); o logo também é um link.
+  - Teste novo no `Navbar.test.jsx` (links e `aria-current`). 125 no front.
 - Notas do T3:
   - Os 12 `.js` que sobravam em `backend/src` viraram TypeScript: `app`, `server`, `config/db`, `utils/file.util`, as rotas `index`, `vistoria`, `imovel` e `vistoriador`, e os services `vistoria`, `imovel`, `empreendimento` e `relatorioAI`. Nenhum `.js` em `backend/src`; `npm run dev` roda `src/server.ts` e `npm start` continua `node dist/server.js`.
   - Módulos carregados com `require` em código CommonJS (rotas, `app`, `db`) usam `export =`, como os já convertidos. Os erros antigos (`new Error` + `statusCode`) viraram `AppError` com o mesmo status e o mesmo código que o middleware já devolvia (`REGRA_DE_NEGOCIO`/`NAO_ENCONTRADO`); `db.begin` virou `emTransacao` (os tipos do postgres.js não deixam chamar `begin`).

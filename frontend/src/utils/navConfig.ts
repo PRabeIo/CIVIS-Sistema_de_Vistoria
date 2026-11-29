@@ -1,6 +1,12 @@
+import type { TipoUsuario } from "../auth/sessao";
 import { ROTAS } from "../rotas";
 
-export const NAV_BY_TIPO = {
+export interface ItemMenu {
+  label: string;
+  to: string;
+}
+
+export const NAV_BY_TIPO: Record<TipoUsuario, ItemMenu[]> = {
   admin: [
     { label: "Painel", to: ROTAS.home }, // U6: o painel é a home do admin
     { label: "Empreendimentos", to: ROTAS.admin.empreendimentos },

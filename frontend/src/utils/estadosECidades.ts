@@ -1,4 +1,5 @@
-export const estadosECidades = {
+// Estados e cidades do Brasil (lista estática usada nos cadastros). T4: tipado.
+export const estadosECidades: Record<string, string[]> = {
   "ES": [
     "Afonso Cláudio",
     "Alegre",

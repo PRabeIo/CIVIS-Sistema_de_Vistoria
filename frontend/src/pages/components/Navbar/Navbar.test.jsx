@@ -37,4 +37,14 @@ describe("Navbar", () => {
     expect(localStorage.getItem("usuario")).toBeNull();
     vi.unstubAllGlobals();
   });
+
+  it("T4/U11: itens são links de verdade e a página atual tem aria-current", () => {
+    renderNavbar({ tipo: "admin" });
+    const painel = screen.getByRole("link", { name: "Painel" });
+    expect(painel).toHaveAttribute("href", "/home");
+    expect(painel).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("href", "/clientes");
+    expect(screen.getByRole("link", { name: "Clientes" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+  });
 });

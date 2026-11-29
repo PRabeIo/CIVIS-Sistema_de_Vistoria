@@ -6,7 +6,7 @@ export const ROTAS = {
   login: "/login",
   cadastro: "/cadastro-login",
   home: "/home", // a home muda conforme o papel
-  vistoria: (id = ":id") => `/vistorias/${id}`, // U7: detalhe único para os 3 papéis
+  vistoria: (id: string | number = ":id") => `/vistorias/${id}`, // U7: detalhe único para os 3 papéis
   termos: "/termos", // S11
   privacidade: "/privacidade", // S11
   esqueciSenha: "/esqueci-senha", // E3
@@ -15,15 +15,15 @@ export const ROTAS = {
   admin: {
     funcionarios: "/funcionarios",
     cadastrarFuncionario: "/cadastrar-funcionario",
-    editarFuncionario: (id = ":id") => `/editar-funcionario/${id}`,
+    editarFuncionario: (id: string | number = ":id") => `/editar-funcionario/${id}`,
     empreendimentos: "/empreendimentos",
     cadastrarEmpreendimento: "/cadastrar-empreendimento",
     clientes: "/clientes",
     cadastrarCliente: "/cadastrar-cliente",
-    editarCliente: (id = ":id") => `/editar-cliente/${id}`,
+    editarCliente: (id: string | number = ":id") => `/editar-cliente/${id}`,
     imoveis: "/imoveis",
     cadastrarImovel: "/cadastrar-imovel",
-    editarImovel: (id = ":id") => `/editar-imovel/${id}`,
+    editarImovel: (id: string | number = ":id") => `/editar-imovel/${id}`,
     perfil: "/admin/perfil",
     editarPerfil: "/admin/editar-perfil",
   },
@@ -38,7 +38,7 @@ export const ROTAS = {
   },
 
   vistoriador: {
-    coleta: (id = ":id") => `/vistoriador/coleta/${id}`, // U9: coleta em campo (passos + fotos)
+    coleta: (id: string | number = ":id") => `/vistoriador/coleta/${id}`, // U9: coleta em campo (passos + fotos)
     historico: "/vistoriador/historico", // U10
     perfil: "/vistoriador/perfil",
     editarPerfil: "/vistoriador/editar-perfil",
@@ -46,7 +46,9 @@ export const ROTAS = {
 };
 
 /** Padrões (com ":id") de todas as rotas de um grupo, para o App e o teste de links. */
-export function padroes(grupo) {
+type Rota = string | ((id?: string | number) => string);
+
+export function padroes(grupo: Record<string, Rota>): string[] {
   return Object.values(grupo).flatMap((v) => (typeof v === "function" ? [v()] : typeof v === "string" ? [v] : []));
 }
 
@@ -59,7 +61,7 @@ export const ROTAS_PUBLICAS = [
   ROTAS.esqueciSenha,
   ROTAS.redefinirSenha,
 ];
-export const ROTAS_POR_PAPEL = {
+export const ROTAS_POR_PAPEL: Record<"admin" | "cliente" | "vistoriador", string[]> = {
   admin: [ROTAS.home, ROTAS.vistoria(), ...padroes(ROTAS.admin)],
   cliente: [ROTAS.home, ROTAS.vistoria(), ...padroes(ROTAS.cliente)],
   vistoriador: [ROTAS.home, ROTAS.vistoria(), ...padroes(ROTAS.vistoriador)],
