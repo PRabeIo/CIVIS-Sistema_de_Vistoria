@@ -11,6 +11,7 @@ const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
 
 let admin: string;
 let cliente: string;
+let vistoriador: string;
 let idCliente: number;
 let idVistoriador: number;
 let emp: number;
@@ -37,7 +38,7 @@ const idsDe = (res: request.Response) => res.body.itens.map((v: { idvistoria: nu
 let ids: Record<string, number>;
 
 beforeAll(async () => {
-  [admin, cliente] = await Promise.all([tokenDe('admin'), tokenDe('cliente')]);
+  [admin, cliente, vistoriador] = await Promise.all([tokenDe('admin'), tokenDe('cliente'), tokenDe('vistoriador')]);
   [{ id: idCliente }] = await sql`SELECT id FROM usuario WHERE email = ${USUARIOS_SEED.cliente.email}`;
   [{ id: idVistoriador }] = await sql`SELECT id FROM usuario WHERE email = ${USUARIOS_SEED.vistoriador.email}`;
   [{ idempreendimento: emp }] = await sql`INSERT INTO empreendimento (nome) VALUES (${nomeEmp}) RETURNING idempreendimento`;
@@ -108,5 +109,23 @@ describe('U6: indicadores do painel', () => {
     expect(k.rejeitadas).toBeGreaterThanOrEqual(k.emAnaliseAdmin);
     expect(k.emAnaliseAdmin).toBeGreaterThanOrEqual(1);
     expect((await request(app).get('/api/vistorias/painel').set(bearer(cliente))).status).toBe(403);
+  });
+});
+
+describe('U10: histórico do vistoriador', () => {
+  it('só as vistorias finalizadas por ele, paginadas e com busca; status da query é ignorado', async () => {
+    const minha = await vistoria(STATUS.finalizada, as(diaLocal(-10), '09:00'), idVistoriador, '201');
+    await vistoria(STATUS.finalizada, as(diaLocal(-9), '09:00'), null, '202'); // de ninguém
+    const busca = `busca=${encodeURIComponent(nomeEmp)}`;
+
+    const res = await request(app).get(`/api/vistorias/historico?${busca}&status=Em%20Andamento`).set(bearer(vistoriador));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ total: 1, pagina: 1, porPagina: 20 });
+    expect(res.body.itens[0]).toMatchObject({ idvistoria: minha, status: STATUS.finalizada, numero: '201' });
+    expect(res.body.itens[0]).toHaveProperty('datahorafim');
+
+    expect((await request(app).get(`/api/vistorias/historico?${busca}&pagina=2`).set(bearer(vistoriador))).body.itens).toEqual([]);
+    expect((await request(app).get('/api/vistorias/historico').set(bearer(admin))).status).toBe(403);
+    expect((await request(app).get('/api/vistorias/historico').set(bearer(cliente))).status).toBe(403);
   });
 });

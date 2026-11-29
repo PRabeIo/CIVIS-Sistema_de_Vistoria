@@ -151,6 +151,13 @@ export const filtrosVistorias = z
   })
   .refine((f) => !f.de || !f.ate || f.de <= f.ate, { path: ['ate'], error: 'A data final deve ser depois da inicial.' });
 
+/** U10: histórico do vistoriador (só busca e paginação; status e vistoriador são fixos no servidor). */
+export const filtrosHistorico = z.object({
+  busca: opcional(z.string().trim().max(100, { error: 'Busca muito longa.' })),
+  pagina: opcional(z.coerce.number().int().min(1, { error: 'Página inválida.' })).default(1),
+  porPagina: opcional(z.coerce.number().int().min(1).max(100, { error: 'Use no máximo 100 por página.' })).default(20),
+});
+
 // ---------- Imóvel ----------
 
 export const imovelCriacao = z.object({

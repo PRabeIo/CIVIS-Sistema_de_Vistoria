@@ -99,6 +99,12 @@
 
 .painel-sub { display: block; margin: 0; }
 
+.painel-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
 .painel-pool {
   color: var(--cor-alerta);
 }

@@ -493,7 +493,7 @@ stateDiagram-v2
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
-- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [x] U7 · [x] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [x] U7 · [x] U8 · [ ] U9 · [x] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
 
 - Notas do U1:
   - **Feito:** `src/ui/` em TypeScript: `tokens.css` (cores da marca e de estado com contraste AA, tipografia, espaço de 4 px, raio, sombra e foco visível), `ui.css` (só tokens) e os componentes `Button` (variantes), `Badge`/`StatusBadge` (cor por status da vistoria, tabela única em `statusVistoria.ts`, mesmos status do backend), `Card`, `PageHeader`, `EmptyState`, `ConfirmDialog` (Esc/clique fora cancelam, foco no Cancelar, opção de digitar o nome para liberar exclusões destrutivas, U3) e `ToastProvider`/`useToast` (envolve o app em `main.jsx`). Os testes do front passaram a aceitar `.ts/.tsx`.
@@ -565,6 +565,11 @@ stateDiagram-v2
   - Busca funcionando (empreendimento, descrição, bloco, número; sem acento e sem maiúsculas) e a paginação falsa saiu. No lugar dos botões genéricos "Agendar"/"Validar", um aviso do que está pendente ("1 vistoria para agendar e 1 relatório para validar").
   - As telas "Agendar Vistoria" e "Validar Vistoria" com lista de seleção continuam no menu como caminho alternativo; dá para tirá-las do menu depois, se ninguém sentir falta.
   - Testes: `HomeCliente.test.tsx` (4: próximo passo por status, histórico, busca, boas-vindas). 115 no front. Verificado no navegador com o cliente do seed.
+
+- Notas do U10:
+  - `GET /vistorias/historico` (vistoriador): as vistorias que ele finalizou, com busca e paginação. Usa a mesma consulta do painel do admin (`painel.service.ts`) com status e vistoriador fixos no servidor (o que vier na query é ignorado). A listagem passou a trazer `datahorafim`.
+  - Tela `HomeVistoriador/Historico/HistoricoVistoriador.tsx` em `/vistoriador/historico`, com "Histórico" de volta no menu do vistoriador: data de conclusão, imóvel, cliente, tipo, link para o relatório e para o detalhe. A página "OFF" antiga (dados fixos) foi apagada de `_arquivadas/`.
+  - Testes: +1 em `backend/tests/painel.test.ts` (só as dele, só finalizadas, paginação, 403 para admin e cliente) e `HistoricoVistoriador.test.tsx` (2). 236 no backend, 117 no front.
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10

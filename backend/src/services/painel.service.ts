@@ -44,6 +44,7 @@ export interface ItemVistoria {
   status: string;
   tipo: string;
   dataagendada: string | null;
+  datahorafim: string | null;
   nomecliente: string | null;
   descricao: string | null;
   bloco: string | null;
@@ -72,7 +73,7 @@ export async function listarVistorias(f: Filtros): Promise<Pagina<ItemVistoria>>
 
   const linhas = await db<(ItemVistoria & { total: number })[]>`
     SELECT
-      v.idvistoria, v.status, v.tipo, v.dataagendada, v.idvistoriador,
+      v.idvistoria, v.status, v.tipo, v.dataagendada, v.datahorafim, v.idvistoriador,
       CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url,
       c.nome AS nomecliente,
       i.descricao, i.bloco, i.numero,

@@ -42,6 +42,7 @@ import VistoriaPage, { RedirecionarVistoria } from "./pages/Vistoria/VistoriaPag
 import CriarRelatorioPage from "./pages/HomeVistoriador/CriarRelatorio/CriarRelatorioPage";
 import PerfilVistoriador from "./pages/HomeVistoriador/Perfil/PerfilVistoriador";
 import EditarPerfilVistoriador from "./pages/HomeVistoriador/Perfil/EditarPerfilVistoriador";
+import HistoricoVistoriador from "./pages/HomeVistoriador/Historico/HistoricoVistoriador";
 import IniciarVistoriaDetalhesPage from "./pages/HomeVistoriador/IniciarVistoria/IniciarVistoriaDetalhesPage";
 import { useAuth } from "./auth/useAuth";
 import { ROTAS, ROTAS_ANTIGAS_VISTORIA } from "./rotas";
@@ -107,6 +108,7 @@ function App() {
             <Route element={<RoleRoute papeis={["vistoriador"]} />}>
               <Route path={ROTAS.vistoriador.iniciarVistoria()} element={<IniciarVistoriaDetalhesPage />} />
               <Route path={ROTAS.vistoriador.criarRelatorio()} element={<CriarRelatorioPage />} />
+              <Route path={ROTAS.vistoriador.historico} element={<HistoricoVistoriador />} />
               <Route path={ROTAS.vistoriador.perfil} element={<PerfilVistoriador />} />
               <Route path={ROTAS.vistoriador.editarPerfil} element={<EditarPerfilVistoriador />} />
             </Route>

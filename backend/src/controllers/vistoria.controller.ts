@@ -1,6 +1,6 @@
 // F1: as ações de status passam pela máquina de estados (domain/vistoriaStatus + transicao.service).
 import type { Request, Response } from 'express';
-import { acoesDisponiveis, type VistoriaEstado } from '../domain/vistoriaStatus';
+import { acoesDisponiveis, STATUS, type VistoriaEstado } from '../domain/vistoriaStatus';
 import * as painelService from '../services/painel.service';
 import * as relatorioService from '../services/relatorio.service';
 import * as storage from '../services/storage.service';
@@ -132,6 +132,14 @@ export async function rejeitar(req: Request, res: Response) {
 
 export async function disponiveisVistoriador(_req: Request, res: Response) {
   return res.json(await vistoriaService.listarDisponiveisVistoriador());
+}
+
+/** U10: GET /vistorias/historico (vistoriador) — as vistorias que ele finalizou, paginadas. */
+export async function historicoVistoriador(req: Request, res: Response) {
+  const filtros = validar(schemas.filtrosHistorico, req.query);
+  return res.status(200).json(
+    await painelService.listarVistorias({ ...filtros, status: STATUS.finalizada, vistoriador: usuarioDe(req).sub }),
+  );
 }
 
 export async function minhasVistoriador(req: Request, res: Response) {

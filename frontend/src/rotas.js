@@ -40,6 +40,7 @@ export const ROTAS = {
   vistoriador: {
     iniciarVistoria: (id = ":id") => `/vistoriador/iniciar-vistoria-detalhes/${id}`,
     criarRelatorio: (id = ":id") => `/vistoriador/criar-relatorio/${id}`,
+    historico: "/vistoriador/historico", // U10
     perfil: "/vistoriador/perfil",
     editarPerfil: "/vistoriador/editar-perfil",
   },

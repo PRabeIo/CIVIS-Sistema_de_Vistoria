@@ -11,6 +11,7 @@ export const NAV_BY_TIPO = {
 
   vistoriador: [
     { label: "Home", to: ROTAS.home },
+    { label: "Histórico", to: ROTAS.vistoriador.historico },
     { label: "Perfil", to: ROTAS.vistoriador.perfil },
   ],
 

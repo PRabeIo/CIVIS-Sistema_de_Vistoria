@@ -22,6 +22,7 @@ router.put('/:idvistoria/validar', apenasCliente, vistoriaController.validar);
  */
 router.get('/disponiveis', apenasVistoriador, vistoriaController.disponiveisVistoriador);
 router.get('/minhas-vistoriador', apenasVistoriador, vistoriaController.minhasVistoriador);
+router.get('/historico', apenasVistoriador, vistoriaController.historicoVistoriador); // U10
 router.put('/:idvistoria/iniciar', apenasVistoriador, vistoriaController.iniciar);
 router.put('/:idvistoria/finalizar', apenasVistoriador, vistoriaController.finalizar);
 
