@@ -95,6 +95,9 @@ describe('cadastro de cliente', () => {
     const email = 'cpf.duplicado@civis.test';
     const res = await request(app).post('/api/clientes/cadastro').send({ ...novo, email });
     expect(res.status).toBe(409);
+    // F8: explica como entrar na conta que a construtora criou
+    expect(res.body.erro.codigo).toBe('CPF_EM_USO');
+    expect(res.body.erro.mensagem).toMatch(/construtora/);
     const orfaos = await sql`SELECT 1 FROM usuario WHERE email = ${email}`;
     expect(orfaos).toHaveLength(0);
   });
@@ -113,7 +116,7 @@ describe('cadastro de cliente', () => {
     res.body.forEach(semSegredos);
   });
 
-  it('excluir cliente remove também o usuário', async () => {
+  it('excluir cliente desativa o usuário (D2: exclusão lógica)', async () => {
     const criado = await request(app)
       .post('/api/clientes/cadastro')
       .send({ ...novo, cpf: gerarCpf(), email: 'excluir@civis.test' });
@@ -124,7 +127,10 @@ describe('cadastro de cliente', () => {
       .set('Authorization', `Bearer ${admin}`)
       .send({ confirmacao: 'SIM' });
     expect(res.status).toBe(200);
-    expect(await sql`SELECT 1 FROM usuario WHERE id = ${id}`).toHaveLength(0);
+    const [u] = await sql`SELECT ativo, excluido_em FROM usuario WHERE id = ${id}`;
+    expect(u.ativo).toBe(false);
+    expect(u.excluido_em).not.toBeNull();
+    expect((await login('excluir@civis.test', novo.senha)).status).toBe(403);
   });
 });
 

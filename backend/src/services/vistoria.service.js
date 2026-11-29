@@ -1,14 +1,48 @@
 const { mascararCpf } = require("../domain/lgpd");
 const { AppError } = require("../domain/erros");
-const { STATUS } = require("../domain/vistoriaStatus");
-const { transicionar, listarEventos } = require("./transicao.service");
+const { STATUS, TIPOS_SOLICITAVEIS_PELO_CLIENTE } = require("../domain/vistoriaStatus");
+const { transicionar, listarEventos, criarVistoria } = require("./transicao.service");
+const { emTransacao } = require("../config/transacao");
 const db = require('../config/db');
+
+/**
+ * F4: nova vistoria para um imóvel que já existe (periódica, de saída...).
+ * Admin cria para qualquer imóvel e de qualquer tipo; o cliente solicita só para os próprios imóveis
+ * e só os tipos de `TIPOS_SOLICITAVEIS_PELO_CLIENTE`. Uma vistoria em aberto por imóvel (409).
+ * @param {any} ator @param {{ idimovel: number, tipo: any, motivo?: string }} dados
+ */
+async function novaParaImovel(ator, { idimovel, tipo, motivo }) {
+  if (ator.papel === "cliente" && !TIPOS_SOLICITAVEIS_PELO_CLIENTE.includes(tipo)) {
+    throw new AppError(400, "VALIDACAO", "Escolha vistoria periódica ou de saída.", { tipo: "Inválido." });
+  }
+  return emTransacao(async (tx) => {
+    // trava o imóvel: duas solicitações simultâneas não criam duas vistorias
+    const [imovel] = await tx`SELECT idimovel, idcliente FROM imovel WHERE idimovel = ${idimovel} FOR UPDATE`;
+    if (!imovel || (ator.papel === "cliente" && Number(imovel.idcliente) !== Number(ator.sub))) {
+      throw new AppError(404, "NAO_ENCONTRADO", "Imóvel não encontrado.");
+    }
+    return criarVistoria(tx, { idimovel: imovel.idimovel, idcliente: imovel.idcliente, tipo, motivo }, ator);
+  });
+}
+
+/** F4: todas as vistorias de um imóvel (admin), da mais recente para a mais antiga. */
+async function listarDoImovel(idimovel) {
+  return db`
+    SELECT v.idvistoria, v.tipo, v.status, v.dataagendada, v.datahorainicio, v.datahorafim, v.idvistoriador,
+           f.nome AS nomevistoriador,
+           CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url
+    FROM vistoria v
+    LEFT JOIN funcionario f ON f.id = v.idvistoriador
+    WHERE v.idimovel = ${idimovel}
+    ORDER BY v.idvistoria DESC
+  `;
+}
 
 /** Admin: todas as vistorias com cliente, imóvel, empreendimento e vistoriador (B7). */
 async function listarTodas() {
   return db`
     SELECT
-      v.idvistoria, v.idcliente, v.idimovel, v.idvistoriador, v.status,
+      v.idvistoria, v.idcliente, v.idimovel, v.idvistoriador, v.status, v.tipo,
       v.dataagendada, v.datahorainicio, v.datahorafim,
       CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url,
       c.nome AS nomecliente,
@@ -47,7 +81,8 @@ async function buscarPorId(idvistoria) {
       i.descricao,
       i.bloco,
       i.numero,
-      i.vistoriasrealizadas,
+      (SELECT count(*)::int FROM vistoria vf
+        WHERE vf.idimovel = i.idimovel AND vf.status = 'Vistoria Finalizada') AS vistoriasrealizadas,
 
       -- dados do empreendimento
       CASE
@@ -150,6 +185,7 @@ async function listarMinhasVistoriador(idvistoriador) {
     SELECT
       v.idvistoria,
       v.status,
+      v.tipo,
       v.dataagendada,
       v.datahorainicio,
       v.datahorafim,
@@ -173,6 +209,54 @@ async function listarMinhasVistoriador(idvistoriador) {
   `;
 }
 
+/** F5: duas vistorias do mesmo vistoriador precisam de pelo menos este intervalo entre os horários. */
+const INTERVALO_MINIMO_HORAS = 2;
+/** Namespace do advisory lock da agenda do vistoriador (F5). */
+const LOCK_AGENDA_VISTORIADOR = 5005;
+
+/**
+ * F5: recusa (409) se o vistoriador já tem outra vistoria ativa a menos de 2 h do horário.
+ * Trava por vistoriador (advisory lock da transação) para duas atribuições simultâneas não passarem juntas.
+ * @param {any} tx @param {number} idvistoria @param {number | null} idvistoriador @param {Date | null} data
+ */
+async function conferirConflitoDeHorario(tx, idvistoria, idvistoriador, data) {
+  if (idvistoriador == null || data == null) return;
+  await tx`SELECT pg_advisory_xact_lock(${LOCK_AGENDA_VISTORIADOR}::int, ${Number(idvistoriador)}::int)`;
+  const [conflito] = await tx`
+    SELECT v.idvistoria, v.dataagendada
+    FROM vistoria v
+    WHERE v.idvistoriador = ${idvistoriador}
+      AND v.idvistoria <> ${idvistoria}
+      AND v.status IN (${STATUS.agendada}, ${STATUS.emAndamento})
+      AND v.dataagendada IS NOT NULL
+      AND abs(extract(epoch FROM (v.dataagendada - ${data}::timestamptz))) < ${INTERVALO_MINIMO_HORAS * 3600}
+    LIMIT 1
+  `;
+  if (conflito) {
+    throw new AppError(
+      409,
+      "CONFLITO_DE_HORARIO",
+      `O vistoriador já tem a vistoria #${conflito.idvistoria} a menos de ${INTERVALO_MINIMO_HORAS} h deste horário.`,
+    );
+  }
+}
+
+/** Confere que o id é de um vistoriador ativo (400 se não for). */
+async function garantirVistoriadorAtivo(idvistoriador) {
+  const [f] = await db`
+    SELECT 1 FROM usuario WHERE id = ${idvistoriador} AND papel = 'vistoriador' AND ativo`;
+  if (!f) throw new AppError(400, "VALIDACAO", "Vistoriador inválido ou inativo.", { idvistoriador: "Inválido." });
+}
+
+/** Conflito de horário com os valores que ficarão gravados (novos ou atuais). */
+const conferirHorario = (tx, atual, novos) =>
+  conferirConflitoDeHorario(
+    tx,
+    atual.idvistoria,
+    "idvistoriador" in novos ? novos.idvistoriador : atual.idvistoriador,
+    "dataagendada" in novos ? novos.dataagendada : atual.dataagendada,
+  );
+
 /** Monta o timestamp do agendamento (fuso -03:00) e exige data futura. */
 function dataDoAgendamento({ dataagendada, horaagendada }) {
   const hora = String(horaagendada).length === 5 ? `${horaagendada}:00` : String(horaagendada);
@@ -190,6 +274,7 @@ async function agendar(idvistoria, ator, dados) {
     acao: "agendar",
     ator,
     campos: { dataagendada: dataDoAgendamento(dados) },
+    conferir: conferirHorario,
   });
 }
 
@@ -267,7 +352,7 @@ async function pendentesAgendamentoCliente(idcliente) {
   }
 
   return db`
-    SELECT v.*, CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url, i.descricao, e.nome AS nomeempreendimento
+    SELECT v.*, CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url, i.descricao, i.bloco, i.numero, e.nome AS nomeempreendimento
     FROM vistoria v
     JOIN imovel i ON v.idimovel = i.idimovel
     JOIN empreendimento e ON i.idempreendimento = e.idempreendimento
@@ -285,7 +370,7 @@ async function pendentesValidacaoCliente(idcliente) {
   }
 
   return db`
-    SELECT v.idvistoria, CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url, v.status,
+    SELECT v.idvistoria, v.tipo, CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url, v.status,
       i.idimovel, i.descricao, i.bloco, i.numero,
       e.nome AS nomeempreendimento, e.anexos AS imagemempreendimento
     FROM vistoria v
@@ -309,6 +394,7 @@ async function aguardandoValidacaoCliente(idcliente) {
     SELECT
       v.idvistoria,
       v.idimovel,
+      v.tipo,
       i.descricao,
       i.bloco,
       i.numero,
@@ -335,6 +421,7 @@ async function reagendar(idvistoria, ator, dados) {
     ator,
     motivo: dados.motivo,
     campos: { dataagendada: dataDoAgendamento(dados) },
+    conferir: conferirHorario,
   });
 }
 
@@ -357,17 +444,39 @@ async function rejeitar(idvistoria, ator, motivo) {
  * @param {number} idvistoria @param {any} ator @param {{ motivo?: string, idvistoriador?: number }} dados
  */
 async function pedirRevisao(idvistoria, ator, { motivo, idvistoriador }) {
-  if (idvistoriador) {
-    const [f] = await db`
-      SELECT 1 FROM usuario WHERE id = ${idvistoriador} AND papel = 'vistoriador' AND ativo`;
-    if (!f) throw new AppError(400, "VALIDACAO", "Vistoriador inválido ou inativo.", { idvistoriador: "Inválido." });
-  }
+  if (idvistoriador) await garantirVistoriadorAtivo(idvistoriador);
   return transicionar({
     idvistoria: Number(idvistoria),
     acao: "pedirRevisao",
     ator,
     motivo,
     campos: idvistoriador ? { idvistoriador } : {},
+  });
+}
+
+/**
+ * F5 (DEC-2): admin atribui ou troca o vistoriador antes do início; `null` devolve a vistoria ao pool.
+ * Conflito de horário (mesmo vistoriador, menos de 2 h) → 409.
+ * @param {number} idvistoria @param {any} ator @param {{ idvistoriador: number | null, motivo?: string }} dados
+ */
+async function atribuir(idvistoria, ator, { idvistoriador, motivo }) {
+  if (idvistoriador != null) await garantirVistoriadorAtivo(idvistoriador);
+  return transicionar({
+    idvistoria: Number(idvistoria),
+    acao: "atribuir",
+    ator,
+    motivo,
+    campos: { idvistoriador },
+    conferir: async (tx, atual, novos) => {
+      if (Number(atual.idvistoriador ?? 0) === Number(idvistoriador ?? 0)) {
+        throw new AppError(
+          409,
+          "SEM_MUDANCA",
+          idvistoriador == null ? "A vistoria já está sem vistoriador." : "Este vistoriador já está atribuído.",
+        );
+      }
+      await conferirHorario(tx, atual, novos);
+    },
   });
 }
 
@@ -409,6 +518,7 @@ async function listarDisponiveisVistoriador() {
     SELECT
       v.idvistoria,
       v.status,
+      v.tipo,
       v.dataagendada,
       v.datahorainicio,
       v.datahorafim,
@@ -432,6 +542,8 @@ async function listarDisponiveisVistoriador() {
 }
 
 module.exports = {
+  novaParaImovel,
+  listarDoImovel,
   listarTodas,
   buscarPorId,
   buscarPorIdComAcesso,
@@ -456,5 +568,6 @@ module.exports = {
   cancelar,
   pedirRevisao,
   encerrar,
+  atribuir,
   eventos,
 };

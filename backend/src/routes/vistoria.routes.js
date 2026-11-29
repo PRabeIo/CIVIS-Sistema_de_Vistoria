@@ -12,6 +12,7 @@ router.get('/minhas/pendentes-agendamento', apenasCliente, vistoriaController.pe
 router.get('/minhas/pendentes-validacao', apenasCliente, vistoriaController.pendentesValidacaoMe);
 router.get('/minhas/aguardando-validacao', apenasCliente, vistoriaController.aguardandoValidacaoMe);
 
+router.post('/solicitar', apenasCliente, vistoriaController.criarParaImovel); // F4
 router.put('/:idvistoria/agendar', apenasCliente, vistoriaController.agendar);
 router.put('/:idvistoria/rejeitar', apenasCliente, vistoriaController.rejeitar);
 router.put('/:idvistoria/validar', apenasCliente, vistoriaController.validar);
@@ -28,9 +29,12 @@ router.put('/:idvistoria/finalizar', apenasVistoriador, vistoriaController.final
  * ADMIN
  */
 router.get('/', apenasAdmin, vistoriaController.listar);
+router.post('/', apenasAdmin, vistoriaController.criarParaImovel); // F4
 router.put('/:idvistoria/cancelar', apenasAdmin, vistoriaController.cancelar);
 router.put('/:idvistoria/pedir-revisao', apenasAdmin, vistoriaController.pedirRevisao);
 router.put('/:idvistoria/encerrar', apenasAdmin, vistoriaController.encerrar);
+router.put('/:idvistoria/atribuir', apenasAdmin, vistoriaController.atribuir);
+router.post('/:idvistoria/relatorio/regerar', apenasAdmin, vistoriaController.regerarRelatorio); // D3
 router.put('/:idvistoria', apenasAdmin, vistoriaController.atualizar);
 router.delete('/:idvistoria', apenasAdmin, vistoriaController.deletar);
 
@@ -45,6 +49,8 @@ router.put('/:idvistoria/reagendar', vistoriaController.reagendar);
  */
 // S2: relatório privado (cliente dono, vistoriador da vistoria ou admin)
 router.get('/:idvistoria/relatorio', vistoriaController.relatorio);
+// R1: versões do relatório (mesma regra de acesso)
+router.get('/:idvistoria/relatorios', vistoriaController.versoesRelatorio);
 // D5: histórico de status (mesma regra de acesso do detalhe)
 router.get('/:idvistoria/eventos', vistoriaController.eventos);
 router.get('/:idvistoria', vistoriaController.buscarPorId);

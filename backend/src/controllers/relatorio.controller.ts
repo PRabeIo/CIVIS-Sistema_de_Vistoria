@@ -4,13 +4,14 @@ import { validar } from '../validacao/comum';
 import * as schemas from '../validacao/schemas';
 import { usuarioDe } from './_http';
 
-/** POST /relatorio/gerar (vistoriador, multipart: idVistoria, comodos [JSON] e fotos). */
+/** POST /relatorio/gerar (vistoriador, multipart: idVistoria, comodos [JSON], dadosGerais [JSON] e fotos). */
 export async function gerarRelatorio(req: Request, res: Response) {
-  const { idVistoria, comodos } = validar(schemas.relatorioGeracao, req.body);
+  const { idVistoria, comodos, dadosGerais } = validar(schemas.relatorioGeracao, req.body);
   const resultado = await relatorioService.gerar({
     idVistoria,
     comodos,
-    arquivos: Array.isArray(req.files) ? req.files : Object.values(req.files ?? {}).flat(),
+    dadosGerais,
+    arquivos: (Array.isArray(req.files) ? req.files : Object.values(req.files ?? {}).flat()) as Express.Multer.File[],
     idVistoriadorToken: usuarioDe(req).sub,
   });
   return res.status(200).json(resultado);

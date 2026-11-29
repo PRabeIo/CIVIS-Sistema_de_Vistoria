@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "../../Clientes/Clientes.css"; // mesmo layout de tabela das outras listagens do admin
 import Navbar from "../../../components/Navbar/Navbar";
 import { apiFetch } from "../../../../services/api";
+import { rotuloTipo } from "../../../../utils/tipoVistoria";
 
 // B7: antes lia um ":id" de uma rota sem parâmetro e sempre falhava.
 // Agora é a listagem de vistorias do admin (GET /vistorias), com filtro por status.
@@ -60,6 +61,7 @@ function VistoriasAgendadas() {
                 <tr>
                   <th>Cliente</th>
                   <th>Imóvel</th>
+                  <th>Tipo</th>
                   <th>Status</th>
                   <th>Agendada para</th>
                   <th>Vistoriador</th>
@@ -74,9 +76,10 @@ function VistoriasAgendadas() {
                       {unidade(v)}
                       {v.nomeempreendimento ? <small style={{ display: "block" }}>{v.nomeempreendimento}</small> : null}
                     </td>
+                    <td data-label="Tipo">{rotuloTipo(v.tipo)}</td>
                     <td data-label="Status">{v.status}</td>
                     <td data-label="Agendada para">{formatarData(v.dataagendada)}</td>
-                    <td data-label="Vistoriador">{v.nomevistoriador || "-"}</td>
+                    <td data-label="Vistoriador">{v.nomevistoriador || "Pool (sem vistoriador)"}</td>
                     <td className="acoes-botoes" data-label="">
                       <button className="btn-editar" onClick={() => navigate(`/vistoria-detalhes/${v.idvistoria}`)}>
                         Detalhes

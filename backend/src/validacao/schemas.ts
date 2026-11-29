@@ -1,6 +1,7 @@
 // S9: schemas de entrada por rota. Os controllers chamam `validar(schema, req.body | req.params | req.query)`.
 import { z } from 'zod';
 import { OBSERVACAO_MAX } from '../domain/textoIA';
+import { TIPOS_VISTORIA } from '../domain/vistoriaStatus';
 import { cpf, email, id, opcional, senha, telefone, texto } from './comum';
 
 // ---------- Auth / usuários ----------
@@ -91,6 +92,19 @@ export const acaoComMotivo = z.object({ motivo: opcional(motivo) });
 /** F2: admin pede nova revisão (motivo) e pode trocar o vistoriador. */
 export const pedidoRevisao = z.object({ motivo: opcional(motivo), idvistoriador: opcional(id('Vistoriador')) });
 
+/** F4: nova vistoria para imóvel existente (admin cria, cliente solicita). */
+export const novaVistoria = z.object({
+  idimovel: id('Imóvel'),
+  tipo: z.enum(TIPOS_VISTORIA, { error: 'Tipo de vistoria inválido (entrega, periodica ou saida).' }),
+  motivo: opcional(motivo),
+});
+
+/** F5: admin atribui (id) ou devolve ao pool (`null`) o vistoriador. */
+export const atribuicao = z.object({
+  idvistoriador: z.union([id('Vistoriador'), z.null()], { error: 'Informe o vistoriador (ou null para o pool).' }),
+  motivo: opcional(motivo),
+});
+
 /** Reagendar: nova data/hora e motivo. */
 export const reagendamento = agendamento.extend({ motivo: opcional(motivo) });
 
@@ -123,7 +137,6 @@ export const imovelAtualizacao = z.object({
   bloco: opcional(z.string().trim().max(50)),
   numero: opcional(texto('Número', 20)),
   idempreendimento: opcional(id('Empreendimento')),
-  vistoriasrealizadas: opcional(z.coerce.number().int().min(0, { error: 'Quantidade inválida.' })),
 });
 
 export const queryEmpreendimento = z.object({ empreendimentoid: id('Empreendimento') });
@@ -203,4 +216,29 @@ export const relatorioGeracao = z.object({
       return z.NEVER;
     })
     .pipe(comodosRelatorio),
+  // D4: dados gerais da vistoria (antes ficavam só no navegador); entram no relatório
+  dadosGerais: z
+    .string()
+    .max(20_000, { error: 'Dados gerais muito grandes.' })
+    .default('{}')
+    .transform((v, ctx) => {
+      try {
+        const obj = JSON.parse(v);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj as Record<string, unknown>;
+      } catch {
+        // cai no erro abaixo
+      }
+      ctx.addIssue({ code: 'custom', message: "Campo 'dadosGerais' não é um JSON válido." });
+      return z.NEVER;
+    })
+    .pipe(
+      z.object({
+        condicoesclimaticas: opcional(z.string().trim().max(100, { error: 'Condições climáticas: até 100 caracteres.' })),
+        imprevistos: opcional(z.string().trim().max(OBSERVACAO_MAX, { error: `Imprevistos: até ${OBSERVACAO_MAX} caracteres.` })),
+        observacoes: opcional(z.string().trim().max(OBSERVACAO_MAX, { error: `Observações gerais: até ${OBSERVACAO_MAX} caracteres.` })),
+      }),
+    ),
 });
+
+/** R1: versão do relatório (GET /vistorias/:id/relatorio?versao=N). */
+export const queryVersaoRelatorio = z.object({ versao: opcional(z.coerce.number().int().min(1, { error: 'Versão inválida.' })) });

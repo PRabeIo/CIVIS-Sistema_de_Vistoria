@@ -55,6 +55,22 @@ export async function salvar(chave: string, conteudo: Buffer, contentType: strin
   }
 }
 
+/** D3: lê o arquivo (fotos da vistoria, para regerar o PDF). `null` se não existe. */
+export async function ler(chave: string): Promise<Buffer | null> {
+  validarChave(chave);
+
+  if (driver() === 'local') {
+    const caminho = path.join(STORAGE_LOCAL_DIR, chave);
+    return fs.existsSync(caminho) ? fs.promises.readFile(caminho) : null;
+  }
+
+  const s = supabase();
+  const res = await fetch(`${s.url}/storage/v1/object/${s.bucket}/${chave}`, { headers: s.headers });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`Falha ao ler arquivo do storage (HTTP ${res.status}).`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
 /** Como entregar o arquivo: caminho local (a API envia) ou URL assinada (o navegador baixa direto). */
 export async function acesso(chave: string): Promise<AcessoArquivo | null> {
   validarChave(chave);

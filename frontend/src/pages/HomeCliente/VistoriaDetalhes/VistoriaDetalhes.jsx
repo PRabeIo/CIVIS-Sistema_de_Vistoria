@@ -5,6 +5,9 @@ import "../../styles/vistoriaDetalhes.css";
 import { SERVER_URL } from "../../../config";
 import HistoricoVistoria from "../../components/HistoricoVistoria/HistoricoVistoria";
 import AnaliseAdmin from "./AnaliseAdmin";
+import AtribuicaoAdmin from "./AtribuicaoAdmin";
+import VersoesRelatorio from "../../components/VersoesRelatorio/VersoesRelatorio";
+import { rotuloTipo } from "../../../utils/tipoVistoria";
 
 function VistoriaDetalhes() {
   const { id } = useParams();
@@ -15,6 +18,13 @@ function VistoriaDetalhes() {
   const [loading, setLoading] = useState(true);
   const [relatorioUrl, setRelatorioUrl] = useState(null);
   const [versao, setVersao] = useState(0); // recarrega detalhe e histórico depois de uma ação
+  const usuarioLogado = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("usuario") || "null");
+    } catch {
+      return null;
+    }
+  })();
 
   // formatadores (iguais)
   const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
@@ -216,6 +226,11 @@ function VistoriaDetalhes() {
           </div>
 
           <div className="info-line">
+            <span className="label">Tipo:</span>
+            <span className="value">{rotuloTipo(vistoriaDetalhes.tipo)}</span>
+          </div>
+
+          <div className="info-line">
             <span className="label">Vistoriador:</span>
             <span className="value">{vistoriadorTexto}</span>
           </div>
@@ -235,6 +250,14 @@ function VistoriaDetalhes() {
           ) : null}
         </div>
 
+        {vistoriaDetalhes.acoes?.includes("atribuir") ? (
+          <AtribuicaoAdmin
+            key={vistoriaDetalhes.idvistoriador ?? "pool"}
+            vistoria={vistoriaDetalhes}
+            aoConcluir={() => setVersao((v) => v + 1)}
+          />
+        ) : null}
+
         {vistoriaDetalhes.acoes?.includes("pedirRevisao") ? (
           <AnaliseAdmin vistoria={vistoriaDetalhes} aoConcluir={() => setVersao((v) => v + 1)} />
         ) : null}
@@ -244,6 +267,15 @@ function VistoriaDetalhes() {
           <p className="aviso-revisao">
             Em correção pelo vistoriador. Motivo: <em>{vistoriaDetalhes.motivo_revisao}</em>
           </p>
+        ) : null}
+
+        {vistoriaDetalhes.relatorio_url ? (
+          <VersoesRelatorio
+            idvistoria={id}
+            versao={versao}
+            podeRegerar={usuarioLogado?.tipo === "admin"}
+            aoRegerar={() => setVersao((v) => v + 1)}
+          />
         ) : null}
 
         <HistoricoVistoria idvistoria={id} versao={versao} />

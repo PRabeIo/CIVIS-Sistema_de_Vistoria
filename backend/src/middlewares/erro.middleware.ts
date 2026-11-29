@@ -47,6 +47,9 @@ export function paraAppError(err: unknown): AppError | null {
   if (e?.code === '23505') {
     if (e.constraint_name === 'usuario_email_key') return new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.');
     if (e.constraint_name?.endsWith('_cpf_key')) return new AppError(409, 'CPF_EM_USO', 'CPF já cadastrado.');
+    if (e.constraint_name === 'vistoria_uma_aberta_por_imovel') {
+      return new AppError(409, 'VISTORIA_EM_ABERTO', 'Este imóvel já tem uma vistoria em aberto.');
+    }
     return new AppError(409, 'CONFLITO', 'Registro duplicado.');
   }
   if (e?.code === '23503') return new AppError(409, 'REFERENCIA_INVALIDA', 'Registro relacionado não existe ou ainda está em uso.');

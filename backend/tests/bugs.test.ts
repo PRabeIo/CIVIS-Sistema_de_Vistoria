@@ -77,13 +77,18 @@ describe('B6: imóvel por id e exclusão', () => {
     expect(res.body.nomeempreendimento).toBeTruthy();
   });
 
-  it('exclui imóvel cuja vistoria ainda não começou (a vistoria sai junto)', async () => {
+  it('exclui imóvel cuja vistoria ainda não começou (D2: exclusão lógica, a vistoria é cancelada)', async () => {
     const id = await novoImovel();
     const v = await novaVistoria(id, 'Aguardando Agendamento da Vistoria');
     const res = await request(app).delete(`/api/imoveis/${id}`).set(bearer(admin));
     expect(res.status).toBe(200);
-    expect(await sql`SELECT 1 FROM imovel WHERE idimovel = ${id}`).toHaveLength(0);
-    expect(await sql`SELECT 1 FROM vistoria WHERE idvistoria = ${v}`).toHaveLength(0);
+    const [imovel] = await sql`SELECT excluido_em FROM imovel WHERE idimovel = ${id}`;
+    expect(imovel.excluido_em).not.toBeNull();
+    expect((await request(app).get(`/api/imoveis/${id}`).set(bearer(admin))).status).toBe(404);
+    const [vistoria] = await sql`SELECT status FROM vistoria WHERE idvistoria = ${v}`;
+    expect(vistoria.status).toBe('Vistoria Cancelada');
+    const [ev] = await sql`SELECT acao, motivo FROM vistoria_evento WHERE idvistoria = ${v} ORDER BY id DESC LIMIT 1`;
+    expect(ev).toMatchObject({ acao: 'cancelar', motivo: 'Imóvel excluído.' });
   });
 
   it.each(['Em Andamento', 'Aguardando Validação', 'Vistoria Validada'])('bloqueia com vistoria "%s" (409)', async (status) => {
@@ -91,8 +96,8 @@ describe('B6: imóvel por id e exclusão', () => {
     await novaVistoria(id, status, true);
     const res = await request(app).delete(`/api/imoveis/${id}`).set(bearer(admin));
     expect(res.status).toBe(409);
-    expect(res.body.erro.codigo).toBe('IMOVEL_COM_HISTORICO');
-    expect(await sql`SELECT 1 FROM imovel WHERE idimovel = ${id}`).toHaveLength(1);
+    expect(res.body.erro.codigo).toBe('VISTORIA_EM_ABERTO');
+    expect((await sql`SELECT excluido_em FROM imovel WHERE idimovel = ${id}`)[0].excluido_em).toBeNull();
   });
 
   it('404 para imóvel inexistente e 403 para não-admin', async () => {

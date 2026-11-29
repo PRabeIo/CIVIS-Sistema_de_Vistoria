@@ -19,6 +19,7 @@ export const NAV_BY_TIPO = {
     { label: "Home", to: ROTAS.home },
     { label: "Agendar Vistoria", to: ROTAS.cliente.agendarVistoria },
     { label: "Validar Vistoria", to: ROTAS.cliente.validarVistoria },
+    { label: "Nova Vistoria", to: ROTAS.cliente.solicitarVistoria },
     { label: "Perfil", to: ROTAS.cliente.perfil },
   ],
 };

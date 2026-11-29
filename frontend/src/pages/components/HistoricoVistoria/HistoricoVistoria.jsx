@@ -16,6 +16,8 @@ const ROTULO_ACAO = {
   cancelar: "Vistoria cancelada",
   pedirRevisao: "Devolvida para revisão",
   encerrar: "Encerrada pelo administrador",
+  atribuir: "Vistoriador atribuído",
+  regerarRelatorio: "Relatório regerado",
 };
 
 const ROTULO_PAPEL = { admin: "administrador", vistoriador: "vistoriador", cliente: "cliente" };
@@ -62,7 +64,7 @@ export default function HistoricoVistoria({ idvistoria, versao = 0 }) {
                 <time dateTime={e.criado_em}>{formatar(e.criado_em)}</time>
               </div>
               <div className="historico-detalhe">
-                {quem(e)} · {e.status_de ? `${e.status_de} → ` : ""}
+                {quem(e)} · {e.status_de && e.status_de !== e.status_para ? `${e.status_de} → ` : ""}
                 {e.status_para}
               </div>
               {e.motivo ? <div className="historico-motivo">Motivo: {e.motivo}</div> : null}

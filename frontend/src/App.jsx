@@ -33,6 +33,7 @@ import EditarPerfilAdministrador from "./pages/HomeAdm/Perfil/EditarPerfilAdmini
 import AgendarVistoria from "./pages/HomeCliente/AgendarVistoria/AgendarVistoria";
 import ValidarVistoria from "./pages/HomeCliente/ValidarVistoria/ValidarVistoria";
 import SolicitarNovaVistoria from "./pages/HomeCliente/SolicitarNovaVistoria/SolicitarNovaVistoria";
+import SolicitarVistoria from "./pages/HomeCliente/SolicitarVistoria/SolicitarVistoria";
 import PerfilCliente from "./pages/HomeCliente/Perfil/PerfilCliente";
 import EditarPerfilCliente from "./pages/HomeCliente/Perfil/EditarPerfilCliente";
 import VistoriaDetalhes from "./pages/HomeCliente/VistoriaDetalhes/VistoriaDetalhes";
@@ -152,6 +153,7 @@ function App() {
                 <Route path={ROTAS.cliente.validarVistoria} element={<ValidarVistoria />} />
                 <Route path={ROTAS.cliente.vistoria()} element={<VistoriaDetalhes />} />
                 <Route path={ROTAS.cliente.reagendarVistoria} element={<SolicitarNovaVistoria />} />
+                <Route path={ROTAS.cliente.solicitarVistoria} element={<SolicitarVistoria />} />
                 <Route path={ROTAS.cliente.perfil} element={<PerfilCliente />} />
                 <Route path={ROTAS.cliente.editarPerfil} element={<EditarPerfilCliente />} />
               </>

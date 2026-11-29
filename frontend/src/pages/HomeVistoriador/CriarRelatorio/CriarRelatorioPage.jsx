@@ -25,6 +25,21 @@ const CAMPOS_AVALIACAO = [
   { key: "Telhado", label: "Telhado" },
 ];
 
+// D4: a tela "Iniciar vistoria" guarda os dados gerais nesta chave (ver IniciarVistoriaDetalhesPage)
+const DADOS_GERAIS_PREFIX = "civis:vistoria-dados:";
+function lerDadosGerais(idVistoria) {
+  try {
+    const d = JSON.parse(localStorage.getItem(`${DADOS_GERAIS_PREFIX}${idVistoria}`) || "null") || {};
+    return {
+      condicoesclimaticas: d.condicoesClimaticas || undefined,
+      imprevistos: d.imprevistos || undefined,
+      observacoes: d.observacoesGerais || undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
 // ✅ Soft save (Opção A)
 const DRAFT_PREFIX = "civis:relatorio-draft:";
 
@@ -345,6 +360,9 @@ function CriarRelatorioPage() {
         comodosSemAnexos[c] = rest;
       }
       formData.append("comodos", JSON.stringify(comodosSemAnexos));
+
+      // D4: dados gerais preenchidos na tela anterior (condições, imprevistos, observações)
+      formData.append("dadosGerais", JSON.stringify(lerDadosGerais(form.idVistoria)));
 
       // envia anexos
       for (const c of comodos) {

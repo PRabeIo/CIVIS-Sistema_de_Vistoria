@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { apiFetch, logoutNoServidor } from "../../../services/api";
 import "./AgendarVistoria.css";
 import Navbar from "../../components/Navbar/Navbar"; 
+import { rotuloTipo } from "../../../utils/tipoVistoria";
 
 function AgendarVistoria() {
   const navigate = useNavigate();
@@ -120,7 +121,7 @@ function AgendarVistoria() {
               {imoveisDisponiveis.map((v) => (
                 <option key={v.idvistoria} value={v.idvistoria}>
                   {v.nomeempreendimento
-                    ? `${v.nomeempreendimento} - Bloco ${v.bloco ?? ""}, Nº ${v.numero ?? ""}`
+                    ? `${v.nomeempreendimento} - Bloco ${v.bloco ?? ""}, Nº ${v.numero ?? ""} (${rotuloTipo(v.tipo)})`
                     : `Vistoria #${v.idvistoria}`}
                 </option>
               ))}

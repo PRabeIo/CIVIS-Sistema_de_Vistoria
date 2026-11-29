@@ -1,6 +1,6 @@
 const db = require('../config/db');
 const { AppError } = require('../domain/erros');
-const { criarVistoria } = require('./transicao.service');
+const { criarVistoria, cancelarNaoIniciadas } = require('./transicao.service');
 
 function badRequest(msg) {
   const err = new Error(msg);
@@ -15,6 +15,7 @@ function badRequest(msg) {
  */
 /** @param {any} dados @param {{ sub: number, papel: any } | null} [ator] quem criou (vai para o histórico) */
 async function criarImovelComVistoria({ descricao, bloco, numero, idcliente, idempreendimento }, ator = null) {
+  // F4: a vistoria criada junto com o imóvel é a de entrega
   if (!descricao || !numero || !idcliente || !idempreendimento) {
     throw badRequest('Campos obrigatórios faltando.');
   }
@@ -27,12 +28,19 @@ async function criarImovelComVistoria({ descricao, bloco, numero, idcliente, ide
   }
 
   return db.begin(async (tx) => {
+    // D2: não cadastra imóvel em empreendimento ou para cliente excluído
+    const [ok] = await tx`
+      SELECT 1 FROM empreendimento e, usuario u
+      WHERE e.idempreendimento = ${idEmpreendimentoNum} AND e.excluido_em IS NULL
+        AND u.id = ${idClienteNum} AND u.papel = 'cliente' AND u.excluido_em IS NULL`;
+    if (!ok) throw new AppError(400, 'VALIDACAO', 'Empreendimento ou cliente inválido.');
+
     const [novoImovel] = await tx`
       INSERT INTO imovel (
-        descricao, bloco, numero, idcliente, idempreendimento, vistoriasrealizadas
+        descricao, bloco, numero, idcliente, idempreendimento
       )
       VALUES (
-        ${descricao}, ${bloco ?? null}, ${numero}, ${idClienteNum}, ${idEmpreendimentoNum}, 0
+        ${descricao}, ${bloco ?? null}, ${numero}, ${idClienteNum}, ${idEmpreendimentoNum}
       )
       RETURNING *
     `;
@@ -51,7 +59,7 @@ async function listarPorEmpreendimento(empreendimentoid) {
   const imoveis = await db`
     SELECT *
     FROM imovel
-    WHERE idempreendimento = ${id}
+    WHERE idempreendimento = ${id} AND excluido_em IS NULL
     ORDER BY idimovel DESC
   `;
   return imoveis;
@@ -64,7 +72,7 @@ async function listarOrfaosSemVistoria(empreendimentoid) {
   const imoveis = await db`
     SELECT *
     FROM imovel i
-    WHERE i.idempreendimento = ${id}
+    WHERE i.idempreendimento = ${id} AND i.excluido_em IS NULL
       AND NOT EXISTS (
         SELECT 1 FROM vistoria v
         WHERE v.idimovel = i.idimovel
@@ -81,18 +89,21 @@ async function listarTodosComDados() {
       i.idimovel, i.descricao, i.bloco, i.numero,
       e.nome AS nomeempreendimento,
       v.dataagendada,
-      v.idvistoria, v.status,
+      v.idvistoria, v.status, v.tipo,
+      (SELECT count(*)::int FROM vistoria vc WHERE vc.idimovel = i.idimovel) AS total_vistorias,
       CASE
         WHEN e.anexos IS NULL OR e.anexos = '' THEN NULL
         ELSE ('empreendimentos/' || e.anexos)
       END AS anexos
     FROM imovel i
     LEFT JOIN (
+      -- F4: a mais recente de cada imóvel
       SELECT DISTINCT ON (idimovel) *
       FROM vistoria
-      ORDER BY idimovel, dataagendada DESC NULLS LAST, idvistoria DESC
+      ORDER BY idimovel, idvistoria DESC
     ) v ON i.idimovel = v.idimovel
     LEFT JOIN empreendimento e ON i.idempreendimento = e.idempreendimento
+    WHERE i.excluido_em IS NULL
     ORDER BY i.idimovel DESC
   `;
   return imoveis;
@@ -104,7 +115,7 @@ async function listarVistoriasDosImoveisDoCliente(idcliente) {
 
   const vistorias = await db`
     SELECT 
-      v.idvistoria, v.status, v.dataagendada, v.datahorafim,
+      v.idvistoria, v.status, v.tipo, v.dataagendada, v.datahorafim,
       i.idimovel, i.descricao, i.bloco, i.numero,
       e.nome AS nomeempreendimento,
       CASE
@@ -121,12 +132,12 @@ async function listarVistoriasDosImoveisDoCliente(idcliente) {
   return vistorias;
 }
 
-async function atualizarImovel(idimovel, { descricao, bloco, numero, idempreendimento, vistoriasrealizadas }) {
+async function atualizarImovel(idimovel, { descricao, bloco, numero, idempreendimento }) {
   const id = Number(idimovel);
   if (Number.isNaN(id)) throw badRequest('ID do imóvel inválido.');
 
   const [imovelExistente] = await db`
-    SELECT * FROM imovel WHERE idimovel = ${id}
+    SELECT * FROM imovel WHERE idimovel = ${id} AND excluido_em IS NULL
   `;
   if (!imovelExistente) return null;
 
@@ -142,8 +153,7 @@ async function atualizarImovel(idimovel, { descricao, bloco, numero, idempreendi
       descricao = ${descricao ?? imovelExistente.descricao},
       bloco = ${bloco ?? imovelExistente.bloco},
       numero = ${numero ?? imovelExistente.numero},
-      idempreendimento = ${novoEmpreendimento},
-      vistoriasrealizadas = ${vistoriasrealizadas ?? imovelExistente.vistoriasrealizadas}
+      idempreendimento = ${novoEmpreendimento}
     WHERE idimovel = ${id}
     RETURNING *
   `;
@@ -190,7 +200,9 @@ async function listarMeusImoveis(idcliente) {
       i.bloco,
       i.numero,
       i.observacoes,
-      i.vistoriasrealizadas,
+      -- D4: calculada (vistorias finalizadas do imóvel)
+      (SELECT count(*)::int FROM vistoria vf
+        WHERE vf.idimovel = i.idimovel AND vf.status = 'Vistoria Finalizada') AS vistoriasrealizadas,
 
       e.idempreendimento,
       e.nome AS nomeempreendimento,
@@ -205,6 +217,8 @@ async function listarMeusImoveis(idcliente) {
 
       v.idvistoria AS idvistoria_atual,
       v.status AS status_vistoria,
+      v.tipo AS tipo_vistoria,
+      (SELECT count(*)::int FROM vistoria vc WHERE vc.idimovel = i.idimovel) AS total_vistorias,
       v.dataagendada,
       v.datahorainicio,
       v.datahorafim,
@@ -218,7 +232,7 @@ async function listarMeusImoveis(idcliente) {
       ORDER BY vv.idvistoria DESC
       LIMIT 1
     ) v ON TRUE
-    WHERE i.idcliente = ${id}
+    WHERE i.idcliente = ${id} AND i.excluido_em IS NULL
     ORDER BY i.idimovel DESC
   `;
 }
@@ -244,6 +258,8 @@ async function buscarMeuImovelPorId(idcliente, idimovel) {
 
       v.idvistoria AS idvistoria_atual,
       v.status AS status_vistoria,
+      v.tipo AS tipo_vistoria,
+      (SELECT count(*)::int FROM vistoria vc WHERE vc.idimovel = i.idimovel) AS total_vistorias,
       v.dataagendada,
       v.datahorainicio,
       v.datahorafim,
@@ -260,6 +276,7 @@ async function buscarMeuImovelPorId(idcliente, idimovel) {
     ) v ON TRUE
     WHERE i.idimovel = ${idi}
       AND i.idcliente = ${idc}
+      AND i.excluido_em IS NULL
     LIMIT 1
   `;
 
@@ -273,38 +290,39 @@ async function buscarPorId(idimovel) {
     FROM imovel i
     LEFT JOIN empreendimento e ON e.idempreendimento = i.idempreendimento
     LEFT JOIN cliente c ON c.idcliente = i.idcliente
-    WHERE i.idimovel = ${idimovel}
+    WHERE i.idimovel = ${idimovel} AND i.excluido_em IS NULL
   `;
   return row;
 }
 
-// Status em que a vistoria ainda não começou: o imóvel pode sair junto com elas.
-const STATUS_SEM_HISTORICO = ['Aguardando Agendamento da Vistoria', 'Vistoria Agendada', 'Vistoria Cancelada'];
-
 /**
- * B6: exclui o imóvel (e as vistorias que ainda não começaram).
- * Bloqueia (409) se houver vistoria em andamento ou já realizada, para não apagar relatórios.
- * Exclusão lógica (soft delete) fica para a Fase 2.
+ * B6 + D2: exclusão lógica do imóvel. As vistorias que ainda não começaram (aguardando agendamento ou
+ * agendadas) são canceladas, com evento no histórico; se alguma já começou e não terminou, responde
+ * 409 (conclua ou decida a vistoria antes). Vistorias antigas continuam visíveis no histórico.
+ * @param {number} idimovel @param {{ sub: number, papel: any } | null} [ator]
  */
-async function deletarImovel(idimovel) {
+async function deletarImovel(idimovel, ator = null) {
   return db.begin(async (tx) => {
-    const [imovel] = await tx`SELECT idimovel FROM imovel WHERE idimovel = ${idimovel} FOR UPDATE`;
+    const [imovel] = await tx`
+      SELECT idimovel FROM imovel WHERE idimovel = ${idimovel} AND excluido_em IS NULL FOR UPDATE`;
     if (!imovel) return false;
 
-    const [bloqueio] = await tx`
-      SELECT count(*)::int AS n FROM vistoria
+    const [emCurso] = await tx`
+      SELECT 1 FROM vistoria
       WHERE idimovel = ${idimovel}
-        AND (status <> ALL(${STATUS_SEM_HISTORICO}) OR relatorio_arquivo IS NOT NULL)
-    `;
-    if (bloqueio.n > 0) {
+        AND status NOT IN ('Aguardando Agendamento da Vistoria', 'Vistoria Agendada',
+                           'Vistoria Finalizada', 'Vistoria Cancelada')
+      LIMIT 1`;
+    if (emCurso) {
       throw new AppError(
         409,
-        'IMOVEL_COM_HISTORICO',
-        'Este imóvel tem vistoria em andamento ou já realizada e não pode ser excluído.',
+        'VISTORIA_EM_ABERTO',
+        'Este imóvel tem vistoria em andamento. Conclua ou cancele a vistoria antes de excluir o imóvel.',
       );
     }
 
-    await tx`DELETE FROM imovel WHERE idimovel = ${idimovel}`; // vistorias pendentes saem em cascata
+    await cancelarNaoIniciadas(tx, idimovel, ator, 'Imóvel excluído.');
+    await tx`UPDATE imovel SET excluido_em = now() WHERE idimovel = ${idimovel}`;
     return true;
   });
 }

@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import * as imovelService from '../services/imovel.service';
+import * as vistoriaService from '../services/vistoria.service';
 import { paramsId, validar } from '../validacao/comum';
 import * as schemas from '../validacao/schemas';
 import { comNulos, ou404, usuarioDe } from './_http';
@@ -34,7 +35,7 @@ export async function listarVistoriasDoCliente(req: Request, res: Response) {
 export async function atualizar(req: Request, res: Response) {
   const { idimovel } = validar(paramsId('idimovel', 'ID do imóvel'), req.params);
   const dados = validar(schemas.imovelAtualizacao, req.body);
-  const campos = ['descricao', 'bloco', 'numero', 'idempreendimento', 'vistoriasrealizadas'] as const;
+  const campos = ['descricao', 'bloco', 'numero', 'idempreendimento'] as const;
   const atualizado = await imovelService.atualizarImovel(idimovel, comNulos(dados, campos));
   return res.status(200).json(ou404(atualizado, 'Imóvel não encontrado.'));
 }
@@ -45,10 +46,17 @@ export async function buscarPorId(req: Request, res: Response) {
   return res.status(200).json(ou404(await imovelService.buscarPorId(idimovel), 'Imóvel não encontrado.'));
 }
 
+/** GET /imoveis/:idimovel/vistorias (admin, F4): todas as vistorias do imóvel, da mais recente. */
+export async function vistorias(req: Request, res: Response) {
+  const { idimovel } = validar(paramsId('idimovel', 'ID do imóvel'), req.params);
+  ou404(await imovelService.buscarPorId(idimovel), 'Imóvel não encontrado.');
+  return res.status(200).json(await vistoriaService.listarDoImovel(idimovel));
+}
+
 /** DELETE /imoveis/:idimovel (admin). B6: bloqueia se houver vistoria em andamento ou realizada. */
 export async function deletar(req: Request, res: Response) {
   const { idimovel } = validar(paramsId('idimovel', 'ID do imóvel'), req.params);
-  ou404(await imovelService.deletarImovel(idimovel), 'Imóvel não encontrado.');
+  ou404(await imovelService.deletarImovel(idimovel, usuarioDe(req)), 'Imóvel não encontrado.');
   return res.status(200).json({ message: 'Imóvel excluído com sucesso.' });
 }
 

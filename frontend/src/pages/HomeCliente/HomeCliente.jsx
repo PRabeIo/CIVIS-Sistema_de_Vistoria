@@ -2,14 +2,38 @@ import "./HomeCliente.css";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiFetch, logoutNoServidor } from "../../services/api";
-import Navbar from "../components/Navbar/Navbar"; 
+import Navbar from "../components/Navbar/Navbar";
 import { SERVER_URL } from "../../config";
+
+// F8: cliente que se cadastrou sozinho e ainda não tem imóvel não cai numa tela vazia.
+function BoasVindas() {
+  return (
+    <div className="onboarding-cliente" role="status">
+      <h3>Seu cadastro está pronto</h3>
+      <p>
+        Ainda não há imóveis no seu nome. Quando a construtora cadastrar o seu
+        imóvel (usando o mesmo CPF deste cadastro), ele aparece aqui junto com a
+        vistoria de entrega das chaves.
+      </p>
+      <ol>
+        <li>A construtora cadastra o imóvel no seu CPF.</li>
+        <li>Você agenda a vistoria em &quot;Agendar Vistoria&quot;.</li>
+        <li>
+          Depois da visita, valida o relatório em &quot;Validar Vistoria&quot;.
+        </li>
+      </ol>
+      <p>
+        Se o imóvel já foi entregue e não aparece, fale com a construtora e
+        confira se o CPF informado está correto.
+      </p>
+    </div>
+  );
+}
 
 function Home({ onLogout }) {
   const navigate = useNavigate();
 
-
-  const [imoveis, setImoveis] = useState([]);
+  const [imoveis, setImoveis] = useState(null); // null = carregando
 
   const handleLogout = () => {
     if (onLogout) return onLogout();
@@ -41,10 +65,13 @@ function Home({ onLogout }) {
   }, []);
 
   // Helper pra pegar campos independente do nome (evita quebrar se mudar no backend)
-  const getIdVistoria = (imovel) => imovel.idvistoria_atual ?? imovel.idvistoria;
+  const getIdVistoria = (imovel) =>
+    imovel.idvistoria_atual ?? imovel.idvistoria;
   const getStatus = (imovel) => imovel.status_vistoria ?? imovel.status;
   const getImg = (imovel) =>
-    imovel.anexos_empreendimento ?? imovel.anexos ?? imovel.imagemempreendimento;
+    imovel.anexos_empreendimento ??
+    imovel.anexos ??
+    imovel.imagemempreendimento;
 
   const formatarDataHoraBR = (iso) => {
     if (!iso) return null;
@@ -114,8 +141,10 @@ function Home({ onLogout }) {
           </div>
         </div>
 
+        {imoveis !== null && imoveis.length === 0 ? <BoasVindas /> : null}
+
         <div className="survey-cards-container">
-          {imoveis.map((imovel) => {
+          {(imoveis || []).map((imovel) => {
             const idVistoria = getIdVistoria(imovel);
             const status = getStatus(imovel);
             const img = getImg(imovel);
@@ -177,16 +206,18 @@ function Home({ onLogout }) {
           })}
         </div>
 
-        <div className="pagination">
-          <a href="#">&lt;</a>
-          <a href="#" className="active">
-            1
-          </a>
-          <a href="#">2</a>
-          <a href="#">3</a>
-          <a href="#">4</a>
-          <a href="#">&gt;</a>
-        </div>
+        {imoveis?.length ? (
+          <div className="pagination">
+            <a href="#">&lt;</a>
+            <a href="#" className="active">
+              1
+            </a>
+            <a href="#">2</a>
+            <a href="#">3</a>
+            <a href="#">4</a>
+            <a href="#">&gt;</a>
+          </div>
+        ) : null}
       </section>
     </div>
   );

@@ -6,12 +6,14 @@ import { emTransacao, type Executor } from '../config/transacao';
 import { AppError } from '../domain/erros';
 import {
   STATUS,
+  STATUS_FINAIS,
   TRANSICOES,
   verificarTransicao,
   type AcaoEvento,
   type AcaoVistoria,
   type Ator,
   type StatusVistoria,
+  type TipoVistoria,
 } from '../domain/vistoriaStatus';
 
 export type VistoriaRow = Record<string, unknown> & {
@@ -34,6 +36,13 @@ export interface OpcoesTransicao {
    * para regras como "mantém o vistoriador se já houver".
    */
   campos?: Record<string, unknown> | ((atual: VistoriaRow) => Record<string, unknown>);
+  /**
+   * Regra extra conferida dentro da transação, com a vistoria já travada e a transição aprovada
+   * (ex.: F5, conflito de horário do vistoriador). Recebe a linha atual e as colunas que vão mudar.
+   */
+  conferir?: (tx: Executor, atual: VistoriaRow, novos: Record<string, unknown>) => Promise<void>;
+  /** Trabalho extra na mesma transação, depois da mudança (ex.: R1, gravar a versão do relatório). */
+  depois?: (tx: Executor, nova: VistoriaRow) => Promise<void>;
 }
 
 /** Libera a mudança de status nesta transação (o gatilho da migration 0007 confere). */
@@ -100,6 +109,7 @@ export async function transicionar(opts: OpcoesTransicao): Promise<VistoriaRow> 
     }
 
     const extras = typeof opts.campos === 'function' ? opts.campos(atual) : (opts.campos ?? {});
+    if (opts.conferir) await opts.conferir(tx, atual, extras);
     await liberarMudancaDeStatus(tx);
     const [nova] = await tx<VistoriaRow[]>`
       UPDATE vistoria SET ${tx({ ...extras, status: r.para })}
@@ -114,22 +124,70 @@ export async function transicionar(opts: OpcoesTransicao): Promise<VistoriaRow> 
       ator: opts.ator,
       motivo,
     });
+    if (opts.depois) await opts.depois(tx, nova);
     return nova;
   });
 }
 
-/** Cria a vistoria inicial de um imóvel (status "Aguardando Agendamento") com o evento de criação. */
+/**
+ * D2: cancela as vistorias do imóvel que ainda não começaram (usado ao excluir o imóvel),
+ * com evento `cancelar` no histórico. Roda dentro da transação de quem chama.
+ */
+export async function cancelarNaoIniciadas(
+  tx: Executor,
+  idimovel: number,
+  ator: Ator | null,
+  motivo: string,
+): Promise<number> {
+  const pendentes = await tx<VistoriaRow[]>`
+    SELECT * FROM vistoria
+    WHERE idimovel = ${idimovel} AND status IN (${STATUS.aguardandoAgendamento}, ${STATUS.agendada})
+    FOR UPDATE`;
+  if (pendentes.length === 0) return 0;
+  await liberarMudancaDeStatus(tx);
+  for (const v of pendentes) {
+    await tx`UPDATE vistoria SET status = ${STATUS.cancelada} WHERE idvistoria = ${v.idvistoria}`;
+    await registrarEvento(tx, { idvistoria: v.idvistoria, acao: 'cancelar', de: v.status, para: STATUS.cancelada, ator, motivo });
+  }
+  return pendentes.length;
+}
+
+/**
+ * Cria uma vistoria (status "Aguardando Agendamento") com o evento de criação.
+ * F4: `tipo` (entrega, periódica, saída) e motivo opcional, que vai para o histórico.
+ * Recusa (409 VISTORIA_EM_ABERTO) se o imóvel já tem vistoria em aberto; o índice único da
+ * migration 0009 garante a regra também com requisições simultâneas.
+ */
 export async function criarVistoria(
   ex: Executor,
-  dados: { idimovel: number; idcliente: number },
+  dados: { idimovel: number; idcliente: number; tipo?: TipoVistoria; motivo?: string | null },
   ator: Ator | null,
 ): Promise<VistoriaRow> {
+  const [aberta] = await ex`
+    SELECT idvistoria FROM vistoria
+    WHERE idimovel = ${dados.idimovel} AND status <> ALL(${STATUS_FINAIS as string[]})
+    LIMIT 1
+  `;
+  if (aberta) {
+    throw new AppError(
+      409,
+      'VISTORIA_EM_ABERTO',
+      `Este imóvel já tem uma vistoria em aberto (#${aberta.idvistoria}). Conclua ou cancele antes de criar outra.`,
+    );
+  }
   const [v] = await ex<VistoriaRow[]>`
-    INSERT INTO vistoria (idimovel, idcliente, status)
-    VALUES (${dados.idimovel}, ${dados.idcliente}, ${STATUS.aguardandoAgendamento})
+    INSERT INTO vistoria (idimovel, idcliente, status, tipo)
+    VALUES (${dados.idimovel}, ${dados.idcliente}, ${STATUS.aguardandoAgendamento}, ${dados.tipo ?? 'entrega'})
     RETURNING *
   `;
-  await registrarEvento(ex, { idvistoria: v.idvistoria, acao: 'criar', de: null, para: v.status, ator });
+  await registrarEvento(ex, {
+    idvistoria: v.idvistoria,
+    acao: 'criar',
+    de: null,
+    para: v.status,
+    ator,
+    motivo: dados.motivo?.trim() || null,
+  });
   return v;
 }
 

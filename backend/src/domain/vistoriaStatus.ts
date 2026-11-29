@@ -1,7 +1,8 @@
 // F1: máquina de estados da vistoria. Única fonte das transições permitidas e de quem pode fazê-las.
 // O serviço `transicao.service.ts` aplica a regra no banco (com trava de linha) e grava o evento (D5).
 // F2: rejeição volta para revisão (até MAX_REVISOES) e depois para análise do admin.
-// F3: reagendar é "Agendada → Agendada" com motivo. Atribuição pelo admin (F5) entra na mesma tabela.
+// F3: reagendar é "Agendada → Agendada" com motivo.
+// F5: atribuir (admin) troca o vistoriador antes do início, sem mudar o status.
 import type { Papel } from './papel';
 
 export const STATUS = {
@@ -21,6 +22,12 @@ export type StatusVistoria = (typeof STATUS)[keyof typeof STATUS];
 /** Mesma lista do CHECK `vistoria_status_chk` (migration 0008). */
 export const STATUS_VISTORIA = Object.values(STATUS) as StatusVistoria[];
 
+/** F4: tipos de vistoria (mesma lista do CHECK `vistoria_tipo_chk`, migration 0009). */
+export const TIPOS_VISTORIA = ['entrega', 'periodica', 'saida'] as const;
+export type TipoVistoria = (typeof TIPOS_VISTORIA)[number];
+/** F4: tipos que o cliente pode solicitar (a de entrega nasce com o cadastro do imóvel). */
+export const TIPOS_SOLICITAVEIS_PELO_CLIENTE: readonly TipoVistoria[] = ['periodica', 'saida'];
+
 /** Status em que a vistoria acabou: nenhuma ação sai deles. */
 export const STATUS_FINAIS: readonly StatusVistoria[] = [STATUS.finalizada, STATUS.cancelada];
 
@@ -34,10 +41,11 @@ export type AcaoVistoria =
   | 'finalizar'
   | 'cancelar'
   | 'pedirRevisao'
-  | 'encerrar';
+  | 'encerrar'
+  | 'atribuir';
 
 /** Ação registrada no histórico sem ser uma transição (criação da vistoria). */
-export type AcaoEvento = AcaoVistoria | 'criar' | 'importar';
+export type AcaoEvento = AcaoVistoria | 'criar' | 'importar' | 'regerarRelatorio';
 
 type Motivo = 'obrigatorio' | 'opcional' | 'nao';
 
@@ -151,6 +159,15 @@ export const TRANSICOES: Record<AcaoVistoria, RegraAcao> = {
     de: [STATUS.emAnaliseAdmin],
     para: STATUS.finalizada,
     motivo: 'obrigatorio', // parecer do admin
+  },
+  // F5 (DEC-2): admin atribui, troca ou devolve ao pool o vistoriador antes do início. Status não muda.
+  atribuir: {
+    rotulo: 'atribuir o vistoriador de',
+    papeis: ['admin'],
+    responsavel: 'qualquer',
+    de: [STATUS.aguardandoAgendamento, STATUS.agendada],
+    para: (v) => v.status as StatusVistoria,
+    motivo: 'opcional',
   },
 };
 

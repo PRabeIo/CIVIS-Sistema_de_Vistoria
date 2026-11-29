@@ -32,6 +32,7 @@ export const ROTAS = {
     validarVistoria: "/validar-vistoria",
     vistoria: (id = ":id") => `/cliente/vistoria/${id}`,
     reagendarVistoria: "/reagendar-vistoria",
+    solicitarVistoria: "/solicitar-vistoria", // F4
     perfil: "/perfil-cliente",
     editarPerfil: "/editar-perfil-cliente",
   },

@@ -12,7 +12,7 @@ const params = paramsId('id', 'ID do cliente');
 /** POST /clientes/cadastro (público): exige o aceite dos termos (S11). */
 export async function cadastroPublico(req: Request, res: Response) {
   const dados = validar(schemas.clienteCadastro, req.body);
-  return res.status(201).json(await clienteService.criarCliente(dados));
+  return res.status(201).json(await clienteService.criarCliente(dados, { publico: true }));
 }
 
 /** POST /clientes (admin). */

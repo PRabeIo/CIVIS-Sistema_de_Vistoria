@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import "../../../styles/cadastro.css";
 import Navbar from "../../../components/Navbar/Navbar";
 import { apiFetch } from "../../../../services/api";
+import VistoriasDoImovel from "./VistoriasDoImovel";
 
 // Antes esta tela lia e gravava um mock no localStorage (nunca falava com a API).
 // Agora: GET/PUT/DELETE /imoveis/:id. A exclusão é recusada pelo backend se houver
@@ -114,6 +115,8 @@ function EditarImovel() {
             </button>
           </div>
         </form>
+
+        <VistoriasDoImovel idimovel={id} />
       </main>
     </div>
   );

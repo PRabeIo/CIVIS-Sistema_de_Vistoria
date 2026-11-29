@@ -358,3 +358,17 @@
     font-size: 1.6rem;
   }
 }
+/* F8: boas-vindas do cliente sem imóveis */
+.onboarding-cliente {
+  max-width: 640px;
+  margin: 0 auto 24px;
+  padding: 20px 24px;
+  background: #fff;
+  border-left: 4px solid #1e5aa8;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  line-height: 1.5;
+}
+.onboarding-cliente h3 {
+  margin-top: 0;
+}

@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const { AppError } = require('../domain/erros');
 
 async function criar({ nome, construtora, estado, cidade, cep, rua, anexos }) {
   const [empreendimento] = await db`
@@ -11,14 +12,14 @@ async function criar({ nome, construtora, estado, cidade, cep, rua, anexos }) {
 
 async function listar() {
   const empreendimentos = await db`
-    SELECT * FROM empreendimento ORDER BY idempreendimento DESC
+    SELECT * FROM empreendimento WHERE excluido_em IS NULL ORDER BY idempreendimento DESC
   `;
   return empreendimentos;
 }
 
 async function buscarPorId(id) {
   const [empreendimento] = await db`
-    SELECT * FROM empreendimento WHERE idempreendimento = ${id}
+    SELECT * FROM empreendimento WHERE idempreendimento = ${id} AND excluido_em IS NULL
   `;
   return empreendimento; // pode vir undefined
 }
@@ -27,6 +28,9 @@ async function listarImoveisDoEmpreendimento(idEmpreendimento) {
   const imoveis = await db`
     SELECT
       i.*,
+      -- D4: calculada (vistorias finalizadas do imóvel)
+      (SELECT count(*)::int FROM vistoria vf
+        WHERE vf.idimovel = i.idimovel AND vf.status = 'Vistoria Finalizada') AS vistoriasrealizadas,
 
       v.idvistoria       AS idvistoria_atual,
       v.status           AS status_vistoria,
@@ -44,7 +48,7 @@ async function listarImoveisDoEmpreendimento(idEmpreendimento) {
       LIMIT 1
     ) v ON true
 
-    WHERE i.idempreendimento = ${idEmpreendimento}
+    WHERE i.idempreendimento = ${idEmpreendimento} AND i.excluido_em IS NULL
     ORDER BY i.idimovel DESC
   `;
 
@@ -71,15 +75,26 @@ async function atualizar(id, { nome, construtora, estado, cidade, cep, rua, anex
   return true;
 }
 
+/** D2: exclusão lógica; 409 se ainda há imóveis ativos no empreendimento. */
 async function deletar(id) {
-  // Melhor que "count": RETURNING garante saber se existia
-  const deletados = await db`
-    DELETE FROM empreendimento
-    WHERE idempreendimento = ${id}
-    RETURNING *
-  `;
-
-  return deletados.length > 0;
+  return db.begin(async (tx) => {
+    const [emp] = await tx`
+      SELECT idempreendimento FROM empreendimento
+      WHERE idempreendimento = ${id} AND excluido_em IS NULL
+      FOR UPDATE`;
+    if (!emp) return false;
+    const [imovel] = await tx`
+      SELECT 1 FROM imovel WHERE idempreendimento = ${id} AND excluido_em IS NULL LIMIT 1`;
+    if (imovel) {
+      throw new AppError(
+        409,
+        'EMPREENDIMENTO_COM_IMOVEIS',
+        'Este empreendimento ainda tem imóveis. Exclua os imóveis antes de excluir o empreendimento.',
+      );
+    }
+    await tx`UPDATE empreendimento SET excluido_em = now() WHERE idempreendimento = ${id}`;
+    return true;
+  });
 }
 
 module.exports = {

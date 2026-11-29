@@ -134,7 +134,38 @@ export async function exigirOutroAdmin(tx: Executor, id: number): Promise<void> 
   }
 }
 
-/** Apaga o usuário; o perfil sai junto (ON DELETE CASCADE). */
+/**
+ * D2: exclusão lógica. Desativa o login, marca `excluido_em` (some das listagens) e revoga as sessões.
+ * O perfil continua no banco para o histórico das vistorias.
+ */
+export async function excluirLogicamente(id: number, papeis: readonly Papel[], ex: Executor = db): Promise<boolean> {
+  const r = await ex`
+    UPDATE usuario SET ativo = FALSE, excluido_em = now()
+    WHERE id = ${id} AND papel IN ${db(papeis as Papel[])} AND excluido_em IS NULL
+    RETURNING id`;
+  if (r.length === 0) return false;
+  await revogarTodas(id, undefined, ex);
+  return true;
+}
+
+/**
+ * D2: recusa (409) a exclusão de quem tem vistoria em aberto (não finalizada nem cancelada).
+ * `coluna` diz o vínculo: dono (`idcliente`) ou vistoriador atribuído (`idvistoriador`).
+ */
+export async function exigirSemVistoriaEmAberto(
+  ex: Executor,
+  coluna: 'idcliente' | 'idvistoriador',
+  id: number,
+  mensagem: string,
+): Promise<void> {
+  const [aberta] = await ex`
+    SELECT idvistoria FROM vistoria
+    WHERE ${ex(coluna)} = ${id} AND status NOT IN ('Vistoria Finalizada', 'Vistoria Cancelada')
+    LIMIT 1`;
+  if (aberta) throw new AppError(409, 'VISTORIA_EM_ABERTO', mensagem);
+}
+
+/** Apaga o usuário de verdade (só LGPD, sem histórico); o perfil sai junto (ON DELETE CASCADE). */
 export async function deletar(id: number, papeis: readonly Papel[], ex: Executor = db): Promise<boolean> {
   const r = await ex`DELETE FROM usuario WHERE id = ${id} AND papel IN ${db(papeis as Papel[])} RETURNING id`;
   return r.length > 0;

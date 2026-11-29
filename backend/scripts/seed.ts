@@ -41,7 +41,7 @@ export async function seed(
   await sql.begin(async (trx) => {
     const tx = trx as unknown as Sql; // ver src/config/transacao.ts
 
-    await tx`TRUNCATE vistoria, relatoriotecnico, imovel, empreendimento, cliente, funcionario, usuario
+    await tx`TRUNCATE vistoria, imovel, empreendimento, cliente, funcionario, usuario
              RESTART IDENTITY CASCADE`;
 
     const ids = {} as Record<keyof typeof USUARIOS_SEED, number>;

@@ -118,7 +118,7 @@ describe('F1 + D5: fluxo completo pela API, com histórico', () => {
 
     // o detalhe diz o que cada um pode fazer agora
     expect((await request(app).get(`/api/vistorias/${id}`).set(bearer(cliente))).body.acoes).toEqual(['agendar']);
-    expect((await request(app).get(`/api/vistorias/${id}`).set(bearer(admin))).body.acoes).toEqual(['cancelar']);
+    expect((await request(app).get(`/api/vistorias/${id}`).set(bearer(admin))).body.acoes).toEqual(['cancelar', 'atribuir']);
 
     expect((await passo('agendar', cliente, { dataagendada: amanha(), horaagendada: '10:00' })).status).toBe(200);
 
@@ -415,5 +415,6 @@ const _todas: Record<AcaoVistoria, true> = {
   cancelar: true,
   pedirRevisao: true,
   encerrar: true,
+  atribuir: true,
 };
 void _todas;

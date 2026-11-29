@@ -4,7 +4,7 @@
 >
 > Baseado na análise completa do código feita em 25/11/2026 (branch `main`, commit `7924985`).
 >
-> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). Fase 2: F1 · F2 · F3 · D5 · F7. Próximo: F5 (atribuição de vistoriador pelo admin) e F4 (nova vistoria para imóvel existente). Detalhes no [checklist](#checklist-de-acompanhamento).
+> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). Fase 2: D2 · D3 · D4 · D5 · F1 · F2 · F3 · F4 · F5 · F7 · F8 · R1. Próximo: E1–E3 (e-mails e recuperação de senha) e R2 (geração assíncrona). Detalhes no [checklist](#checklist-de-acompanhamento).
 
 ---
 
@@ -421,8 +421,44 @@ stateDiagram-v2
   - Testes: `backend/tests/lgpd-ia.test.ts` (21 novos, 132 no total). Verificado no navegador: cadastro com o checkbox, download dos dados, exclusão da conta (sai e some do banco), lista de clientes com CPF mascarado e página de privacidade.
 
 ### Fase 2
-- [ ] D2 · [ ] D3 · [ ] D4 · [x] D5 · [ ] D6
-- [x] F1 · [x] F2 · [x] F3 · [ ] F4 · [ ] F5 · [ ] F6 · [x] F7 · [ ] F8
+- [x] D2 · [x] D3 · [x] D4 · [x] D5 · [ ] D6
+- [x] F1 · [x] F2 · [x] F3 · [x] F4 · [x] F5 · [ ] F6 · [x] F7 · [x] F8
+
+- Notas de D3, D4 e R1:
+  - Migration `0011_dados_vistoria_relatorio.sql`: tabelas `vistoria_comodo` (quantidade, `estados` JSONB por item, observações), `vistoria_foto` (chave no storage privado) e `relatorio` (versão, chave, SHA-256, `gerado_por_ia`, quem gerou). PDFs anteriores viram a versão 1 (sem hash). `relatoriotecnico` saiu.
+  - **D3:** `relatorio.service` reescrito em TS. `POST /relatorio/gerar` grava o formulário e envia as fotos ao storage (`fotos/vistoria-<id>/<uuid>`), e só então monta o PDF **a partir do banco**. Na revisão, o cômodo enviado sem fotos mantém as fotos já gravadas (não precisa reenviar tudo). `POST /vistorias/:id/relatorio/regerar` (admin) gera uma versão nova a partir dos dados gravados, sem mudar o status (`Aguardando Validação`, `Validada`, `Finalizada` ou `Em Análise do Admin`), com evento `regerarRelatorio` no histórico; sem dados gravados → 409 `SEM_DADOS`. `storage.ler()` novo (local e Supabase).
+  - **D4:** `imovel.vistoriasrealizadas` saiu e é calculada (vistorias finalizadas). `condicoesclimaticas` e `imprevistos` passaram a ser usadas: a tela "Iniciar vistoria" já tinha esses campos (e "Observações gerais"), mas eles ficavam só no navegador; agora vão no envio do relatório (`dadosGerais`, validados no schema), são gravados na vistoria e aparecem no PDF (e, limpos, no contexto da IA).
+  - **R1:** a versão nasce na mesma transação da mudança de status (`transicionar` ganhou o gancho `depois`). `GET /vistorias/:id/relatorios` lista as versões (atual primeiro) e `GET /vistorias/:id/relatorio?versao=N` entrega uma anterior, com a mesma regra de acesso. Tela de detalhe: "Versões do relatório" (links, data, IA ou não, início do hash) e botão "Regerar relatório" para o admin.
+  - Pendente: fotos substituídas ficam órfãs no storage (limpeza entra com a política de retenção); remover uma foto específica entra no U9.
+  - Testes: `backend/tests/relatorio-dados.test.ts` (7 novos, 201 no total). Verificado no navegador: relatório gerado com dados gerais, admin regera (versão 2 atual, versão 1 baixável) e histórico com "Relatório regerado".
+
+- Notas do D2:
+  - Migration `0010_soft_delete.sql`: `excluido_em` em `usuario`, `empreendimento` e `imovel`. As FKs `imovel → empreendimento/cliente` e `vistoria → cliente/imovel/funcionario` passaram de `CASCADE`/`SET NULL` para `RESTRICT`: nada some mais em cascata nem deixa vistoria sem dono.
+  - **Cliente** (admin): 409 `VISTORIA_EM_ABERTO` se há vistoria não finalizada/cancelada; senão `ativo = false`, `excluido_em`, sessões revogadas. **Funcionário**: além das regras do S8, 409 se tem vistoria em aberto atribuída (reatribuir antes pelo F5). **Empreendimento**: 409 `EMPREENDIMENTO_COM_IMOVEIS` se há imóveis ativos. **Imóvel**: 409 se há vistoria já iniciada e não concluída; as que não começaram são canceladas com evento "Imóvel excluído." (substitui o `IMOVEL_COM_HISTORICO` do B6).
+  - Excluídos somem das listagens e das buscas por id do admin (404), do "meus imóveis" do cliente e do login (403); não podem receber imóvel nem atribuição. As vistorias antigas continuam no detalhe, nas listas e no histórico com os nomes.
+  - LGPD (S11): a exclusão física da própria conta só acontece sem vistorias **e** sem imóveis; senão anonimiza.
+  - Limitação: e-mail e CPF de um excluído continuam reservados (cadastrar de novo dá 409). Reativar pelo admin fica para o painel (U6).
+  - Testes: `backend/tests/soft-delete.test.ts` (7 novos, 194 no total); B6 e o teste de exclusão de cliente atualizados para a exclusão lógica. Não verificado no navegador (as telas chamam os mesmos endpoints).
+
+- Notas do F8:
+  - **Sem vínculo automático por CPF:** a conta do cliente cadastrado pela construtora já existe (CPF único). "Vincular" um cadastro público a ela só pelo CPF deixaria quem sabe o CPF de alguém tomar a conta dessa pessoa. Por isso o cadastro público com CPF já usado responde 409 `CPF_EM_USO` com uma mensagem que explica como entrar na conta existente (e-mail informado à construtora; a construtora redefine a senha). Um vínculo seguro depende de confirmar o e-mail (E3/E4/E5).
+  - Home do cliente sem imóveis mostra "Seu cadastro está pronto" com os próximos passos (a construtora cadastra o imóvel no CPF → agendar → validar) em vez de uma lista vazia; a paginação falsa some nesse caso.
+  - Teste: `usuario.test.ts` confere o código e a mensagem. Verificado no navegador: cadastro de um cliente novo e a Home com as boas-vindas.
+
+- Notas do F4:
+  - Migration `0009_tipo_vistoria.sql`: `vistoria.tipo` (`entrega`, `periodica`, `saida`, padrão `entrega`) e o índice único parcial `vistoria_uma_aberta_por_imovel` (uma vistoria não finalizada/cancelada por imóvel). `criarVistoria` confere antes e responde 409 `VISTORIA_EM_ABERTO`; o índice cobre requisições simultâneas (o handler de erros traduz a violação para o mesmo código).
+  - `POST /vistorias` (admin, qualquer tipo, qualquer imóvel) e `POST /vistorias/solicitar` (cliente, só `periodica`/`saida`, só imóvel próprio — outro → 404). Ambos travam o imóvel (`FOR UPDATE`), nascem em `Aguardando Agendamento` para o cliente do imóvel e gravam o evento `criar` com o motivo. O cadastro do imóvel continua criando a vistoria de entrega.
+  - `GET /imoveis/:id/vistorias` (admin) lista todas as vistorias do imóvel. As listagens trazem `tipo`; "meus imóveis" (`/imoveis/me`) e `/imoveis/todos` trazem a vistoria mais recente (por id), `tipo_vistoria` e `total_vistorias`.
+  - Telas: "Editar Imóvel" (admin) mostra as vistorias do imóvel com link para o detalhe e o formulário "Nova vistoria" (some quando há vistoria em aberto); cliente tem "Nova Vistoria" no menu (`/solicitar-vistoria`), que lista só imóveis sem vistoria em aberto e leva ao agendamento; o tipo aparece no detalhe, na lista do admin e no agendamento. `utils/tipoVistoria.js` concentra os rótulos.
+  - Corrigido junto: a lista de agendamento do cliente mostrava "Bloco , Nº " vazio (a consulta não trazia bloco e número).
+  - Testes: `backend/tests/nova-vistoria.test.ts` (11 novos, 187 no total) e `frontend/src/utils/tipoVistoria.test.js`. Verificado no navegador: cliente solicita vistoria de saída e a agenda; admin vê as duas vistorias do imóvel e o aviso de vistoria em aberto.
+
+- Notas do F5:
+  - Ação `atribuir` na máquina de estados (admin, de `Aguardando Agendamento` ou `Agendada`, status não muda, observação opcional, evento no histórico). `PUT /vistorias/:id/atribuir` com `idvistoriador` (ou `null` para devolver ao pool); vistoriador inexistente/inativo → 400, mesmo vistoriador → 409 `SEM_MUDANCA`.
+  - **Conflito de horário:** o mesmo vistoriador não pode ter duas vistorias `Agendada`/`Em Andamento` a menos de 2 h (`CONFLITO_DE_HORARIO`, 409). Conferido ao atribuir, ao agendar e ao reagendar (quando já há vistoriador), dentro da transação da máquina (`transicionar` ganhou o gancho `conferir`) e com `pg_advisory_xact_lock` por vistoriador, para duas atribuições simultâneas não passarem juntas. Iniciar a partir do pool não confere (a vistoria começa na hora).
+  - Pool: a listagem `/vistorias/disponiveis` já filtrava `idvistoriador IS NULL`; agora há teste garantindo que a vistoria atribuída some para os outros e que só o atribuído a inicia.
+  - Telas: painel "Vistoriador responsável" no detalhe do admin (aparece quando a API oferece `atribuir`); a lista de vistorias do admin mostra "Pool (sem vistoriador)"; o histórico não repete o status quando ele não muda.
+  - Testes: `backend/tests/atribuicao.test.ts` (12 novos, 176 no total). Verificado no navegador: atribuição pelo admin e evento no histórico.
 
 - Notas de F2 e F3:
   - Migration `0008_revisao_reagendamento.sql`: status novos `Em Revisão` e `Em Análise do Admin`, coluna `vistoria.revisoes`; `Vistoria Rejeitada` e `Vistoria Reagendada` saem do CHECK (linhas antigas convertidas, com evento no histórico).
@@ -438,7 +474,7 @@ stateDiagram-v2
   - **F7** (adiantado, era P2): status `Vistoria Cancelada` no CHECK, `PUT /vistorias/:id/cancelar` (admin, motivo obrigatório, só antes do início) e botão "Cancelar vistoria" no detalhe do admin.
   - Rejeição aceita `motivo` opcional (a tela pergunta); fica no histórico.
   - Testes: `backend/tests/vistoria-status.test.ts` (21 novos, 153 no total): cada ação × cada status × cada papel, fluxo completo pela API com o histórico esperado, 409/404/403, PUT do admin sem status, gatilho do banco e cancelamento. Verificado no navegador: histórico e cancelamento como admin.
-- [ ] R1 · [ ] R2 · [ ] R3 · [ ] R4 · [ ] R5
+- [x] R1 · [ ] R2 · [ ] R3 · [ ] R4 · [ ] R5
 - [ ] E1 · [ ] E2 · [ ] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3

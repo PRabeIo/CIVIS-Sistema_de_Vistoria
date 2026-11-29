@@ -42,7 +42,7 @@ function idValido(id: unknown): number | null {
 }
 
 async function buscar(id: number): Promise<Cliente | undefined> {
-  const [c] = await db<Cliente[]>`${SELECT_CLIENTE} WHERE c.idcliente = ${id}`;
+  const [c] = await db<Cliente[]>`${SELECT_CLIENTE} WHERE c.idcliente = ${id} AND u.excluido_em IS NULL`;
   return c;
 }
 
@@ -50,15 +50,31 @@ function vazioParaNull(v: string | null | undefined): string | null {
   return v === undefined || v === null || String(v).trim() === '' ? null : String(v);
 }
 
-export async function criarCliente(dados: {
+/**
+ * F8: no cadastro público, CPF já cadastrado quase sempre é um cliente que a construtora cadastrou.
+ * A conta não é "vinculada" pelo CPF (quem soubesse o CPF de outra pessoa tomaria a conta dela);
+ * a mensagem explica como entrar na conta que já existe.
+ */
+export const MSG_CPF_JA_CADASTRADO =
+  'Este CPF já está cadastrado. Se a construtora fez o seu cadastro, entre com o e-mail que você informou a ela; ' +
+  'se não souber a senha, peça à construtora para redefini-la.';
+
+export async function criarCliente(
+  dados: {
   nome: string;
   cpf: string;
   email: string;
   senha: string;
   telefone?: string | null;
   aceiteTermos?: boolean;
-}): Promise<Cliente> {
+  },
+  { publico = false }: { publico?: boolean } = {},
+): Promise<Cliente> {
   if (await usuarioService.emailEmUso(dados.email)) throw new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.');
+  if (publico) {
+    const [existe] = await db`SELECT 1 FROM cliente WHERE cpf = ${dados.cpf}`;
+    if (existe) throw new AppError(409, 'CPF_EM_USO', MSG_CPF_JA_CADASTRADO);
+  }
 
   const id = await emTransacao(async (tx) => {
     const idUsuario = await usuarioService.criar(tx, {
@@ -85,7 +101,7 @@ export async function criarCliente(dados: {
 
 /** S11: listagem com CPF mascarado; o CPF completo só aparece no detalhe (GET /clientes/:id). */
 export async function listarClientes(): Promise<Cliente[]> {
-  const linhas = await db<Cliente[]>`${SELECT_CLIENTE} WHERE c.anonimizado_em IS NULL ORDER BY c.idcliente DESC`;
+  const linhas = await db<Cliente[]>`${SELECT_CLIENTE} WHERE c.anonimizado_em IS NULL AND u.excluido_em IS NULL ORDER BY c.idcliente DESC`;
   return comCpfMascarado(linhas as unknown as Record<string, unknown>[]) as unknown as Cliente[];
 }
 
@@ -94,9 +110,20 @@ export async function buscarClientePorId(id: unknown): Promise<Cliente | undefin
   return n ? buscar(n) : undefined;
 }
 
+/** D2: exclusão lógica pelo admin; 409 se o cliente tem vistoria em aberto. */
 export async function deletarCliente(id: unknown): Promise<boolean> {
   const n = idValido(id);
-  return n ? usuarioService.deletar(n, ['cliente']) : false;
+  if (!n) return false;
+  return emTransacao(async (tx) => {
+    await tx`SELECT 1 FROM usuario WHERE id = ${n} FOR UPDATE`;
+    await usuarioService.exigirSemVistoriaEmAberto(
+      tx,
+      'idcliente',
+      n,
+      'Este cliente tem vistoria em aberto. Cancele ou conclua a vistoria antes de excluí-lo.',
+    );
+    return usuarioService.excluirLogicamente(n, ['cliente'], tx);
+  });
 }
 
 /** Atualiza perfil + identidade numa transação. Campos vazios/ausentes ficam como estão. */
@@ -257,7 +284,9 @@ export async function excluirMinhaConta(idcliente: unknown, senha: string): Prom
       );
     }
 
-    if (vistorias.length === 0) {
+    // D2: sem histórico (nem vistorias, nem imóveis) apaga de verdade; as FKs são RESTRICT
+    const [imovel] = await tx`SELECT 1 FROM imovel WHERE idcliente = ${n} LIMIT 1`;
+    if (vistorias.length === 0 && !imovel) {
       await usuarioService.deletar(n, ['cliente'], tx);
       return 'excluida' as const;
     }

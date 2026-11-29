@@ -54,13 +54,13 @@ function vazioParaNull(v: string | null | undefined): string | null {
 }
 
 async function buscar(id: number): Promise<Funcionario | undefined> {
-  const [f] = await db<Funcionario[]>`${SELECT_FUNCIONARIO} WHERE f.id = ${id}`;
+  const [f] = await db<Funcionario[]>`${SELECT_FUNCIONARIO} WHERE f.id = ${id} AND u.excluido_em IS NULL`;
   return f;
 }
 
 /** S11: listagem com CPF mascarado; o CPF completo só aparece no detalhe (GET /funcionarios/:id). */
 export async function listarComCargo(): Promise<Funcionario[]> {
-  const linhas = await db<Funcionario[]>`${SELECT_FUNCIONARIO} ORDER BY f.id DESC`;
+  const linhas = await db<Funcionario[]>`${SELECT_FUNCIONARIO} WHERE u.excluido_em IS NULL ORDER BY f.id DESC`;
   return comCpfMascarado(linhas as unknown as Record<string, unknown>[]) as unknown as Funcionario[];
 }
 
@@ -182,14 +182,23 @@ export async function atualizar(
   return comImagem(idValido(id), imagemdeperfil, (n) => atualizarDados(n, dados, imagemdeperfil, atorId));
 }
 
-/** S8: o admin não exclui a própria conta, e o último admin ativo não pode ser excluído. */
+/**
+ * S8: o admin não exclui a própria conta, e o último admin ativo não pode ser excluído.
+ * D2: exclusão lógica; 409 se o vistoriador tem vistoria em aberto atribuída (reatribua antes, F5).
+ */
 export async function deletar(id: unknown, atorId?: number): Promise<boolean> {
   const n = idValido(id);
   if (!n) return false;
   if (n === atorId) throw new AppError(409, 'ACAO_SOBRE_SI_MESMO', 'Você não pode excluir a sua própria conta.');
   return emTransacao(async (tx) => {
     await usuarioService.exigirOutroAdmin(tx, n);
-    return usuarioService.deletar(n, PAPEIS_FUNCIONARIO, tx);
+    await usuarioService.exigirSemVistoriaEmAberto(
+      tx,
+      'idvistoriador',
+      n,
+      'Este vistoriador tem vistoria em aberto. Atribua a vistoria a outro vistoriador antes de excluí-lo.',
+    );
+    return usuarioService.excluirLogicamente(n, PAPEIS_FUNCIONARIO, tx);
   });
 }
 

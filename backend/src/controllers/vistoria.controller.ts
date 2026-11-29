@@ -1,6 +1,7 @@
 // F1: as ações de status passam pela máquina de estados (domain/vistoriaStatus + transicao.service).
 import type { Request, Response } from 'express';
 import { acoesDisponiveis, type VistoriaEstado } from '../domain/vistoriaStatus';
+import * as relatorioService from '../services/relatorio.service';
 import * as storage from '../services/storage.service';
 import * as vistoriaService from '../services/vistoria.service';
 import { paramsId, validar } from '../validacao/comum';
@@ -40,17 +41,39 @@ export async function relatorio(req: Request, res: Response) {
     await vistoriaService.buscarPorIdComAcesso(id, usuarioDe(req)),
     'Vistoria não encontrada ou sem permissão.',
   );
-  const chave = ou404(vistoria.relatorio_arquivo as string | null, 'Esta vistoria ainda não tem relatório.');
+  // R1: ?versao=N entrega uma versão anterior; sem ela, a atual
+  const { versao } = validar(schemas.queryVersaoRelatorio, req.query);
+  const chave = versao
+    ? ou404(await relatorioService.chaveDaVersao(id, versao), 'Versão do relatório não encontrada.')
+    : ou404(vistoria.relatorio_arquivo as string | null, 'Esta vistoria ainda não tem relatório.');
   const acesso = ou404(await storage.acesso(chave), 'Arquivo do relatório não encontrado.');
 
   res.setHeader('Cache-Control', 'private, no-store');
   if (acesso.tipo === 'url') return res.redirect(302, acesso.url);
 
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="relatorio-vistoria-${id}.pdf"`);
+  res.setHeader('Content-Disposition', `inline; filename="relatorio-vistoria-${id}${versao ? `-v${versao}` : ''}.pdf"`);
   // o visualizador de PDF do navegador precisa de uma CSP menos restrita que a padrão da API
   res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'");
   return res.sendFile(acesso.caminho);
+}
+
+/** POST /vistorias (admin) e POST /vistorias/solicitar (cliente), F4: nova vistoria para imóvel existente. */
+export async function criarParaImovel(req: Request, res: Response) {
+  const dados = validar(schemas.novaVistoria, req.body);
+  return res.status(201).json(await vistoriaService.novaParaImovel(usuarioDe(req), dados));
+}
+
+/** GET /vistorias/:id/relatorios (R1): versões do relatório, para quem pode ver a vistoria. */
+export async function versoesRelatorio(req: Request, res: Response) {
+  const id = idDe(req);
+  ou404(await vistoriaService.buscarPorIdComAcesso(id, usuarioDe(req)), 'Vistoria não encontrada ou sem permissão.');
+  return res.status(200).json(await relatorioService.listarVersoes(id));
+}
+
+/** POST /vistorias/:id/relatorio/regerar (admin, D3): nova versão a partir dos dados gravados. */
+export async function regerarRelatorio(req: Request, res: Response) {
+  return res.status(200).json(await relatorioService.regerar(idDe(req), usuarioDe(req)));
 }
 
 // ---------- Cliente: listas ----------
@@ -124,6 +147,12 @@ export async function atualizar(req: Request, res: Response) {
 export async function pedirRevisao(req: Request, res: Response) {
   const dados = validar(schemas.pedidoRevisao, req.body);
   return res.status(200).json(await vistoriaService.pedirRevisao(idDe(req), usuarioDe(req), dados));
+}
+
+/** PUT /vistorias/:id/atribuir (admin, F5): `idvistoriador` (ou null = pool) antes do início. */
+export async function atribuir(req: Request, res: Response) {
+  const dados = validar(schemas.atribuicao, req.body);
+  return res.status(200).json(await vistoriaService.atribuir(idDe(req), usuarioDe(req), dados));
 }
 
 /** PUT /vistorias/:id/encerrar (admin, F2): encerra com parecer (motivo obrigatório). */
