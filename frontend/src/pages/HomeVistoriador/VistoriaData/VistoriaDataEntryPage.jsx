@@ -1,11 +1,12 @@
 // src/pages/HomeVistoriador/VistoriaData/VistoriaDataEntryPage.jsx
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { apiFetch, logoutNoServidor, urlDaApi } from "../../../services/api";
+import { apiFetch, urlDaApi } from "../../../services/api";
 import AvisoGeracao from "../../components/GeracaoRelatorio/AvisoGeracao";
 import "../../styles/vistoriaDetalhes.css";
 import { SERVER_URL } from "../../../config";
 import HistoricoVistoria from "../../components/HistoricoVistoria/HistoricoVistoria";
+import { avisar, StatusBadge } from "../../../ui";
 
 function VistoriaDataEntryPage() {
   const { id } = useParams();
@@ -32,15 +33,7 @@ function VistoriaDataEntryPage() {
       } catch (err) {
         console.error("Erro ao carregar detalhes da vistoria:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          logoutNoServidor();
-          localStorage.removeItem("usuario");
-          navigate("/login");
-          return;
-        }
-
-        alert(err.message || "Erro ao carregar detalhes da vistoria.");
+        avisar.erro(err.message || "Erro ao carregar detalhes da vistoria.");
       } finally {
         setLoading(false);
       }
@@ -83,10 +76,10 @@ function VistoriaDataEntryPage() {
         return;
       }
 
-      alert(`Não é possível iniciar/continuar. Status atual: ${status || "Indefinido"}`);
+      avisar.erro(`Não é possível iniciar/continuar. Status atual: ${status || "Indefinido"}`);
     } catch (err) {
       console.error("Erro ao iniciar/continuar a vistoria:", err);
-      alert(err.message || "Erro ao iniciar/continuar a vistoria.");
+      avisar.erro(err.message || "Erro ao iniciar/continuar a vistoria.");
     }
   };
 
@@ -94,7 +87,7 @@ function VistoriaDataEntryPage() {
     try {
       await apiFetch(`/vistorias/${id}/finalizar`, { method: "PUT" });
 
-      alert("Vistoria finalizada com sucesso!");
+      avisar.sucesso("Vistoria finalizada com sucesso!");
 
       // recarrega a página para já mostrar Data de Conclusão e remover botões
       const data = await apiFetch(`/vistorias/${id}`, { method: "GET" });
@@ -102,15 +95,7 @@ function VistoriaDataEntryPage() {
     } catch (err) {
       console.error("Erro ao finalizar a vistoria:", err);
 
-      if (String(err.message).toLowerCase().includes("token")) {
-        alert("Sessão expirada. Faça login novamente.");
-        logoutNoServidor();
-        localStorage.removeItem("usuario");
-        navigate("/login");
-        return;
-      }
-
-      alert(err.message || "Erro ao finalizar vistoria.");
+      avisar.erro(err.message || "Erro ao finalizar vistoria.");
     }
   };
 
@@ -140,16 +125,7 @@ function VistoriaDataEntryPage() {
 
   const status = (vistoriaDetalhes.status || "").trim();
 
-  const statusClassMap = {
-    "Vistoria Agendada": "status--agendada",
-    "Em Andamento": "status--andamento",
-    "Aguardando Validação": "status--aguardando-validacao",
-    "Em Revisão": "status--reagendada",
-    "Em Análise do Admin": "status--rejeitada",
-    "Vistoria Validada": "status--validada",
-    "Vistoria Finalizada": "status--finalizada",
-  };
-  const statusBadgeClass = statusClassMap[status] || "status--finalizada";
+  // U1: a cor do status vem do design system (ui/statusVistoria.ts)
 
   const podeIniciarOuContinuar =
     status === "Vistoria Agendada" || status === "Em Andamento" || status === "Em Revisão";
@@ -204,10 +180,7 @@ function VistoriaDataEntryPage() {
 
         {/* ✅ STATUS AGORA FICA ABAIXO DA IMAGEM */}
         <div className="status-top">
-          <span className={`status-badge ${statusBadgeClass}`}>
-            <span className="status-dot" />
-            {status || "Indefinido"}
-          </span>
+          <StatusBadge status={status} />
         </div>
 
         <AvisoGeracao geracao={vistoriaDetalhes.geracao} aoAtualizar={() => setRecarga((n) => n + 1)} />
@@ -218,7 +191,7 @@ function VistoriaDataEntryPage() {
               href={urlDaApi(relatorioUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn--primary"
+              className="ui-botao ui-botao--primario"
             >
               Visualizar Relatório
             </a>
@@ -272,7 +245,7 @@ function VistoriaDataEntryPage() {
 
           {/* F2: o que o cliente (ou o admin) pediu para corrigir */}
           {status === "Em Revisão" && vistoriaDetalhes.motivo_revisao ? (
-            <div className="info-line" style={{ gridColumn: "1 / -1" }}>
+            <div className="info-line info-line--inteira">
               <span className="label">Correção pedida:</span>
               <span className="value">{vistoriaDetalhes.motivo_revisao}</span>
             </div>
@@ -282,13 +255,13 @@ function VistoriaDataEntryPage() {
           {!isCliente && !semAcoesVistoriador && (
             <div className="form-actions">
               {podeIniciarOuContinuar && (
-                <button onClick={handleIniciarVistoria} className="btn btn--primary">
+                <button onClick={handleIniciarVistoria} className="ui-botao ui-botao--primario">
                   {labelIniciar}
                 </button>
               )}
 
               {podeFinalizar && (
-                <button onClick={handleFinalizarVistoria} className="btn btn--danger">
+                <button onClick={handleFinalizarVistoria} className="ui-botao ui-botao--perigo">
                   Finalizar Vistoria
                 </button>
               )}
@@ -300,7 +273,7 @@ function VistoriaDataEntryPage() {
         <HistoricoVistoria idvistoria={id} versao={vistoriaDetalhes.status} />
 
         <div className="bottom-actions">
-          <button onClick={() => navigate("/home")} className="btn btn--neutral">
+          <button onClick={() => navigate("/home")} className="ui-botao ui-botao--secundario">
             Voltar
           </button>
         </div>

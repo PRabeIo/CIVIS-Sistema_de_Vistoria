@@ -1,0 +1,70 @@
+/*
+ * U1: tokens do design system (fonte única de cor, tipografia, espaço, raio e sombra).
+ * Telas novas e componentes de src/ui usam só estas variáveis. As telas antigas migram aos poucos (U2+).
+ * A paleta parte das cores que o app já usa (azul CIVIS #004080 / #135ea5).
+ */
+:root {
+  /* Marca */
+  --cor-primaria: #135ea5;
+  --cor-primaria-escura: #004080;
+  --cor-primaria-clara: #e8f1fb;
+  --cor-sobre-primaria: #ffffff;
+  --cor-destaque: #c2410c; /* laranja da marca: títulos das homes, botão "Validar" */
+  --cor-marca-noite: #1a2a41; /* fundo escuro: navbar, faixa do login, página inicial */
+  --cor-marca-ceu: #87ceeb; /* realces sobre o fundo escuro (página inicial) */
+  --cor-marca-sol: #ffcc00;
+  --cor-sobre-escuro-suave: rgba(255, 255, 255, 0.18); /* bordas/realces sobre o fundo escuro */
+  --cor-sobreposicao: rgba(15, 23, 42, 0.35); /* fundo atrás de diálogos e carregamentos */
+
+  /* Neutros */
+  --cor-fundo: #f8fafc;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e5e7eb;
+  --cor-borda-forte: #cbd5e1;
+  --cor-texto: #0f172a;
+  --cor-texto-suave: #475569;
+  --cor-texto-fraco: #64748b;
+
+  /* Estados (texto escuro sobre fundo claro: contraste AA) */
+  --cor-sucesso: #166534;
+  --cor-sucesso-fundo: #dcfce7;
+  --cor-alerta: #92400e;
+  --cor-alerta-fundo: #fef3c7;
+  --cor-perigo: #b91c1c;
+  --cor-perigo-fundo: #fee2e2;
+  --cor-info: #1e40af;
+  --cor-info-fundo: #dbeafe;
+  --cor-neutro: #374151;
+  --cor-neutro-fundo: #f3f4f6;
+
+  /* Tipografia */
+  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --texto-xs: 0.75rem;
+  --texto-sm: 0.875rem;
+  --texto-md: 1rem;
+  --texto-lg: 1.25rem;
+  --texto-xl: 1.5rem;
+  --peso-normal: 400;
+  --peso-medio: 600;
+  --peso-forte: 700;
+
+  /* Espaço (escala de 4 px) */
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.5rem;
+  --espaco-6: 2rem;
+
+  /* Raio e sombra */
+  --raio-sm: 4px;
+  --raio-md: 8px;
+  --raio-lg: 12px;
+  --raio-total: 999px;
+  --sombra-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --sombra-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+  --sombra-lg: 0 12px 32px rgba(15, 23, 42, 0.18);
+
+  /* Foco visível (U11) */
+  --foco: 0 0 0 3px rgba(19, 94, 165, 0.45);
+}

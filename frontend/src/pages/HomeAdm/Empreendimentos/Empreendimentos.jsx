@@ -1,48 +1,27 @@
-import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
 import "./Empreendimentos.css";
-import { apiFetch, logoutNoServidor } from "../../../services/api";
-import Navbar from "../../components/Navbar/Navbar"; // ajuste o caminho se necessário
+import { apiFetch } from "../../../services/api";
+import { chaves, useEmpreendimentos, useAtualizarLista } from "../../../services/consultas";
 import { SERVER_URL } from "../../../config";
+import { avisar, confirmar } from "../../../ui";
 
-function Empreendimentos({ onLogout }) {
+function Empreendimentos() {
   const navigate = useNavigate();
-  const [empreendimentos, setEmpreendimentos] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
-
-  useEffect(() => {
-    const fetchEmpreendimentos = async () => {
-      try {
-        const data = await apiFetch("/empreendimentos");
-        setEmpreendimentos(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error("Erro ao buscar empreendimentos:", err);
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEmpreendimentos();
-  }, []);
+  // U4: lista com cache (TanStack Query); erro de carregamento vira toast
+  const { dados: empreendimentos, isLoading: loading } = useEmpreendimentos();
+  const atualizarLista = useAtualizarLista();
 
   const handleExcluir = async (id, nome) => {
-    if (!window.confirm(`Tem certeza que deseja excluir o empreendimento "${nome}"?`)) return;
+    if (!(await confirmar(`Tem certeza que deseja excluir o empreendimento "${nome}"?`))) return;
 
     try {
       await apiFetch(`/empreendimentos/${id}`, { method: "DELETE" });
-      setEmpreendimentos((prev) => prev.filter((e) => e.idempreendimento !== id));
-      alert(`Empreendimento "${nome}" excluído com sucesso!`);
+      void atualizarLista(chaves.empreendimentos);
+      avisar.sucesso(`Empreendimento "${nome}" excluído com sucesso!`);
     } catch (err) {
       console.error("Erro ao excluir:", err);
-      alert(err.message);
+      avisar.erro(err.message);
     }
   };
 
@@ -65,8 +44,7 @@ function Empreendimentos({ onLogout }) {
   };
 
   return (
-    <div className="home-container empreendimentos-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container lista-admin">
 
       <main className="admin-page-container">
         <div className="admin-header">

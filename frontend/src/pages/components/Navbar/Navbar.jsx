@@ -2,41 +2,28 @@
 import React, { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { NAV_BY_TIPO } from "../../../utils/navConfig";
-import { logoutNoServidor } from "../../../services/api";
+import { useAuth } from "../../../auth/useAuth";
 
-function getStoredUser() {
-  try {
-    const raw = localStorage.getItem("usuario");
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-export default function Navbar({ onLogout, tipo: tipoProp, userId: userIdProp }) {
+export default function Navbar({ onLogout = undefined, tipo: tipoProp = undefined, userId: userIdProp = undefined } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const stored = getStoredUser();
-  const tipo = tipoProp ?? stored?.tipo ?? stored?.type ?? null;
-  const userId = userIdProp ?? stored?.id ?? null;
-
-  const linksCfg = NAV_BY_TIPO[tipo] || [];
+  const { usuario, sair } = useAuth(); // U4: sem ler localStorage direto
+  const tipo = tipoProp ?? usuario?.tipo ?? null;
+  const userId = userIdProp ?? usuario?.id ?? null;
 
   const links = useMemo(() => {
     const ctx = { userId };
-    return linksCfg.map((item) => {
+    return (NAV_BY_TIPO[tipo] || []).map((item) => {
       const to = typeof item.to === "function" ? item.to(ctx) : item.to;
       return { ...item, to, isActive: location.pathname === to };
     });
-  }, [linksCfg, location.pathname, userId]);
+  }, [tipo, location.pathname, userId]);
 
   const doLogout = () => {
     if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
+    sair();
     navigate("/login");
   };
 

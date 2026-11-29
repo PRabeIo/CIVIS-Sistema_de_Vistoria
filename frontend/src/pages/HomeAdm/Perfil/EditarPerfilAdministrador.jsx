@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, logoutNoServidor, IMAGENS_ACEITAS } from "../../../services/api";
-import "../../styles/editarPerfil.css";
-import Navbar from "../../components/Navbar/Navbar"; 
+import { apiFetch, IMAGENS_ACEITAS } from "../../../services/api";
+import "../../styles/perfil.css";
 import { SERVER_URL } from "../../../config";
+import { avisar } from "../../../ui";
+import { useAuth } from "../../../auth/useAuth";
 
 /* ===== helpers (máscaras / normalização) ===== */
 const onlyDigits = (v = "") => String(v).replace(/\D/g, "");
@@ -40,7 +41,7 @@ const normalizeEmail = (v = "") =>
 const isEmailFormatoOk = (email = "") =>
   /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email);
 
-function EditarPerfilAdministrador({ onLogout }) {
+function EditarPerfilAdministrador() {
   const navigate = useNavigate();
 
   const [perfil, setPerfil] = useState(null);
@@ -66,10 +67,9 @@ function EditarPerfilAdministrador({ onLogout }) {
   const [senhaNova, setSenhaNova] = useState("");
   const [confirmarSenhaNova, setConfirmarSenhaNova] = useState("");
 
+  const { sair } = useAuth();
   const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
+    sair();
     navigate("/login");
   };
 
@@ -100,19 +100,14 @@ function EditarPerfilAdministrador({ onLogout }) {
         };
       } catch (err) {
         console.error("Erro ao buscar perfil do administrador:", err);
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          handleLogout();
-          return;
-        }
-        alert(err.message || "Erro ao carregar perfil.");
+        avisar.erro(err.message || "Erro ao carregar perfil.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchPerfil();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // preview imagem
@@ -189,12 +184,12 @@ function EditarPerfilAdministrador({ onLogout }) {
     e.preventDefault();
 
     if (!perfilMudou) {
-      alert("Sem alterações para salvar.");
+      avisar.info("Sem alterações para salvar.");
       return;
     }
 
     const erro = validarPerfil();
-    if (erro) return alert(erro);
+    if (erro) return avisar.erro(erro);
 
     setSavingPerfil(true);
     try {
@@ -222,17 +217,12 @@ function EditarPerfilAdministrador({ onLogout }) {
         });
       }
 
-      alert("Dados do perfil atualizados!");
+      avisar.sucesso("Dados do perfil atualizados!");
       // ✅ rota fixa (sem id)
       navigate("/admin/perfil");
     } catch (err) {
       console.error("Erro ao salvar perfil:", err);
-      if (String(err.message).toLowerCase().includes("token")) {
-        alert("Sessão expirada. Faça login novamente.");
-        handleLogout();
-        return;
-      }
-      alert(err.message || "Erro ao atualizar perfil.");
+      avisar.erro(err.message || "Erro ao atualizar perfil.");
     } finally {
       setSavingPerfil(false);
     }
@@ -243,7 +233,7 @@ function EditarPerfilAdministrador({ onLogout }) {
     e.preventDefault();
 
     const erro = validarSenha();
-    if (erro) return alert(erro);
+    if (erro) return avisar.erro(erro);
 
     setSavingSenha(true);
     try {
@@ -255,16 +245,11 @@ function EditarPerfilAdministrador({ onLogout }) {
         }),
       });
 
-      alert("Senha alterada com sucesso. Faça login novamente.");
+      avisar.sucesso("Senha alterada com sucesso. Faça login novamente.");
       handleLogout();
     } catch (err) {
       console.error("Erro ao alterar senha:", err);
-      if (String(err.message).toLowerCase().includes("token")) {
-        alert("Sessão expirada. Faça login novamente.");
-        handleLogout();
-        return;
-      }
-      alert(err.message || "Erro ao alterar senha.");
+      avisar.erro(err.message || "Erro ao alterar senha.");
     } finally {
       setSavingSenha(false);
       setSenhaAtual("");
@@ -277,7 +262,6 @@ function EditarPerfilAdministrador({ onLogout }) {
 
   return (
     <div className="home-container perfil-page editar-perfil-page">
-      <Navbar onLogout={handleLogout} />
 
       <main className="admin-page-container">
         <div className="perfil-header">

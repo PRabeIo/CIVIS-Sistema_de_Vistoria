@@ -1,18 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, logoutNoServidor } from "../../../../services/api";
-import "../../../styles/cadastro.css";
-import Navbar from "../../../components/Navbar/Navbar"; 
+import { apiFetch } from "../../../../services/api";
+import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários
+import { avisar } from "../../../../ui";
 
-function CadastrarCliente({ onLogout }) {
+function CadastrarCliente() {
   const navigate = useNavigate();
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   const [formData, setFormData] = useState({
     nome: "",
@@ -180,25 +173,24 @@ function CadastrarCliente({ onLogout }) {
         }),
       });
 
-      alert("Cliente cadastrado com sucesso!");
+      avisar.sucesso("Cliente cadastrado com sucesso!");
       navigate("/clientes");
     } catch (error) {
       console.error("Erro ao cadastrar cliente:", error);
-      alert(error.message || "Erro ao cadastrar cliente. Tente novamente mais tarde.");
+      avisar.erro(error.message || "Erro ao cadastrar cliente. Tente novamente mais tarde.");
     }
   };
 
   const salvarDesabilitado = !!nomeErro || !!cpfErro || !!emailErro || !!senhaErro;
 
   return (
-    <div className="home-container cadastro-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container form-admin">
 
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Cadastrar Cliente</h1>
 
-        <form onSubmit={handleSubmit} className="cadastro-form">
-          <div className="cadastro-group">
+        <form onSubmit={handleSubmit} className="form-container form-pilha">
+          <div className="form-group">
             <label htmlFor="nome">Nome Completo:</label>
             <input
               type="text"
@@ -208,14 +200,14 @@ function CadastrarCliente({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("nome")}
               required
-              style={{ borderColor: nomeErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(nomeErro)}
             />
             {touched.nome && nomeErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{nomeErro}</small>
+              <small className="form-erro">{nomeErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="cpf">CPF:</label>
             <input
               type="text"
@@ -225,14 +217,14 @@ function CadastrarCliente({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("cpf")}
               required
-              style={{ borderColor: cpfErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(cpfErro)}
             />
             {touched.cpf && cpfErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{cpfErro}</small>
+              <small className="form-erro">{cpfErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="email">Email:</label>
             <input
               type="text"
@@ -242,14 +234,14 @@ function CadastrarCliente({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("email")}
               required
-              style={{ borderColor: emailErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(emailErro)}
             />
             {touched.email && emailErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{emailErro}</small>
+              <small className="form-erro">{emailErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="senha">Senha:</label>
             <input
               type="password"
@@ -261,7 +253,7 @@ function CadastrarCliente({ onLogout }) {
             />
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="confirmarSenha">Confirmar Senha:</label>
             <input
               type="password"
@@ -271,14 +263,14 @@ function CadastrarCliente({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("confirmarSenha")}
               required
-              style={{ borderColor: senhaErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(senhaErro)}
             />
             {touched.confirmarSenha && senhaErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{senhaErro}</small>
+              <small className="form-erro">{senhaErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="telefone">Telefone:</label>
             <input
               type="text"
@@ -289,10 +281,10 @@ function CadastrarCliente({ onLogout }) {
             />
           </div>
 
-          <div className="cadastro-actions">
+          <div className="form-actions">
             <button
               type="button"
-              className="cadastro-btn cadastro-btn--cancelar"
+              className="btn-cancelar"
               onClick={() => navigate("/clientes")}
             >
               Cancelar
@@ -300,7 +292,7 @@ function CadastrarCliente({ onLogout }) {
 
             <button
               type="submit"
-              className="cadastro-btn cadastro-btn--salvar"
+              className="btn-salvar"
               disabled={salvarDesabilitado}
             >
               Cadastrar Cliente

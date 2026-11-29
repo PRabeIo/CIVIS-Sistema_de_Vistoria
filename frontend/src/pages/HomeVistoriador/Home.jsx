@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { apiFetch, logoutNoServidor } from "../../services/api";
-import "./HomeVistoriador.css";
-import Navbar from "../components/Navbar/Navbar"; // ajuste o caminho se necessário
+import { apiFetch } from "../../services/api";
+import "../styles/homePainel.css"; // U1/U2: estilo único das homes
 import { SERVER_URL } from "../../config";
+import { avisar } from "../../ui";
 
-function HomeVistoriador({ onLogout }) {
+function HomeVistoriador() {
   const navigate = useNavigate();
 
   const [vistorias, setVistorias] = useState([]);
@@ -29,19 +29,12 @@ function HomeVistoriador({ onLogout }) {
       } catch (err) {
         console.error("Erro ao buscar vistorias:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          onLogout?.();
-          navigate("/login");
-          return;
-        }
-
-        alert(err.message || "Erro ao carregar vistorias.");
+        avisar.erro(err.message || "Erro ao carregar vistorias.");
       }
     };
 
     fetchHome();
-  }, [navigate, onLogout]);
+  }, [navigate]);
 
   const formatarDataHoraBR = (iso) => {
     if (!iso) return null;
@@ -110,16 +103,8 @@ function HomeVistoriador({ onLogout }) {
     return ordenadas;
   }, [vistorias, search]);
 
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
-
   return (
-    <div className="home-container home-vistoriador-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container home-painel">
 
       <main className="main-content">
         <div className="texto">

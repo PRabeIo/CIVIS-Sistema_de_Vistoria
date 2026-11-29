@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { apiFetch, logoutNoServidor } from "../../../services/api";
+import { apiFetch } from "../../../services/api";
 import "./IniciarVistoriaDetalhesPage.css";
-import Navbar from "../../components/Navbar/Navbar";
+import { avisar } from "../../../ui";
 
 const LS_KEY_PREFIX = "civis:vistoria-dados:";
 
@@ -44,15 +44,7 @@ function IniciarVistoriaDetalhesPage() {
       } catch (err) {
         console.error("Erro ao buscar vistoria:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          logoutNoServidor();
-          localStorage.removeItem("usuario");
-          navigate("/login");
-          return;
-        }
-
-        alert(err.message || "Erro ao carregar vistoria.");
+        avisar.erro(err.message || "Erro ao carregar vistoria.");
         navigate("/home");
       } finally {
         setIsLoading(false);
@@ -72,7 +64,7 @@ function IniciarVistoriaDetalhesPage() {
 
   const handleSalvarLocal = () => {
     localStorage.setItem(lsKey, JSON.stringify(form));
-    alert("Dados salvos.");
+    avisar.sucesso("Dados salvos.");
   };
 
   const handleIrParaRelatorio = () => {
@@ -90,7 +82,6 @@ function IniciarVistoriaDetalhesPage() {
 
 return (
   <div className="home-container iniciar-vistoria-detalhes-page">
-    <Navbar />
 
     {/* CONTEÚDO */}
     <div className="iniciar-vistoria-card">
@@ -158,7 +149,7 @@ return (
           <button
             type="button"
             onClick={() => navigate("/home")}
-            className="action-button back-button"
+            className="ui-botao ui-botao--secundario back-button"
           >
             Voltar
           </button>
@@ -166,7 +157,7 @@ return (
           <button
             type="button"
             onClick={handleSalvarLocal}
-            className="action-button save-button"
+            className="ui-botao ui-botao--primario save-button"
             disabled={!podeEditar}
           >
             Salvar Rascunho
@@ -175,7 +166,7 @@ return (
           <button
             type="button"
             onClick={handleIrParaRelatorio}
-            className="action-button report-button"
+            className="ui-botao ui-botao--primario report-button"
             disabled={!podeEditar}
           >
             Ir para o Relatório

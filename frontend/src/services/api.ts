@@ -1,17 +1,18 @@
-// src/services/api.js
+// src/services/api.ts (U4: camada de dados em TypeScript)
 // S5: a sessão vive em cookies httpOnly (o JavaScript não vê o token). Toda chamada vai com
 // `credentials: "include"`; em 401, tenta renovar a sessão uma vez e repete a chamada.
 import { API_BASE_URL } from "../config";
+import { limparUsuario, marcarSessaoExpirada } from "../auth/sessao";
 
-const urlDe = (path) => (path.startsWith("http") ? path : `${API_BASE_URL}${path}`);
+const urlDe = (path: string): string => (path.startsWith("http") ? path : `${API_BASE_URL}${path}`);
 
 // Rotas em que um 401 é resposta final (não faz sentido tentar renovar).
 const SEM_RENOVACAO = ["/auth/login", "/auth/refresh", "/auth/logout"];
 
-let renovacaoEmAndamento = null;
+let renovacaoEmAndamento: Promise<boolean> | null = null;
 
 /** Renova a sessão (POST /auth/refresh). Chamadas simultâneas compartilham a mesma renovação. */
-export function renovarSessao() {
+export function renovarSessao(): Promise<boolean> {
   if (!renovacaoEmAndamento) {
     renovacaoEmAndamento = fetch(urlDe("/auth/refresh"), { method: "POST", credentials: "include" })
       .then((r) => r.ok)
@@ -23,8 +24,8 @@ export function renovarSessao() {
   return renovacaoEmAndamento;
 }
 
-function montarHeaders(options) {
-  const headers = { ...(options.headers || {}) };
+function montarHeaders(options: RequestInit): Record<string, string> {
+  const headers: Record<string, string> = { ...((options.headers as Record<string, string>) || {}) };
   const isFormData = typeof FormData !== "undefined" && options?.body instanceof FormData;
 
   if (isFormData) {
@@ -42,7 +43,8 @@ function montarHeaders(options) {
  * fetch com: baseURL, cookies de sessão, JSON automático (exceto FormData),
  * renovação automática da sessão e erro padronizado.
  */
-export async function apiFetch(path, options = {}) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as telas em JS ainda leem campos livres
+export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const executar = () => fetch(urlDe(path), { ...options, headers: montarHeaders(options), credentials: "include" });
 
   let response = await executar();
@@ -54,28 +56,31 @@ export async function apiFetch(path, options = {}) {
     if (response.status === 401) encerrarSessao();
   }
 
-  let data = null;
+  let data: unknown = null;
   try {
     data = await response.json();
-  } catch (_) {}
+  } catch {
+    // corpo vazio (204) ou não-JSON
+  }
 
   if (!response.ok) {
     throw new Error(mensagemDeErro(data, "Erro na resposta do servidor."));
   }
 
-  return data;
+  return data as T;
 }
 
 /** Extrai a mensagem do corpo de erro da API: { erro: { codigo, mensagem } } (formato único desde o B3). */
-export function mensagemDeErro(data, fallback = "Erro na resposta do servidor.") {
-  return (typeof data?.erro?.mensagem === "string" && data.erro.mensagem) || fallback;
+export function mensagemDeErro(data: unknown, fallback = "Erro na resposta do servidor."): string {
+  const mensagem = (data as { erro?: { mensagem?: unknown } } | null)?.erro?.mensagem;
+  return (typeof mensagem === "string" && mensagem) || fallback;
 }
 
 /**
  * Endereço completo de um caminho da API (ex.: o `relatorio_url` "/vistorias/1/relatorio").
  * Links para a API abertos no navegador levam o cookie de sessão (mesmo site).
  */
-export function urlDaApi(caminho) {
+export function urlDaApi<T extends string | null | undefined>(caminho: T): T | string {
   if (!caminho) return caminho;
   return caminho.startsWith("/") && !caminho.startsWith("//") ? `${API_BASE_URL}${caminho}` : caminho;
 }
@@ -85,16 +90,16 @@ export const IMAGENS_ACEITAS = "image/jpeg,image/png,image/webp";
 /** Fotos do relatório e assinatura: só JPEG/PNG, que o PDF consegue desenhar. */
 export const IMAGENS_PDF = "image/jpeg,image/png";
 
-/** Sessão inválida: limpa os dados locais e volta para o login. */
-export function encerrarSessao() {
-  localStorage.removeItem("usuario");
-  localStorage.removeItem("token"); // resquício de versões antigas
+/** Sessão inválida: limpa os dados locais e volta para o login, que avisa "sua sessão expirou" (U4). */
+export function encerrarSessao(): void {
+  limparUsuario();
+  marcarSessaoExpirada();
   if (window.location.pathname !== "/login") {
     window.location.assign("/login");
   }
 }
 
 /** Revoga a sessão no servidor (apaga os cookies). Não bloqueia a navegação. */
-export function logoutNoServidor() {
-  return fetch(urlDe("/auth/logout"), { method: "POST", credentials: "include" }).catch(() => {});
+export function logoutNoServidor(): Promise<unknown> {
+  return fetch(urlDe("/auth/logout"), { method: "POST", credentials: "include" }).catch(() => undefined);
 }

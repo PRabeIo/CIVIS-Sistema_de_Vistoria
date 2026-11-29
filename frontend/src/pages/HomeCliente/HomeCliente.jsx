@@ -1,9 +1,9 @@
-import "./HomeCliente.css";
+import "../styles/homePainel.css"; // U1/U2: estilo único das homes
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiFetch, logoutNoServidor } from "../../services/api";
-import Navbar from "../components/Navbar/Navbar";
+import { apiFetch } from "../../services/api";
 import { SERVER_URL } from "../../config";
+import { avisar } from "../../ui";
 
 // F8: cliente que se cadastrou sozinho e ainda não tem imóvel não cai numa tela vazia.
 function BoasVindas() {
@@ -30,17 +30,10 @@ function BoasVindas() {
   );
 }
 
-function Home({ onLogout }) {
+function Home() {
   const navigate = useNavigate();
 
   const [imoveis, setImoveis] = useState(null); // null = carregando
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   useEffect(() => {
     const fetchImoveis = async () => {
@@ -50,18 +43,12 @@ function Home({ onLogout }) {
       } catch (err) {
         console.error("Erro ao buscar imóveis:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          handleLogout();
-          return;
-        }
-
-        alert(err.message || "Erro ao buscar imóveis.");
+        avisar.erro(err.message || "Erro ao buscar imóveis.");
       }
     };
 
     fetchImoveis();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Helper pra pegar campos independente do nome (evita quebrar se mudar no backend)
@@ -95,8 +82,7 @@ function Home({ onLogout }) {
   };
 
   return (
-    <div className="home-container home-cliente-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container home-painel">
 
       <main className="main-content">
         <div className="texto">

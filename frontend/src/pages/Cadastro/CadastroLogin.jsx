@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import "../Login/Login.css";
 import { apiFetch } from "../../services/api";
 import { ROTAS } from "../../rotas";
+import { avisar } from "../../ui";
 
 function CadastroLogin() {
   const navigate = useNavigate();
@@ -176,10 +177,10 @@ function CadastroLogin() {
         }),
       });
 
-      alert("Cadastro realizado com sucesso! Agora você pode fazer login.");
+      avisar.sucesso("Cadastro realizado com sucesso! Agora você pode fazer login.");
       navigate("/login");
     } catch (error) {
-      alert(error.message || "Erro ao cadastrar. Tente novamente mais tarde.");
+      avisar.erro(error.message || "Erro ao cadastrar. Tente novamente mais tarde.");
     }
   };
 
@@ -215,7 +216,7 @@ function CadastroLogin() {
               onChange={handleChange}
               onBlur={() => handleBlur("nome")}
               required
-              style={{ borderColor: touched.nome && nomeErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(touched.nome && nomeErro)}
             />
             {touched.nome && nomeErro && (
               <small className="cadastro-hint cadastro-hint--erro">{nomeErro}</small>
@@ -231,7 +232,7 @@ function CadastroLogin() {
               onChange={handleChange}
               onBlur={() => handleBlur("cpf")}
               required
-              style={{ borderColor: touched.cpf && cpfErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(touched.cpf && cpfErro)}
             />
             {touched.cpf && cpfErro && (
               <small className="cadastro-hint cadastro-hint--erro">{cpfErro}</small>
@@ -257,7 +258,7 @@ function CadastroLogin() {
               onChange={handleChange}
               onBlur={() => handleBlur("email")}
               required
-              style={{ borderColor: touched.email && emailErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(touched.email && emailErro)}
             />
             {touched.email && emailErro && (
               <small className="cadastro-hint cadastro-hint--erro">{emailErro}</small>
@@ -284,9 +285,7 @@ function CadastroLogin() {
               onChange={handleChange}
               onBlur={() => handleBlur("confirmarSenha")}
               required
-              style={{
-                borderColor: touched.confirmarSenha && senhaErro ? "#dc3545" : undefined,
-              }}
+              aria-invalid={Boolean(touched.confirmarSenha && senhaErro)}
             />
             {touched.confirmarSenha && senhaErro && (
               <small className="cadastro-hint cadastro-hint--erro">{senhaErro}</small>

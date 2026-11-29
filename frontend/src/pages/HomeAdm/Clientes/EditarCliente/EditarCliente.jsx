@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import "../../../styles/cadastro.css";
-import Navbar from "../../../components/Navbar/Navbar";
+import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários
 import { apiFetch } from "../../../../services/api";
 import { mascararCpf, mascararTelefone } from "../../../../utils/mascaras";
+import { avisar } from "../../../../ui";
 
 // B3: usa apiFetch (sessão + erros padronizados) e a Navbar padrão (B8).
 // A senha é opcional: em branco, continua a atual; preenchida, o admin redefine.
@@ -35,7 +35,7 @@ function EditarCliente() {
         setNomeOriginal(data.nome || "");
       })
       .catch((err) => {
-        alert(err.message || "Cliente não encontrado.");
+        avisar.erro(err.message || "Cliente não encontrado.");
         navigate("/clientes");
       });
   }, [id, navigate]);
@@ -49,7 +49,7 @@ function EditarCliente() {
   const handleUpdate = async (e) => {
     e.preventDefault();
     if (formData.senha !== formData.confirmarSenha) {
-      alert("As senhas não coincidem!");
+      avisar.erro("As senhas não coincidem!");
       return;
     }
 
@@ -65,40 +65,39 @@ function EditarCliente() {
           senha: formData.senha, // "" = não alterar
         }),
       });
-      alert("Cliente atualizado com sucesso!");
+      avisar.sucesso("Cliente atualizado com sucesso!");
       navigate("/clientes");
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     } finally {
       setSalvando(false);
     }
   };
 
   return (
-    <div className="home-container cadastro-page">
-      <Navbar />
+    <div className="home-container form-admin">
 
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Editar Cliente: {nomeOriginal}</h1>
 
-        <form onSubmit={handleUpdate} className="cadastro-form">
-          <div className="cadastro-group">
+        <form onSubmit={handleUpdate} className="form-container form-pilha">
+          <div className="form-group">
             <label htmlFor="nome">Nome Completo:</label>
             <input type="text" id="nome" name="nome" value={formData.nome} onChange={handleChange} required />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="cpf">CPF:</label>
             <input type="text" id="cpf" name="cpf" value={formData.cpf} onChange={handleChange} required />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="email">Email:</label>
             <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="telefone">Telefone:</label>
             <input type="tel" id="telefone" name="telefone" value={formData.telefone} onChange={handleChange} />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="senha">Nova senha (opcional):</label>
             <input
               type="password"
@@ -108,9 +107,9 @@ function EditarCliente() {
               onChange={handleChange}
               autoComplete="new-password"
             />
-            <small className="cadastro-hint">Deixe em branco para manter a senha atual.</small>
+            <small className="form-dica">Deixe em branco para manter a senha atual.</small>
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="confirmarSenha">Confirmar nova senha:</label>
             <input
               type="password"
@@ -122,11 +121,11 @@ function EditarCliente() {
             />
           </div>
 
-          <div className="cadastro-actions">
-            <button type="button" className="cadastro-btn cadastro-btn--cancelar" onClick={() => navigate("/clientes")}>
+          <div className="form-actions">
+            <button type="button" className="btn-cancelar" onClick={() => navigate("/clientes")}>
               Cancelar
             </button>
-            <button type="submit" className="cadastro-btn cadastro-btn--salvar" disabled={salvando}>
+            <button type="submit" className="btn-salvar" disabled={salvando}>
               {salvando ? "Salvando..." : "Atualizar Cliente"}
             </button>
           </div>

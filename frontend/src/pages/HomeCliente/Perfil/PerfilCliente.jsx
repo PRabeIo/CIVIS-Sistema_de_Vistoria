@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, logoutNoServidor } from "../../../services/api";
+import { apiFetch } from "../../../services/api";
 import "../../styles/perfil.css";
-import Navbar from "../../components/Navbar/Navbar"; 
 import { SERVER_URL } from "../../../config";
 import MeusDadosCard from "./MeusDadosCard";
+import { avisar } from "../../../ui";
 
 /* ===== helpers (máscaras / normalização) ===== */
 const onlyDigits = (v = "") => String(v).replace(/\D/g, "");
@@ -38,18 +38,11 @@ const maskTelefone = (v = "") => {
 const normalizeEmail = (v = "") =>
   String(v).trim().toLowerCase().replace(/\s+/g, "");
 
-function PerfilCliente({ onLogout }) {
+function PerfilCliente() {
   const navigate = useNavigate();
 
   const [perfil, setPerfil] = useState(null);
   const [loading, setLoading] = useState(true);
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   useEffect(() => {
     const fetchPerfil = async () => {
@@ -60,20 +53,14 @@ function PerfilCliente({ onLogout }) {
       } catch (err) {
         console.error("Erro ao buscar perfil do cliente:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          handleLogout();
-          return;
-        }
-
-        alert(err.message || "Erro ao carregar perfil.");
+        avisar.erro(err.message || "Erro ao carregar perfil.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchPerfil();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const fotoUrl =
@@ -94,7 +81,6 @@ function PerfilCliente({ onLogout }) {
 
   return (
     <div className="home-container perfil-page">
-      <Navbar onLogout={handleLogout} />
 
       {/* Conteúdo */}
       <main className="admin-page-container">

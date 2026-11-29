@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../../services/api";
 import { ROTAS } from "../../../rotas";
-import "../../styles/editarPerfil.css";
+import "../../styles/perfil.css";
+import { avisar, confirmar } from "../../../ui";
+import { limparUsuario } from "../../../auth/sessao";
 
 // S11 (LGPD): o titular baixa os próprios dados e pode excluir a conta.
 // A exclusão pede a senha e a palavra EXCLUIR; o backend recusa se houver vistoria agendada/em curso.
@@ -25,7 +27,7 @@ export default function MeusDadosCard() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     } finally {
       setBaixando(false);
     }
@@ -33,15 +35,15 @@ export default function MeusDadosCard() {
 
   const excluir = async (e) => {
     e.preventDefault();
-    if (!window.confirm("Excluir sua conta? Esta ação não pode ser desfeita.")) return;
+    if (!(await confirmar("Excluir sua conta? Esta ação não pode ser desfeita."))) return;
     setExcluindo(true);
     try {
       const r = await apiFetch("/clientes/me", { method: "DELETE", body: JSON.stringify({ senha, confirmacao }) });
-      alert(r?.message || "Conta excluída.");
-      localStorage.removeItem("usuario");
+      avisar.sucesso(r?.message || "Conta excluída.");
+      limparUsuario(); // a página recarrega em seguida
       window.location.assign(ROTAS.inicial);
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
       setExcluindo(false);
     }
   };
@@ -68,7 +70,7 @@ export default function MeusDadosCard() {
       </div>
 
       {mostrarExclusao ? (
-        <form onSubmit={excluir} style={{ marginTop: 16, display: "grid", gap: 8 }}>
+        <form onSubmit={excluir} className="editar-upload">
           <p className="editar-hint">
             Seus dados pessoais serão apagados e você não poderá mais entrar. Vistorias já realizadas continuam com a
             construtora, sem identificar você. Se houver vistoria agendada ou em andamento, a exclusão fica bloqueada

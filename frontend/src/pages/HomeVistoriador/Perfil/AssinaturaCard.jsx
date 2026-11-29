@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiFetch, IMAGENS_PDF, urlDaApi } from "../../../services/api";
+import { avisar, confirmar } from "../../../ui";
 
 // B12: assinatura opcional do vistoriador, impressa no fim do PDF do relatório.
 // A imagem fica no banco e só o próprio vistoriador a vê (GET /funcionarios/me/assinatura).
@@ -21,21 +22,21 @@ export default function AssinaturaCard({ temAssinatura: inicial }) {
       setArquivo(null);
       setVersao((v) => v + 1);
       e.target.reset();
-      alert("Assinatura salva. Ela aparecerá nos próximos relatórios.");
+      avisar.sucesso("Assinatura salva. Ela aparecerá nos próximos relatórios.");
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     } finally {
       setSalvando(false);
     }
   };
 
   const remover = async () => {
-    if (!window.confirm("Remover a assinatura? Os próximos relatórios sairão só com o seu nome.")) return;
+    if (!(await confirmar("Remover a assinatura? Os próximos relatórios sairão só com o seu nome."))) return;
     try {
       await apiFetch("/funcionarios/me/assinatura", { method: "DELETE" });
       setTemAssinatura(false);
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     }
   };
 
@@ -50,7 +51,7 @@ export default function AssinaturaCard({ temAssinatura: inicial }) {
         <img
           src={`${urlDaApi("/funcionarios/me/assinatura")}?v=${versao}`}
           alt="Sua assinatura"
-          style={{ maxWidth: 240, maxHeight: 120, background: "#fff", border: "1px solid #ddd", padding: 8 }}
+          className="assinatura-previa"
         />
       ) : (
         <p className="editar-hint">Nenhuma assinatura cadastrada.</p>

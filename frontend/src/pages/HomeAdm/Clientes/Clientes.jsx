@@ -1,36 +1,14 @@
-import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./Clientes.css";
-import { apiFetch, logoutNoServidor } from "../../../services/api";
-import Navbar from "../../components/Navbar/Navbar"; 
+import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
+import { apiFetch } from "../../../services/api";
+import { chaves, useClientes, useAtualizarLista } from "../../../services/consultas";
+import { avisar, confirmar } from "../../../ui";
 
-function Clientes({ onLogout }) {
+function Clientes() {
   const navigate = useNavigate();
-  const [clientes, setClientes] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
-
-  useEffect(() => {
-    async function fetchClientes() {
-      try {
-        const data = await apiFetch("/clientes", { method: "GET" });
-        setClientes(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Erro ao buscar clientes:", error);
-        alert("Não foi possível carregar os clientes.");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchClientes();
-  }, []);
+  // U4: lista com cache (TanStack Query); erro de carregamento vira toast
+  const { dados: clientes, isLoading: loading } = useClientes();
+  const atualizarLista = useAtualizarLista();
 
   const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
 
@@ -65,13 +43,15 @@ function Clientes({ onLogout }) {
   };
 
   const handleExcluir = async (id, nome) => {
-    if (!window.confirm(`Tem certeza que deseja excluir o cliente ${nome}?`)) return;
-
-    const confirmacaoFinal = prompt('Para confirmar a exclusão, digite "SIM":');
-    if (confirmacaoFinal !== "SIM") {
-      alert("Exclusão cancelada ou confirmação incorreta.");
-      return;
-    }
+    // U3: uma confirmação só, digitando o nome (antes eram duas: confirmar e digitar SIM)
+    const ok = await confirmar({
+      titulo: `Excluir o cliente ${nome}?`,
+      mensagem: "O cadastro sai das listas. As vistorias já feitas continuam no histórico.",
+      textoConfirmar: "Excluir",
+      perigoso: true,
+      digitarParaConfirmar: nome,
+    });
+    if (!ok) return;
 
     try {
       await apiFetch(`/clientes/${id}`, {
@@ -80,17 +60,16 @@ function Clientes({ onLogout }) {
         body: JSON.stringify({ confirmacao: "SIM" }),
       });
 
-      setClientes((prev) => prev.filter((c) => c.idcliente !== id));
-      alert(`Cliente ${nome} excluído(a) com sucesso!`);
+      void atualizarLista(chaves.clientes);
+      avisar.sucesso(`Cliente ${nome} excluído(a) com sucesso!`);
     } catch (err) {
       console.error("Erro ao excluir cliente:", err);
-      alert(err.message || "Erro ao excluir cliente.");
+      avisar.erro(err.message || "Erro ao excluir cliente.");
     }
   };
 
   return (
-    <div className="home-container clientes-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container lista-admin">
 
       <main className="admin-page-container">
         <div className="admin-header">

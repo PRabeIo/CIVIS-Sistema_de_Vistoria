@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, logoutNoServidor, urlDaApi } from "../../../services/api";
-import Navbar from "../../components/Navbar/Navbar"; 
-import "./ValidarVistoria.css";
+import { apiFetch, urlDaApi } from "../../../services/api";
+import "../../styles/formulario.css"; // U1/U2: estilo único dos formulários
+import { avisar, confirmar } from "../../../ui";
 
 function ValidarVistoria() {
   const navigate = useNavigate();
@@ -11,12 +11,6 @@ function ValidarVistoria() {
   const [relatorioUrl, setRelatorioUrl] = useState("");
   const [pendentes, setPendentes] = useState([]);
   const [motivo, setMotivo] = useState(""); // F2: obrigatório para rejeitar
-
-  const handleLogout = () => {
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   useEffect(() => {
     const fetchPendentes = async () => {
@@ -28,18 +22,12 @@ function ValidarVistoria() {
       } catch (err) {
         console.error("Erro ao buscar pendentes de validação:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          handleLogout();
-          return;
-        }
-
-        alert(err.message || "Erro ao carregar imóveis pendentes.");
+        avisar.erro(err.message || "Erro ao carregar imóveis pendentes.");
       }
     };
 
     fetchPendentes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const handleSelectChange = (e) => {
@@ -65,10 +53,10 @@ function ValidarVistoria() {
       await apiFetch(`/vistorias/${vistoriaSelecionada}/validar`, {
         method: "PUT",
       });
-      alert("Vistoria validada com sucesso!");
+      avisar.sucesso("Vistoria validada com sucesso!");
       navigate("/home");
     } catch (err) {
-      alert(err.message || "Erro ao validar vistoria.");
+      avisar.erro(err.message || "Erro ao validar vistoria.");
     }
   };
 
@@ -76,10 +64,10 @@ function ValidarVistoria() {
     if (!podeAcao) return;
 
     if (!motivo.trim()) {
-      alert("Descreva o que precisa ser corrigido no relatório.");
+      avisar.erro("Descreva o que precisa ser corrigido no relatório.");
       return;
     }
-    if (!window.confirm("Rejeitar o relatório e enviar para correção?")) return;
+    if (!(await confirmar("Rejeitar o relatório e enviar para correção?"))) return;
 
     try {
       // F2: volta para o vistoriador corrigir (ou para o administrador, se as revisões acabaram)
@@ -87,21 +75,20 @@ function ValidarVistoria() {
         method: "PUT",
         body: JSON.stringify({ motivo }),
       });
-      alert(
+      avisar.info(
         v?.status === "Em Análise do Admin"
           ? "Relatório rejeitado. Como o limite de correções foi atingido, a construtora vai analisar o caso."
           : "Relatório rejeitado. O vistoriador vai corrigir e enviar uma nova versão."
       );
       navigate("/home");
     } catch (err) {
-      alert(err.message || "Erro ao rejeitar vistoria.");
+      avisar.erro(err.message || "Erro ao rejeitar vistoria.");
     }
   };
 
   return (
-    <div className="home-container validar-vistoria-page">
+    <div className="home-container form-admin">
       {/* Navbar reutilizável */}
-      <Navbar onLogout={handleLogout} />
 
       <main className="admin-page-container">
         <div className="page-header">
@@ -137,7 +124,7 @@ function ValidarVistoria() {
                 href={urlDaApi(relatorioUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`btn btn-pdf ${!podeAcao ? "is-disabled" : ""}`}
+                className={`ui-botao ui-botao--secundario ${!podeAcao ? "is-disabled" : ""}`}
                 aria-disabled={!podeAcao}
                 onClick={(e) => {
                   if (!podeAcao) e.preventDefault();
@@ -161,13 +148,13 @@ function ValidarVistoria() {
           </div>
 
           <div className="actions">
-            <button type="submit" className="btn btn-primary" disabled={!podeAcao}>
+            <button type="submit" className="ui-botao ui-botao--primario" disabled={!podeAcao}>
               Validar Vistoria
             </button>
 
             <button
               type="button"
-              className="btn btn-danger"
+              className="ui-botao ui-botao--perigo"
               onClick={handleRejeitar}
               disabled={!podeAcao || !motivo.trim()}
             >
@@ -176,7 +163,7 @@ function ValidarVistoria() {
 
             <button
               type="button"
-              className="btn btn-secondary"
+              className="ui-botao ui-botao--secundario"
               onClick={() => navigate("/home")}
             >
               Voltar

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../../services/api";
+import { avisar, confirmar } from "../../../ui";
 
 // F2: depois de esgotadas as revisões, o admin decide: devolver para revisão (podendo trocar o
 // vistoriador), encerrar com parecer ou cancelar (botão "Cancelar vistoria" da tela).
@@ -17,17 +18,17 @@ export default function AnaliseAdmin({ vistoria, aoConcluir }) {
 
   const executar = async (acao, body, confirmacao) => {
     if (!parecer.trim()) {
-      alert("Escreva o parecer (ele fica no histórico da vistoria).");
+      avisar.erro("Escreva o parecer (ele fica no histórico da vistoria).");
       return;
     }
-    if (!window.confirm(confirmacao)) return;
+    if (!(await confirmar(confirmacao))) return;
     setEnviando(true);
     try {
       await apiFetch(`/vistorias/${vistoria.idvistoria}/${acao}`, { method: "PUT", body: JSON.stringify(body) });
       setParecer("");
       aoConcluir();
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     } finally {
       setEnviando(false);
     }
@@ -71,7 +72,7 @@ export default function AnaliseAdmin({ vistoria, aoConcluir }) {
       <div className="analise-acoes">
         <button
           type="button"
-          className="btn btn--primary"
+          className="ui-botao ui-botao--primario"
           disabled={enviando}
           onClick={() =>
             executar(
@@ -85,7 +86,7 @@ export default function AnaliseAdmin({ vistoria, aoConcluir }) {
         </button>
         <button
           type="button"
-          className="btn btn--neutral"
+          className="ui-botao ui-botao--secundario"
           disabled={enviando}
           onClick={() => executar("encerrar", { motivo: parecer }, "Encerrar a vistoria com este parecer?")}
         >

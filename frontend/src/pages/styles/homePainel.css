@@ -1,0 +1,332 @@
+/* U1/U2: as três homes (admin, cliente, vistoriador). Raiz .home-painel; só tokens.
+   Antes eram três folhas (uma delas com regras globais que vazavam para outras telas). */
+
+.home-painel {
+  color: var(--cor-texto);
+}
+
+/* Boas-vindas: texto + imagem */
+.home-painel .main-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-6);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--espaco-6) var(--espaco-5) var(--espaco-3);
+}
+
+.home-painel .texto h1 {
+  margin: 0 0 var(--espaco-3);
+  color: var(--cor-primaria-escura);
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.home-painel .texto h1 span {
+  color: var(--cor-destaque);
+}
+
+.home-painel .texto p {
+  max-width: 520px;
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+
+.home-painel .imagem img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+}
+
+/* Botões de ação do cliente */
+.home-painel .botao-central-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  max-width: 1200px;
+  margin: var(--espaco-5) auto var(--espaco-2);
+  padding: 0 var(--espaco-5);
+}
+
+.home-painel .botao-central,
+.home-painel .botao-validar {
+  width: 260px;
+  min-height: 48px;
+  border: none;
+  border-radius: var(--raio-total);
+  color: var(--cor-sobre-primaria);
+  font-weight: var(--peso-forte);
+  cursor: pointer;
+  box-shadow: var(--sombra-sm);
+}
+
+.home-painel .botao-central {
+  background: var(--cor-primaria);
+}
+
+.home-painel .botao-central:hover {
+  background: var(--cor-primaria-escura);
+}
+
+.home-painel .botao-validar {
+  background: var(--cor-destaque);
+}
+
+.home-painel .botao-validar:hover {
+  filter: brightness(0.9);
+}
+
+/* Lista de imóveis/vistorias em cards, com busca e paginação */
+.home-painel .possible-surveys-section {
+  max-width: 1200px;
+  margin: var(--espaco-4) auto 0;
+  padding: var(--espaco-6) var(--espaco-5);
+}
+
+.home-painel .menu-header-surveys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--espaco-4);
+  margin-bottom: var(--espaco-5);
+}
+
+.home-painel .menu-header-surveys h2 {
+  margin: 0;
+  font-size: var(--texto-xl);
+}
+
+.home-painel .search-bar-and-add-surveys,
+.home-painel .search-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  position: relative;
+}
+
+.home-painel .search-input {
+  width: 340px;
+  padding: var(--espaco-2) var(--espaco-4) var(--espaco-2) 2.5rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-total);
+  background: var(--cor-superficie);
+  font: inherit;
+}
+
+.home-painel .search-input:focus {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: var(--foco);
+}
+
+.home-painel .search-icon {
+  position: absolute;
+  left: var(--espaco-4);
+  color: var(--cor-texto-fraco);
+}
+
+.home-painel .survey-cards-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--espaco-5);
+  margin-bottom: var(--espaco-6);
+}
+
+.home-painel .survey-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-painel .survey-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--sombra-md);
+}
+
+.home-painel .survey-image {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+}
+
+.home-painel .survey-card h3 {
+  margin: var(--espaco-4) var(--espaco-4) var(--espaco-2);
+  font-size: var(--texto-md);
+}
+
+.home-painel .survey-card p {
+  margin: 0 var(--espaco-4) var(--espaco-4);
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.home-painel .view-survey-button {
+  margin: auto var(--espaco-4) var(--espaco-4);
+  padding: var(--espaco-2) var(--espaco-4);
+  border: none;
+  border-radius: var(--raio-total);
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+  font-weight: var(--peso-forte);
+  cursor: pointer;
+}
+
+.home-painel .view-survey-button:hover {
+  background: var(--cor-primaria-escura);
+}
+
+.home-painel .pagination {
+  display: flex;
+  justify-content: center;
+  gap: var(--espaco-2);
+}
+
+.home-painel .pagination a {
+  min-width: 40px;
+  padding: var(--espaco-2) var(--espaco-3);
+  border: 1px solid var(--cor-primaria);
+  border-radius: var(--raio-md);
+  color: var(--cor-primaria);
+  font-weight: var(--peso-forte);
+  text-align: center;
+  text-decoration: none;
+}
+
+.home-painel .pagination a.active,
+.home-painel .pagination a:hover {
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+}
+
+/* F8: boas-vindas do cliente sem imóveis */
+.home-painel .onboarding-cliente {
+  max-width: 640px;
+  margin: 0 auto var(--espaco-5);
+  padding: var(--espaco-5);
+  background: var(--cor-superficie);
+  border-left: 4px solid var(--cor-primaria);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-sm);
+}
+
+.home-painel .onboarding-cliente h3 {
+  margin-top: 0;
+}
+
+/* Admin: atalhos e aviso de vistorias aguardando análise (F2) */
+.home-painel .atalhos {
+  padding: var(--espaco-6) var(--espaco-5);
+  background: var(--cor-primaria-clara);
+  text-align: center;
+}
+
+.home-painel .atalhos h2 {
+  margin: 0 0 var(--espaco-5);
+  color: var(--cor-primaria-escura);
+}
+
+.home-painel .atalhos-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espaco-5);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.home-painel .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 180px;
+  padding: var(--espaco-5);
+  background: var(--cor-superficie);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-md);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.home-painel .card:hover {
+  transform: translateY(-4px);
+}
+
+.home-painel .card img {
+  width: 50px;
+  margin-bottom: var(--espaco-2);
+}
+
+.home-painel .card h3 {
+  margin: 0;
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-md);
+}
+
+.home-painel .aviso-analise {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--espaco-3);
+  max-width: 1100px;
+  margin: var(--espaco-4) auto 0;
+  padding: var(--espaco-3) var(--espaco-4);
+  background: var(--cor-alerta-fundo);
+  border: 1px solid var(--cor-alerta);
+  border-radius: var(--raio-md);
+  color: var(--cor-alerta);
+}
+
+.home-painel .aviso-analise button {
+  padding: var(--espaco-2) var(--espaco-4);
+  border: none;
+  border-radius: var(--raio-md);
+  background: var(--cor-destaque);
+  color: var(--cor-sobre-primaria);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .home-painel .main-content {
+    flex-direction: column;
+    padding: var(--espaco-5) var(--espaco-4) var(--espaco-2);
+    text-align: center;
+  }
+
+  .home-painel .texto h1 {
+    font-size: 2rem;
+  }
+
+  .home-painel .imagem img {
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  .home-painel .botao-central-container {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .home-painel .possible-surveys-section {
+    padding: var(--espaco-5) var(--espaco-4);
+  }
+
+  .home-painel .menu-header-surveys {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .home-painel .search-input {
+    width: 100%;
+  }
+}

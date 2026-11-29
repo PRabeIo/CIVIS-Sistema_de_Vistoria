@@ -1,11 +1,20 @@
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./Login.css";
 import { apiFetch } from "../../services/api";
+import { avisar } from "../../ui";
+import { useAuth } from "../../auth/useAuth";
+import { consumirSessaoExpirada } from "../../auth/sessao";
 
-function Login({ onLogin }) {
+function Login() {
   const navigate = useNavigate();
+  const { entrar } = useAuth();
   const [loading, setLoading] = useState(false);
+
+  // U4: quem caiu aqui porque a sessão expirou fica sabendo por quê
+  useEffect(() => {
+    if (consumirSessaoExpirada()) avisar.info("Sua sessão expirou. Entre de novo para continuar.");
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -23,20 +32,17 @@ function Login({ onLogin }) {
 
       if (!tipo || !id) throw new Error("Resposta de login inválida (tipo/id ausente).");
 
-      // a sessão fica em cookie httpOnly; aqui só os dados públicos do usuário
-      localStorage.setItem("usuario", JSON.stringify({ tipo, id, cargo }));
+      // a sessão fica em cookie httpOnly; o AuthProvider guarda só os dados públicos do usuário
+      entrar({ tipo, id, cargo });
 
-      onLogin(tipo, id);
-
-      alert(`Login de ${tipo} realizado com sucesso!`);
+      avisar.sucesso(`Login de ${tipo} realizado com sucesso!`);
       navigate("/home");
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     } finally {
       setLoading(false);
     }
   };
-
 
   return (
     <div className="login-page">

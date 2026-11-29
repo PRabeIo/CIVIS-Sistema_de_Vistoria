@@ -1,18 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, logoutNoServidor } from "../../../../services/api";
-import "../../../styles/cadastro.css";
-import Navbar from "../../../components/Navbar/Navbar"; // ajuste o caminho se necessário
+import { apiFetch } from "../../../../services/api";
+import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários
+import { avisar } from "../../../../ui";
 
-function CadastrarFuncionario({ onLogout }) {
+function CadastrarFuncionario() {
   const navigate = useNavigate();
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   const [formData, setFormData] = useState({
     nome: "",
@@ -181,25 +174,24 @@ function CadastrarFuncionario({ onLogout }) {
         }),
       });
 
-      alert("Funcionário cadastrado com sucesso!");
+      avisar.sucesso("Funcionário cadastrado com sucesso!");
       navigate("/funcionarios");
     } catch (error) {
       console.error("Erro ao cadastrar funcionário:", error);
-      alert(error.message || "Erro ao cadastrar funcionário. Tente novamente mais tarde.");
+      avisar.erro(error.message || "Erro ao cadastrar funcionário. Tente novamente mais tarde.");
     }
   };
 
   const salvarDesabilitado = !!nomeErro || !!cpfErro || !!emailErro || !!senhaErro;
 
   return (
-    <div className="home-container cadastro-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container form-admin">
 
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Cadastrar Funcionário</h1>
 
-        <form onSubmit={handleSubmit} className="cadastro-form">
-          <div className="cadastro-group">
+        <form onSubmit={handleSubmit} className="form-container form-pilha">
+          <div className="form-group">
             <label htmlFor="nome">Nome Completo:</label>
             <input
               type="text"
@@ -209,14 +201,14 @@ function CadastrarFuncionario({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("nome")}
               required
-              style={{ borderColor: nomeErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(nomeErro)}
             />
             {touched.nome && nomeErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{nomeErro}</small>
+              <small className="form-erro">{nomeErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="cpf">CPF:</label>
             <input
               type="text"
@@ -226,14 +218,14 @@ function CadastrarFuncionario({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("cpf")}
               required
-              style={{ borderColor: cpfErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(cpfErro)}
             />
             {touched.cpf && cpfErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{cpfErro}</small>
+              <small className="form-erro">{cpfErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="email">Email:</label>
             <input
               type="text"
@@ -243,14 +235,14 @@ function CadastrarFuncionario({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("email")}
               required
-              style={{ borderColor: emailErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(emailErro)}
             />
             {touched.email && emailErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{emailErro}</small>
+              <small className="form-erro">{emailErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="senha">Senha:</label>
             <input
               type="password"
@@ -262,7 +254,7 @@ function CadastrarFuncionario({ onLogout }) {
             />
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="confirmarSenha">Confirmar Senha:</label>
             <input
               type="password"
@@ -272,14 +264,14 @@ function CadastrarFuncionario({ onLogout }) {
               onChange={handleChange}
               onBlur={() => handleBlur("confirmarSenha")}
               required
-              style={{ borderColor: senhaErro ? "#dc3545" : undefined }}
+              aria-invalid={Boolean(senhaErro)}
             />
             {touched.confirmarSenha && senhaErro && (
-              <small className="cadastro-hint cadastro-hint--erro">{senhaErro}</small>
+              <small className="form-erro">{senhaErro}</small>
             )}
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="telefone">Telefone:</label>
             <input
               type="text"
@@ -290,7 +282,7 @@ function CadastrarFuncionario({ onLogout }) {
             />
           </div>
 
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="cargo">Cargo:</label>
             <select
               id="cargo"
@@ -305,10 +297,10 @@ function CadastrarFuncionario({ onLogout }) {
             </select>
           </div>
 
-          <div className="cadastro-actions">
+          <div className="form-actions">
             <button
               type="button"
-              className="cadastro-btn cadastro-btn--cancelar"
+              className="btn-cancelar"
               onClick={() => navigate("/funcionarios")}
             >
               Cancelar
@@ -316,7 +308,7 @@ function CadastrarFuncionario({ onLogout }) {
 
             <button
               type="submit"
-              className="cadastro-btn cadastro-btn--salvar"
+              className="btn-salvar"
               disabled={salvarDesabilitado}
             >
               Cadastrar Funcionário

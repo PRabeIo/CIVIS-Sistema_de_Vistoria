@@ -84,7 +84,7 @@ export default function AtribuicaoAdmin({ vistoria, aoConcluir }) {
         ) : null}
 
         <div className="analise-acoes">
-          <button type="submit" className="btn btn--primary" disabled={enviando || semMudanca}>
+          <button type="submit" className="ui-botao ui-botao--primario" disabled={enviando || semMudanca}>
             {idvistoriador ? "Atribuir vistoriador" : "Devolver ao pool"}
           </button>
         </div>

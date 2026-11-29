@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../../services/api";
-import Navbar from "../../components/Navbar/Navbar";
 import { ROTAS } from "../../../rotas";
 import { rotuloTipo, STATUS_FINAIS, TIPOS_SOLICITAVEIS } from "../../../utils/tipoVistoria";
-import "../SolicitarNovaVistoria/SolicitarNovaVistoria.css";
+import "../../styles/formulario.css"; // U1/U2: estilo único dos formulários
 
 const unidade = (i) =>
   [i.nomeempreendimento, i.bloco ? `Bloco ${i.bloco}` : null, i.numero ? `Nº ${i.numero}` : null]
@@ -53,69 +52,65 @@ export default function SolicitarVistoria() {
   };
 
   return (
-    <div className="home-container">
-      <Navbar />
+    <div className="home-container form-admin">
+      <main className="admin-page-container">
+        <div className="page-header">
+          <h1 className="titulo-centralizado">Solicitar nova vistoria</h1>
+        </div>
 
-      <main className="main-content" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <h1 className="titulo-centralizado">Solicitar nova vistoria</h1>
-
-        <form
-          onSubmit={enviar}
-          className="login-form"
-          style={{
-            width: "90%",
-            maxWidth: "420px",
-            margin: "0 auto",
-            padding: "30px",
-            backgroundColor: "white",
-            borderRadius: "10px",
-            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-          }}
-        >
+        <form onSubmit={enviar} className="form-card">
           {imoveis === null ? (
             <p>Carregando seus imóveis...</p>
           ) : disponiveis.length === 0 ? (
-            <p style={{ marginTop: 0 }}>
+            <p className="form-ajuda">
               {imoveis.length === 0
                 ? "Você ainda não tem imóveis cadastrados."
                 : "Seus imóveis já têm uma vistoria em andamento. Uma nova pode ser pedida quando ela terminar."}
             </p>
           ) : (
             <>
-              <p style={{ marginTop: 0 }}>
+              <p className="form-ajuda">
                 Peça uma vistoria periódica ou de saída. Depois você escolhe a data em &quot;Agendar Vistoria&quot;.
               </p>
 
-              <label htmlFor="imovel">Imóvel:</label>
-              <select id="imovel" value={idimovel} onChange={(e) => setIdimovel(e.target.value)} required>
-                <option value="">-- Selecione o imóvel --</option>
-                {disponiveis.map((i) => (
-                  <option key={i.idimovel} value={i.idimovel}>
-                    {unidade(i)}
-                  </option>
-                ))}
-              </select>
+              <div className="form-group">
+                <label htmlFor="imovel">Imóvel:</label>
+                <select id="imovel" value={idimovel} onChange={(e) => setIdimovel(e.target.value)} required>
+                  <option value="">-- Selecione o imóvel --</option>
+                  {disponiveis.map((i) => (
+                    <option key={i.idimovel} value={i.idimovel}>
+                      {unidade(i)}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <label htmlFor="tipo">Tipo:</label>
-              <select id="tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-                {TIPOS_SOLICITAVEIS.map((t) => (
-                  <option key={t.valor} value={t.valor}>
-                    {t.rotulo}
-                  </option>
-                ))}
-              </select>
+              <div className="form-group">
+                <label htmlFor="tipo">Tipo:</label>
+                <select id="tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+                  {TIPOS_SOLICITAVEIS.map((t) => (
+                    <option key={t.valor} value={t.valor}>
+                      {t.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <label htmlFor="motivo">Motivo (opcional):</label>
-              <textarea id="motivo" rows={3} maxLength={1000} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+              <div className="form-group">
+                <label htmlFor="motivo">Motivo (opcional):</label>
+                <textarea id="motivo" rows={3} maxLength={1000} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+              </div>
 
-              <button type="submit" className="login-button" disabled={!idimovel || enviando}>
-                {enviando ? "Enviando..." : "Solicitar vistoria"}
-              </button>
+              <div className="form-actions">
+                <button type="submit" className="ui-botao ui-botao--primario" disabled={!idimovel || enviando}>
+                  {enviando ? "Enviando..." : "Solicitar vistoria"}
+                </button>
+              </div>
             </>
           )}
 
           {emAberto.length > 0 && disponiveis.length > 0 ? (
-            <p style={{ fontSize: "0.9em" }}>
+            <p className="form-ajuda">
               Com vistoria em andamento:{" "}
               {emAberto.map((i) => `${unidade(i)} (${rotuloTipo(i.tipo_vistoria)})`).join("; ")}.
             </p>

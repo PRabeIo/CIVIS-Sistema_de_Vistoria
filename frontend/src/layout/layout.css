@@ -1,0 +1,35 @@
+/* U2: layout único (só tokens do design system) */
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--cor-fundo);
+}
+
+.app-layout__conteudo {
+  flex: 1;
+}
+
+.app-layout__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--espaco-3);
+  padding: var(--espaco-4) var(--espaco-5);
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto-fraco);
+  font-size: var(--texto-sm);
+}
+
+.app-layout__rodape nav {
+  display: flex;
+  gap: var(--espaco-4);
+}
+
+.app-layout__rodape a {
+  color: inherit;
+}
+
+.app-layout__rodape a:hover {
+  color: var(--cor-primaria);
+}

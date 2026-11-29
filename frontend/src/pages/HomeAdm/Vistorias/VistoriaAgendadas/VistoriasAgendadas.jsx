@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import "../../Clientes/Clientes.css"; // mesmo layout de tabela das outras listagens do admin
-import Navbar from "../../../components/Navbar/Navbar";
+import "../../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
 import { apiFetch } from "../../../../services/api";
 import { rotuloTipo } from "../../../../utils/tipoVistoria";
+import { avisar } from "../../../../ui";
 
 // B7: antes lia um ":id" de uma rota sem parâmetro e sempre falhava.
 // Agora é a listagem de vistorias do admin (GET /vistorias), com filtro por status.
@@ -26,7 +26,7 @@ function VistoriasAgendadas() {
   useEffect(() => {
     apiFetch("/vistorias")
       .then((data) => setVistorias(Array.isArray(data) ? data : []))
-      .catch((err) => alert(err.message || "Não foi possível carregar as vistorias."))
+      .catch((err) => avisar.erro(err.message || "Não foi possível carregar as vistorias."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -34,8 +34,7 @@ function VistoriasAgendadas() {
   const filtradas = status ? vistorias.filter((v) => v.status === status) : vistorias;
 
   return (
-    <div className="home-container clientes-page">
-      <Navbar />
+    <div className="home-container lista-admin">
 
       <main className="admin-page-container">
         <div className="admin-header">
@@ -74,7 +73,7 @@ function VistoriasAgendadas() {
                     <td data-label="Cliente">{v.nomecliente || "-"}</td>
                     <td data-label="Imóvel">
                       {unidade(v)}
-                      {v.nomeempreendimento ? <small style={{ display: "block" }}>{v.nomeempreendimento}</small> : null}
+                      {v.nomeempreendimento ? <small className="lista-sub">{v.nomeempreendimento}</small> : null}
                     </td>
                     <td data-label="Tipo">{rotuloTipo(v.tipo)}</td>
                     <td data-label="Status">{v.status}</td>

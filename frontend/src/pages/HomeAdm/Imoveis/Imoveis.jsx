@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import "./Imoveis.css";
-import { apiFetch, logoutNoServidor } from "../../../services/api";  
-import Navbar from "../../components/Navbar/Navbar"; 
+import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
+import { apiFetch } from "../../../services/api";  
+import { avisar, confirmar } from "../../../ui";
 
-function ListagemImoveis({ onLogout }) {
+function ListagemImoveis() {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -13,13 +13,6 @@ function ListagemImoveis({ onLogout }) {
   const [imoveis, setImoveis] = useState([]);
   const [empreendimentoNome, setEmpreendimentoNome] = useState("");
   const [loading, setLoading] = useState(true);
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   // Buscar o nome do empreendimento
   useEffect(() => {
@@ -49,7 +42,7 @@ function ListagemImoveis({ onLogout }) {
         setImoveis(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Erro ao buscar imóveis:", err);
-        alert(err.message || "Erro ao buscar imóveis.");
+        avisar.erro(err.message || "Erro ao buscar imóveis.");
       } finally {
         setLoading(false);
       }
@@ -60,22 +53,21 @@ function ListagemImoveis({ onLogout }) {
 
   // Mantém "Excluir" por agora (depois você troca pra PATCH e faz soft delete)
   const handleExcluir = async (id, descricao) => {
-    if (!window.confirm(`Tem certeza que deseja excluir o imóvel "${descricao}"?`)) return;
+    if (!(await confirmar(`Tem certeza que deseja excluir o imóvel "${descricao}"?`))) return;
 
     try {
       await apiFetch(`/imoveis/${id}`, { method: "DELETE" });
 
       setImoveis((prev) => prev.filter((imovel) => imovel.idimovel !== id));
-      alert(`Imóvel "${descricao}" excluído com sucesso.`);
+      avisar.sucesso(`Imóvel "${descricao}" excluído com sucesso.`);
     } catch (err) {
       console.error("Erro ao excluir imóvel:", err);
-      alert(err.message || "Erro ao excluir imóvel.");
+      avisar.erro(err.message || "Erro ao excluir imóvel.");
     }
   };
 
   return (
-    <div className="home-container imoveis-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container lista-admin">
 
       <main className="admin-page-container">
         <div className="admin-header">

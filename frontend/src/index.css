@@ -18,6 +18,13 @@
   box-sizing: border-box;
 }
 
+/* Sem margem/padding padrão do navegador (vinha do Login.css e valia para o app todo;
+   as telas contam com isso, então ficou explícito aqui). */
+* {
+  margin: 0;
+  padding: 0;
+}
+
 html,
 body {
   height: 100%;
@@ -31,8 +38,8 @@ body {
   display: block;
 
   /* ✅ cor base neutra (suas páginas controlam o fundo) */
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
 }
 
 /* Links: deixa neutro e você estiliza por página quando quiser */
@@ -40,7 +47,6 @@ a {
   color: inherit;
   text-decoration: none;
 }
-
 
 /* ✅ MUITO IMPORTANTE:
    NÃO estilize botão globalmente.

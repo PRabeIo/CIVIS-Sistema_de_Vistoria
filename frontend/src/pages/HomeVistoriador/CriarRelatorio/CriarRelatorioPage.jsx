@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import "./CriarRelatorioPage.css";
 import { apiFetch, IMAGENS_PDF } from "../../../services/api";
+import { confirmar } from "../../../ui";
 
 const opcoesEstado = ["Péssimo", "Ruim", "Razoável", "Bom", "Excelente"];
 const OBSERVACAO_MAX = 2000; // S12: mesmo limite do backend (domain/textoIA.ts)
@@ -330,20 +331,21 @@ function CriarRelatorioPage() {
     }
 
     if (pendencias.length > 0) {
-      const msg =
-        "Antes de gerar o relatório, encontrei campos não preenchidos:\n\n" +
-        pendencias.join("\n") +
-        "\n\nVocê deseja gerar mesmo assim?";
-      return window.confirm(msg);
+      // U3: diálogo do design system no lugar de window.confirm
+      return confirmar({
+        titulo: "Gerar mesmo com campos em branco?",
+        mensagem: "Encontrei campos não preenchidos:\n\n" + pendencias.join("\n"),
+        textoConfirmar: "Gerar mesmo assim",
+      });
     }
 
-    return window.confirm("Confirmar geração do relatório técnico?");
+    return confirmar({ titulo: "Gerar o relatório técnico?", textoConfirmar: "Gerar relatório" });
   };
 
   const handleSubmit = async () => {
     if (step !== totalSteps) return;
 
-    const ok = validarAntesDeEnviar();
+    const ok = await validarAntesDeEnviar();
     if (!ok) return;
 
     setIsSubmitting(true);

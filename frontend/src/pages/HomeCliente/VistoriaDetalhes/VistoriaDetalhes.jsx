@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { apiFetch, logoutNoServidor, urlDaApi } from "../../../services/api";
+import { apiFetch, urlDaApi } from "../../../services/api";
 import "../../styles/vistoriaDetalhes.css";
 import { SERVER_URL } from "../../../config";
 import HistoricoVistoria from "../../components/HistoricoVistoria/HistoricoVistoria";
@@ -10,6 +10,8 @@ import VersoesRelatorio from "../../components/VersoesRelatorio/VersoesRelatorio
 import { rotuloTipo } from "../../../utils/tipoVistoria";
 import AvisoGeracao from "../../components/GeracaoRelatorio/AvisoGeracao";
 import { geracaoAtiva } from "../../../utils/geracaoRelatorio";
+import { Button, ConfirmDialog, StatusBadge, avisar, useToast } from "../../../ui";
+import { useAuth } from "../../../auth/useAuth";
 
 function VistoriaDetalhes() {
   const { id } = useParams();
@@ -20,13 +22,10 @@ function VistoriaDetalhes() {
   const [loading, setLoading] = useState(true);
   const [relatorioUrl, setRelatorioUrl] = useState(null);
   const [versao, setVersao] = useState(0); // recarrega detalhe e histórico depois de uma ação
-  const usuarioLogado = (() => {
-    try {
-      return JSON.parse(localStorage.getItem("usuario") || "null");
-    } catch {
-      return null;
-    }
-  })();
+  const [cancelando, setCancelando] = useState(false);
+  const [motivoCancelamento, setMotivoCancelamento] = useState("");
+  const toast = useToast();
+  const { usuario: usuarioLogado } = useAuth();
 
   // formatadores (iguais)
   const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
@@ -78,15 +77,7 @@ function VistoriaDetalhes() {
       } catch (err) {
         console.error("Erro ao carregar detalhes da vistoria:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          logoutNoServidor();
-          localStorage.removeItem("usuario");
-          navigate("/login");
-          return;
-        }
-
-        alert(err.message || "Erro ao carregar detalhes da vistoria.");
+        avisar.erro(err.message || "Erro ao carregar detalhes da vistoria.");
         navigate("/home");
       } finally {
         setLoading(false);
@@ -97,18 +88,23 @@ function VistoriaDetalhes() {
   }, [id, location.state, navigate, versao]);
 
   // F1/F7: admin cancela antes do início (o botão só aparece se a máquina de estados permitir)
+  // U1/U3: diálogo com motivo no lugar de prompt + alert
   const cancelar = async () => {
-    const motivo = window.prompt("Motivo do cancelamento (obrigatório):");
-    if (motivo === null) return;
-    if (!motivo.trim()) {
-      alert("Informe o motivo do cancelamento.");
+    if (!motivoCancelamento.trim()) {
+      toast.erro("Informe o motivo do cancelamento.");
       return;
     }
     try {
-      await apiFetch(`/vistorias/${id}/cancelar`, { method: "PUT", body: JSON.stringify({ motivo }) });
+      await apiFetch(`/vistorias/${id}/cancelar`, {
+        method: "PUT",
+        body: JSON.stringify({ motivo: motivoCancelamento }),
+      });
+      setCancelando(false);
+      setMotivoCancelamento("");
+      toast.sucesso("Vistoria cancelada. Os envolvidos foram avisados por e-mail.");
       setVersao((v) => v + 1);
     } catch (err) {
-      alert(err.message);
+      toast.erro(err.message);
     }
   };
 
@@ -117,19 +113,7 @@ function VistoriaDetalhes() {
 
   const status = (vistoriaDetalhes.status || "").trim();
 
-  const statusClassMap = {
-    "Vistoria Agendada": "status--agendada",
-    "Em Andamento": "status--andamento",
-    "Aguardando Validação": "status--aguardando-validacao",
-    "Em Revisão": "status--reagendada",
-    "Em Análise do Admin": "status--rejeitada",
-    "Vistoria Validada": "status--validada",
-    "Vistoria Finalizada": "status--finalizada",
-    "Aguardando Agendamento da Vistoria": "status--aguardando-agendamento",
-    "Vistoria Cancelada": "status--rejeitada",
-  };
-
-  const statusBadgeClass = statusClassMap[status] || "status--finalizada";
+  // U1: a cor do status vem do design system (ui/statusVistoria.ts)
 
   const vistoriadorTexto =
     vistoriaDetalhes.nomevistoriador ||
@@ -173,10 +157,7 @@ function VistoriaDetalhes() {
 
         {}
         <div className="status-top">
-          <span className={`status-badge ${statusBadgeClass}`}>
-            <span className="status-dot" />
-            {status || "Indefinido"}
-          </span>
+          <StatusBadge status={status} />
         </div>
 
         {relatorioUrl && (
@@ -185,7 +166,7 @@ function VistoriaDetalhes() {
               href={urlDaApi(relatorioUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn--primary"
+              className="ui-botao ui-botao--primario"
             >
               Visualizar Relatório
             </a>
@@ -245,7 +226,7 @@ function VistoriaDetalhes() {
           )}
 
           {vistoriaDetalhes.observacoes ? (
-            <div className="info-line" style={{ gridColumn: "1 / -1" }}>
+            <div className="info-line info-line--inteira">
               <span className="label">Observações:</span>
               <span className="value">{vistoriaDetalhes.observacoes}</span>
             </div>
@@ -285,16 +266,35 @@ function VistoriaDetalhes() {
         <HistoricoVistoria idvistoria={id} versao={versao} />
 
         <div className="bottom-actions">
-          <button onClick={() => navigate("/home")} className="btn btn--neutral">
+          <button onClick={() => navigate("/home")} className="ui-botao ui-botao--secundario">
             Voltar
           </button>
           {vistoriaDetalhes.acoes?.includes("cancelar") ? (
-            <button onClick={cancelar} className="btn btn--danger">
+            <Button variante="perigo" onClick={() => setCancelando(true)}>
               Cancelar vistoria
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
+      <ConfirmDialog
+        aberto={cancelando}
+        perigoso
+        titulo="Cancelar vistoria?"
+        textoConfirmar="Cancelar vistoria"
+        onConfirmar={cancelar}
+        onCancelar={() => setCancelando(false)}
+      >
+        <label>
+          Motivo (obrigatório, fica no histórico e vai no e-mail)
+          <textarea
+            className="ui-campo"
+            rows={3}
+            maxLength={1000}
+            value={motivoCancelamento}
+            onChange={(e) => setMotivoCancelamento(e.target.value)}
+          />
+        </label>
+      </ConfirmDialog>
     </div>
   );
 }

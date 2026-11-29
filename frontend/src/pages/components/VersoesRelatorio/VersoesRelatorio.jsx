@@ -60,7 +60,7 @@ export default function VersoesRelatorio({ idvistoria, versao = 0, podeRegerar =
         ))}
       </ol>
       {podeRegerar ? (
-        <button type="button" className="btn btn--neutral" onClick={regerar} disabled={regerando}>
+        <button type="button" className="ui-botao ui-botao--secundario" onClick={regerar} disabled={regerando}>
           {regerando ? "Gerando nova versão..." : "Regerar relatório"}
         </button>
       ) : null}

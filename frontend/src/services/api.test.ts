@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiFetch, mensagemDeErro, urlDaApi } from "./api";
 import { API_BASE_URL } from "../config";
 
-function mockFetch(status, body) {
+function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue({ ok: status < 400, status, json: async () => body });
   vi.stubGlobal("fetch", fn);
   return fn;
@@ -11,7 +11,7 @@ function mockFetch(status, body) {
 afterEach(() => vi.unstubAllGlobals());
 
 /** Respostas em sequência para chamadas sucessivas de fetch. */
-function mockFetchSeq(...respostas) {
+function mockFetchSeq(...respostas: [number, unknown][]) {
   const fn = vi.fn();
   for (const [status, body] of respostas) {
     fn.mockResolvedValueOnce({ ok: status < 400, status, json: async () => body });
@@ -106,5 +106,25 @@ describe("urlDaApi", () => {
     expect(urlDaApi("https://exemplo.com/x.pdf")).toBe("https://exemplo.com/x.pdf");
     expect(urlDaApi("//evil.com/x")).toBe("//evil.com/x");
     expect(urlDaApi(null)).toBeNull();
+  });
+});
+
+describe("U4: sessão expirada sempre leva ao login com aviso", () => {
+  it("encerrar a sessão marca o aviso, que a tela de login consome uma vez", async () => {
+    const { consumirSessaoExpirada } = await import("../auth/sessao");
+    vi.stubGlobal("location", { pathname: "/home", assign: vi.fn() });
+    mockFetchSeq([401, {}], [401, {}]);
+
+    await expect(apiFetch("/vistorias")).rejects.toThrow();
+    expect(consumirSessaoExpirada()).toBe(true);
+    expect(consumirSessaoExpirada()).toBe(false);
+  });
+
+  it("401 em rota pública (login) não marca o aviso", async () => {
+    const { consumirSessaoExpirada } = await import("../auth/sessao");
+    vi.stubGlobal("location", { pathname: "/login", assign: vi.fn() });
+    mockFetch(401, {});
+    await expect(apiFetch("/auth/login", { method: "POST" })).rejects.toThrow();
+    expect(consumirSessaoExpirada()).toBe(false);
   });
 });

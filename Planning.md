@@ -4,7 +4,7 @@
 >
 > Baseado na análise completa do código feita em 25/11/2026 (branch `main`, commit `7924985`).
 >
-> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Fase 4: O1 · O2 · O3 · O4 · O5 · T5 (+ R4). Próximo: Fase 3 (U1 design system → U2 layout → U4 camada de dados) e O6 (deploy, depende de contas externas). Detalhes no [checklist](#checklist-de-acompanhamento).
+> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Fase 4: O1 · O2 · O3 · O4 · O5 · T5 (+ R4). Fase 3: U1 · U2 · U3 · U4. Próximo: U5 (formulários com react-hook-form + zod e busca de CEP), U6 (painel do admin), U7–U10; O6 (deploy) depende de contas externas. Detalhes no [checklist](#checklist-de-acompanhamento).
 
 ---
 
@@ -493,7 +493,44 @@ stateDiagram-v2
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
-- [ ] U1 · [ ] U2 · [ ] U3 · [ ] U4 · [ ] U5 · [ ] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [ ] U5 · [ ] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+
+- Notas do U1:
+  - **Feito:** `src/ui/` em TypeScript: `tokens.css` (cores da marca e de estado com contraste AA, tipografia, espaço de 4 px, raio, sombra e foco visível), `ui.css` (só tokens) e os componentes `Button` (variantes), `Badge`/`StatusBadge` (cor por status da vistoria, tabela única em `statusVistoria.ts`, mesmos status do backend), `Card`, `PageHeader`, `EmptyState`, `ConfirmDialog` (Esc/clique fora cancelam, foco no Cancelar, opção de digitar o nome para liberar exclusões destrutivas, U3) e `ToastProvider`/`useToast` (envolve o app em `main.jsx`). Os testes do front passaram a aceitar `.ts/.tsx`.
+  - **Primeiro uso:** no detalhe da vistoria, o status usa `StatusBadge` e "Cancelar vistoria" troca `prompt` + `alert` por `ConfirmDialog` com campo de motivo + toast. Verificado no navegador.
+  - **Fechamento:** todas as folhas e telas foram para os tokens (com o U2). Tokens novos para as cores da marca que só a página inicial, a navbar e o login usavam (`--cor-destaque`, `--cor-marca-noite`, `--cor-marca-ceu`, `--cor-marca-sol`, `--cor-sobreposicao`); sombras e anéis de foco viraram `--sombra-*`/`--foco`. Borda vermelha de campo inválido saiu do `style={{}}` e virou `aria-invalid` + CSS (melhor para leitor de tela). Botões feitos à mão (detalhe da vistoria, coleta de dados, versões do relatório) passaram a ser `.ui-botao`.
+  - Componentes novos em `ui/campos.tsx`: `Input`, `Select`, `Textarea` (rótulo ligado por `htmlFor`, dica e erro por `aria-describedby`, `aria-invalid`), `Table` (vira cards no celular com o título da coluna como rótulo) e `Skeleton` (respeita `prefers-reduced-motion`). O `ConfirmDialog` faz o papel de `Modal`.
+  - Critério testado em `layout/cssOrcamento.test.js`: nenhuma cor fixa (hex/rgba) fora de `ui/tokens.css` e nenhuma em `style={{}}`; só sobraram dois `style` dinâmicos (imagem de fundo do empreendimento e largura da barra de progresso).
+  - Ressalva: ainda há medidas em px (≈200) nas folhas da coleta de dados, do relatório e da página inicial. As duas primeiras serão substituídas no U7/U9 (detalhe unificado e vistoriador em campo); converter agora seria retrabalho.
+  - Testes: `ui/campos.test.tsx` (6) e os de cor no `cssOrcamento.test.js`. 61 testes no front.
+  - Testes: `src/ui/ui.test.tsx` (9 novos, 27 no front).
+  - Atenção: depois de `npm install`/`npm audit fix` no front, reinicie o `npm run dev` (o Vite em execução perde os próprios arquivos e a tela fica em branco).
+- Notas do U3:
+  - `ui/avisos.ts`: `avisar.sucesso/erro/info(msg)` (toasts) e `await confirmar(texto | { titulo, mensagem, textoConfirmar, perigoso, digitarParaConfirmar })` (abre o `ConfirmDialog` e resolve `true`/`false`). O `AvisosHost` (montado pelo `ToastProvider`) liga as duas à tela; várias confirmações seguidas entram em fila e aparecem uma de cada vez. Dá para chamar de qualquer função, sem hook, então a troca nas 31 telas foi de uma linha por chamada.
+  - Todos os `alert()`, `window.confirm()` e `prompt()` saíram das telas. Sucesso vira toast verde, erro e validação vermelho, "Sessão expirada" e "Sem alterações" azul (info).
+  - Exclusão de cliente e de funcionário: as duas perguntas antigas (`confirm` + digitar "SIM") viraram um diálogo só, que pede o nome da pessoa para liberar o botão. O backend continua recebendo `confirmacao: "SIM"`.
+  - Geração do relatório: a lista de campos em branco aparece no diálogo (com quebras de linha) e o botão diz "Gerar mesmo assim".
+  - `_arquivadas/` ficou de fora (não entra no build nem no lint).
+  - Testes: `ui.test.tsx` (+5: tipos de toast, confirmar/cancelar, fila, nome digitado, sem provider) e `semAlert.test.ts`, que lê o texto de todo o `src/` e falha se alguém voltar a usar `alert(`/`confirm(`/`prompt(` (é o critério de aceite automatizado). 34 testes no front.
+  - Verificado no navegador: senha errada no login mostra toast vermelho; "Excluir" em Clientes abre o diálogo com o botão bloqueado até digitar o nome; Esc fecha sem excluir.
+- Notas do U4:
+  - `src/auth/`: `sessao.ts` é o único lugar que lê/grava o usuário no `localStorage` (tipo, id, cargo; aceita o formato legado `type` e descarta lixo). `AuthProvider` + `useAuth()` (`usuario`, `entrar`, `sair`) substituem as leituras soltas em `App`, `Login`, `Navbar`, `VistoriaDetalhes` e os `handleLogout` de 17 telas. Logout em outra aba também sai nesta (evento `storage`).
+  - `services/api.js` virou `api.ts` (T4). Em 401 sem renovação possível, `encerrarSessao()` limpa o usuário, marca "sessão expirada" no `sessionStorage` e manda para `/login`, que mostra "Sua sessão expirou. Entre de novo para continuar." Os 21 blocos `if (err.message.includes("token"))` copiados nas telas saíram (o tratamento é global).
+  - TanStack Query (`@tanstack/react-query` 5): `services/consultas.ts` com `criarQueryClient()` (erro de carregamento vira toast com a mensagem da tela, 1 nova tentativa, sem refetch ao focar a janela), chaves em `chaves` e os hooks `useClientes`, `useFuncionarios`, `useEmpreendimentos`, `useAtualizarLista`. As três listas do admin já usam; as outras telas migram aos poucos, junto com o U2.
+  - Bug achado pelo teste: um `avisar` disparado no `useEffect` de montagem (ex.: o aviso de sessão expirada) se perdia, porque o `AvisosHost` era montado depois das telas. Agora ele vem antes, e os efeitos dele rodam primeiro.
+  - Testes: `auth/auth.test.tsx` (7), `services/consultas.test.tsx` (4), `api.test.ts` (+2) e Navbar com o provider. 47 testes no front.
+  - Verificado no navegador: revoguei a sessão no servidor com o app aberto, cliquei em "Funcionários" e caí no login com o aviso; login, lista de clientes pelo cache e "Sair" funcionando.
+- Notas do U2:
+  - **Feito:** `layout/AppLayout.tsx` (Navbar + conteúdo + rodapé com Termos e Privacidade) e `layout/RotasProtegidas.tsx` (`ProtectedRoute`: sem login → `/login`, guardando de onde veio; `RoleRoute`: papel errado → `/home`). O `App.jsx` virou rotas aninhadas: públicas soltas e, dentro de `ProtectedRoute` → `AppLayout`, um `RoleRoute` por papel; a home escolhe a tela pelo papel (`HomePorPapel`).
+  - As 27 telas que montavam a própria `<Navbar>` não montam mais, e os `handleLogout`/`onLogout` que só serviam a ela saíram. Telas que não tinham navegação (detalhe da vistoria, relatório) ganharam a mesma barra.
+  - CSS: as cinco listagens do admin (clientes, funcionários, imóveis, empreendimentos, vistorias) passaram a usar uma folha só, `pages/styles/listaAdmin.css`, só com tokens (Clientes.css, Funcionarios.css e Imoveis.css saíram; Empreendimentos.css ficou com a miniatura). Também saíram as regras de classes que nenhuma tela usa mais (sobras das navbars antigas e de telas arquivadas). Total: 6.160 → 4.983 linhas. Conferido no navegador no desktop e no celular (cards, sem rolagem lateral).
+  - Formulários: `pages/styles/formulario.css` (raiz `.form-admin`, só tokens) atende Cadastrar Imóvel, Cadastrar Empreendimento, Agendar, Validar, Reagendar e Solicitar Vistoria, com uma variante de card estreito; os botões dessas telas passaram a ser os do design system (`ui-botao`). Saíram 5 folhas por página e todo o estilo inline com cor fixa de Reagendar/Solicitar. Total: 4.983 → 4.136 linhas.
+  - Homes: `pages/styles/homePainel.css` (raiz `.home-painel`) junta as três homes. A folha antiga da home do admin tinha regras globais (`body`, `.main-content`, `.titulo-centralizado`, `.form-container input` com fundo preto) que vazavam para outras telas; saíram, e as telas que dependiam delas foram conferidas no navegador (inicial, login, cadastro, detalhe da vistoria, homes). Total: 4.136 → 3.644 linhas.
+  - Perfis: `perfil.css` e `editarPerfil.css` viraram uma folha só. Cadastro/edição de cliente, funcionário e imóvel saíram do `cadastro.css` para `formulario.css` (variante `.form-pilha`, uma coluna); o "Excluir" do Editar Imóvel voltou a ser vermelho. `Login.css` (login, cadastro, recuperar senha) foi reescrito escopado em `.login-page`; o reset `* { margin: 0; padding: 0 }` que estava nele valia para o app todo e foi para `index.css`, e a regra global `.form-group select` com fundo escuro saiu. Total: 3.644 → 3.208 linhas.
+  - Detalhe da vistoria e tela de dados do vistoriador: status e botões passaram a ser os do design system (`StatusBadge`, `.ui-botao`), e `vistoriaDetalhes.css` foi reescrito com tokens (saíram ~100 linhas de cores de status repetidas e um ajuste por `translateY(462px)` que posicionava o botão do relatório à mão). Total: 3.208 → **2.965 linhas (de 6.160: −52%)**. Critério do U2 atingido.
+  - Teste `layout/cssOrcamento.test.js`: o CSS total não pode passar de 3.080 linhas, e nenhuma folha de página pode ter seletor global que vaze para outras telas (`body`, `*`, `.form-group`, `.titulo-centralizado`, `.btn`…). Lê do disco porque no Vitest o `?raw` de CSS chega vazio. 55 testes no front.
+  - Testes: `layout/layout.test.tsx` (sem login → login; papel errado → home; layout com uma navegação só e rodapé; nenhuma tela importa a `Navbar`). 51 testes no front.
+  - Verificado no navegador: home do admin, lista de vistorias e detalhe com a mesma barra e o rodapé no fim da página.
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10

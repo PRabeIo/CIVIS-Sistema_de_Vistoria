@@ -46,7 +46,7 @@ export default function VistoriasDoImovel({ idimovel }) {
   };
 
   return (
-    <section className="cadastro-form" aria-labelledby="vistorias-imovel-titulo" style={{ marginTop: 24 }}>
+    <section className="form-container form-pilha form-secao" aria-labelledby="vistorias-imovel-titulo">
       <h2 id="vistorias-imovel-titulo">Vistorias do imóvel</h2>
 
       {vistorias === null ? (
@@ -56,7 +56,7 @@ export default function VistoriasDoImovel({ idimovel }) {
       ) : (
         <ul>
           {vistorias.map((v) => (
-            <li key={v.idvistoria} style={{ marginBottom: 6 }}>
+            <li key={v.idvistoria}>
               <button
                 type="button"
                 className="btn-editar"
@@ -74,7 +74,7 @@ export default function VistoriasDoImovel({ idimovel }) {
         <p>A vistoria #{emAberto.idvistoria} está em aberto. Uma nova só pode ser criada depois que ela terminar.</p>
       ) : vistorias !== null ? (
         <form onSubmit={criar}>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="nova-tipo">Nova vistoria</label>
             <select id="nova-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
               {TIPOS_VISTORIA.map((t) => (
@@ -84,12 +84,12 @@ export default function VistoriasDoImovel({ idimovel }) {
               ))}
             </select>
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="nova-motivo">Observação (opcional)</label>
             <input id="nova-motivo" maxLength={1000} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </div>
-          <div className="cadastro-actions">
-            <button type="submit" className="cadastro-btn cadastro-btn--salvar" disabled={enviando}>
+          <div className="form-actions">
+            <button type="submit" className="btn-salvar" disabled={enviando}>
               {enviando ? "Criando..." : "Criar vistoria"}
             </button>
           </div>

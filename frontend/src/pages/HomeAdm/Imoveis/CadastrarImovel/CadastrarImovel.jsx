@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import "./CadastrarImovel.css";
-import { apiFetch, logoutNoServidor } from "../../../../services/api"; // ajuste o caminho se necessário
-import Navbar from "../../../components/Navbar/Navbar"; // ajuste o caminho se necessário
+import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários do admin
+import { avisar } from "../../../../ui";
+import { apiFetch } from "../../../../services/api"; // ajuste o caminho se necessário
 
-function CadastrarImovel({ onLogout }) {
+function CadastrarImovel() {
   const navigate = useNavigate();
   const location = useLocation();
   const empreendimentoid = new URLSearchParams(location.search).get("empreendimentoid");
@@ -17,13 +17,6 @@ function CadastrarImovel({ onLogout }) {
     numero: "",
   });
 
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
-
   useEffect(() => {
     const fetchClientes = async () => {
       try {
@@ -31,7 +24,7 @@ function CadastrarImovel({ onLogout }) {
         setClientes(Array.isArray(data) ? data : []);
       } catch (error) {
         console.error("Erro ao buscar clientes:", error);
-        alert(error.message || "Erro ao buscar clientes.");
+        avisar.erro(error.message || "Erro ao buscar clientes.");
       }
     };
     fetchClientes();
@@ -65,7 +58,7 @@ function CadastrarImovel({ onLogout }) {
     e.preventDefault();
 
     if (!empreendimentoid) {
-      alert("Empreendimento ID não encontrado na URL.");
+      avisar.erro("Empreendimento ID não encontrado na URL.");
       return;
     }
 
@@ -81,17 +74,16 @@ function CadastrarImovel({ onLogout }) {
         body: JSON.stringify(payload),
       });
 
-      alert("Imóvel cadastrado com sucesso!");
+      avisar.sucesso("Imóvel cadastrado com sucesso!");
       navigate(`/imoveis?empreendimentoid=${empreendimentoid}`);
     } catch (error) {
       console.error("Erro ao cadastrar imóvel:", error);
-      alert(error.message || "Erro ao cadastrar imóvel.");
+      avisar.erro(error.message || "Erro ao cadastrar imóvel.");
     }
   };
 
   return (
-    <div className="home-container cadastrar-imovel-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container form-admin">
 
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Cadastrar Imóvel</h1>

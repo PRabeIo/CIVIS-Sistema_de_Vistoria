@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./home.css";
-import Navbar from "../components/Navbar/Navbar";
+import "../styles/homePainel.css"; // U1/U2: estilo único das homes
 import { apiFetch } from "../../services/api";
 import { ROTAS } from "../../rotas";
 
 const EM_ANALISE = "Em Análise do Admin";
 
-function HomeAdm({ onLogout }) {
+function HomeAdm() {
   const navigate = useNavigate();
   const [emAnalise, setEmAnalise] = useState(0);
 
@@ -19,9 +18,7 @@ function HomeAdm({ onLogout }) {
   }, []);
 
   return (
-    <div className="home-container">
-      {/* ✅ NAVBAR REUTILIZÁVEL */}
-      <Navbar onLogout={onLogout} />
+    <div className="home-container home-painel">
 
       {emAnalise > 0 ? (
         <div className="aviso-analise" role="status">

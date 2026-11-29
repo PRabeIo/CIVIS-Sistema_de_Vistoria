@@ -1,399 +1,150 @@
-/* =========================================================
-   DETALHES VISTORIA — PADRÃO CIVIS
-   escopado: .vistoria-detalhes-page
-   ========================================================= */
+/* U1/U2: detalhe da vistoria (cliente/admin) e tela de dados do vistoriador.
+   Raiz .vistoria-detalhes-page; só tokens. Status e botões vêm do design system
+   (StatusBadge e .ui-botao), por isso as ~100 linhas de cores de status e botões saíram daqui. */
 
 .vistoria-detalhes-page {
-  background: #f8f9fa;
-  min-height: 100vh;
-  padding: 40px 20px 80px;
-  font-family: Roboto, system-ui, -apple-system, Segoe UI, Arial;
+  padding: var(--espaco-6) var(--espaco-5);
+  color: var(--cor-texto);
 }
 
-/* container central */
 .vistoria-detalhes-page .vistoria-card {
   max-width: 750px;
-  width: 100%;
-  margin: 40px auto;
-  background: #fff;
-  border-radius: 16px;
-  padding: 36px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  margin: 0 auto;
+  padding: var(--espaco-6);
+  background: var(--cor-superficie);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-md);
 }
 
-/* título */
 .vistoria-detalhes-page h1 {
-  margin: 0 0 20px;
-  font-size: 2.2rem;
-  color: #004080;
-  font-weight: 800;
+  margin: 0 0 var(--espaco-5);
+  color: var(--cor-primaria-escura);
+  font-size: 2rem;
 }
 
-/* imagem */
 .vistoria-detalhes-page .imagem-empreendimento {
   width: 100%;
   max-height: 340px;
+  margin-bottom: var(--espaco-3);
   object-fit: cover;
-  border-radius: 12px;
-  margin-bottom: 14px;
+  border-radius: var(--raio-lg);
 }
 
-/* relatório */
-.vistoria-detalhes-page .relatorio-actions {
+.vistoria-detalhes-page .status-top {
   display: flex;
-  justify-content: flex-start;
-  margin: 10px 0 18px;
+  justify-content: center;
+  margin: var(--espaco-2) 0 var(--espaco-4);
 }
 
-/* =========================================================
-   GRID INFOS (DESKTOP = 2 colunas)
-   ========================================================= */
-.vistoria-detalhes-page .vistoria-card .vistoria-form {
-  margin-top: 20px;
+.vistoria-detalhes-page .relatorio-actions {
+  margin: var(--espaco-2) 0 var(--espaco-4);
+}
+
+/* Dados em duas colunas (uma no celular) */
+.vistoria-detalhes-page .vistoria-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px 32px;
+  gap: var(--espaco-4) var(--espaco-6);
+  margin-top: var(--espaco-5);
 }
 
-/* linha info */
 .vistoria-detalhes-page .info-line {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 16px;
+  gap: var(--espaco-1);
 }
 
 .vistoria-detalhes-page .label {
-  font-size: 18px;
-  color: #64748b;
-  font-weight: 600;
+  color: var(--cor-texto-fraco);
+  font-weight: var(--peso-medio);
 }
 
 .vistoria-detalhes-page .value {
-  font-size: 16px;
-  color: #111827;
-  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-/* status ocupa linha inteira */
-.vistoria-detalhes-page .info-line.status-line {
-  grid-column: 1 / -1;
-}
-
-/* badge status */
-/* =========================================================
-   STATUS BADGE — ESTILO SaaS PROFISSIONAL
-   ========================================================= */
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-
-  padding: 10px 22px;      /* ↑ aumenta altura e largura */
-  border-radius: 10px;
-
-  font-size: 16px;         /* ↑ texto maior */
-  font-weight: 800;
-}
-
-/* status abaixo da imagem */
-.status-top {
-  margin: 10px 0 14px;
+/* Ações */
+.vistoria-detalhes-page .form-actions,
+.vistoria-detalhes-page .bottom-actions,
+.vistoria-detalhes-page .analise-acoes {
   display: flex;
-  justify-content: center;
-}
-
-/* bolinha */
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-/* ================= STATUS COLORS ================= */
-
-/* Agendada */
-.status--agendada {
-  background: #eef6ff;
-  color: #1d4ed8;
-  border-color: #c7ddff;
-}
-.status--agendada .status-dot {
-  background: #1d4ed8;
-}
-
-/* Reagendada */
-.status--reagendada {
-  background: #fff8e6;
-  color: #b45309;
-  border-color: #ffe3a3;
-}
-.status--reagendada .status-dot {
-  background: #f59e0b;
-}
-
-/* Em andamento */
-.status--andamento {
-  background: #e6f7ff;
-  color: #0369a1;
-  border-color: #bae6fd;
-}
-.status--andamento .status-dot {
-  background: #0284c7;
-}
-
-/* Aguardando validação */
-.status--aguardando-validacao {
-  background: #f3e8ff;
-  color: #6b21a8;
-  border-color: #e9d5ff;
-}
-.status--aguardando-validacao .status-dot {
-  background: #9333ea;
-}
-
-/* Validada */
-.status--validada {
-  background: #ecfdf5;
-  color: #166534;
-  border-color: #bbf7d0;
-}
-.status--validada .status-dot {
-  background: #16a34a;
-}
-
-/* Rejeitada */
-.status--rejeitada {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fecaca;
-}
-.status--rejeitada .status-dot {
-  background: #dc2626;
-}
-
-/* Finalizada */
-.status--finalizada {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: #e2e8f0;
-}
-.status--finalizada .status-dot {
-  background: #64748b;
-}
-
-
-/* =========================================================
-   BOTÕES — PADRÃO (SEM PILL)
-   ========================================================= */
-
-.vistoria-detalhes-page .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  border: none;
-  border-radius: 10px;            /* ✅ mais quadrado */
-  padding: 12px 18px;
-
-  font-weight: 700;
-  font-size: 15px;
-
-  cursor: pointer;
-  transition: background 0.2s ease, opacity 0.2s ease, transform 0.05s ease;
-
-  text-decoration: none;
-  white-space: nowrap;
-
-  /* ✅ NÃO expande no desktop */
-  width: auto;
-  min-width: 180px;               /* deixa consistente sem virar “mini” */
-}
-
-.vistoria-detalhes-page a.btn {
-  text-decoration: none;
-}
-
-.vistoria-detalhes-page .btn:active {
-  transform: translateY(1px);
-}
-
-.vistoria-detalhes-page .btn:disabled,
-.vistoria-detalhes-page .btn.is-disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* Variantes */
-.vistoria-detalhes-page .btn--primary {
-  background: #135ea5;
-  color: #fff;
-}
-.vistoria-detalhes-page .btn--primary:hover {
-  background: #004080;
-}
-
-.vistoria-detalhes-page .btn--danger {
-  background: #dc3545;
-  color: #fff;
-}
-.vistoria-detalhes-page .btn--danger:hover {
-  background: #b73a44;
-}
-
-.vistoria-detalhes-page .btn--neutral {
-  background: #6c757d;
-  color: #fff;
-}
-.vistoria-detalhes-page .btn--neutral:hover {
-  background: #545b62;
-}
-
-/* ===== AÇÕES (Iniciar/Finalizar) ===== */
-.vistoria-detalhes-page .form-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 14px;                 /* ✅ separação entre botões */
-  margin-top: 22px;
   flex-wrap: wrap;
   justify-content: center;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-5);
 }
 
-/* ===== área do botão voltar ===== */
-.vistoria-detalhes-page .bottom-actions {
-  margin-top: 16px;          /* ✅ separação do “Voltar” */
-  display: flex;
-  justify-content: center;
+.vistoria-detalhes-page .form-actions {
+  grid-column: 1 / -1;
 }
 
-/* =========================================================
-   MOBILE (1 coluna + botões full)
-   ========================================================= */
+.vistoria-detalhes-page .analise-acoes {
+  justify-content: flex-start;
+  margin-top: var(--espaco-1);
+}
+
+/* F2: análise do administrador e aviso de revisão */
+.vistoria-detalhes-page .analise-admin {
+  display: grid;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-5);
+  padding: var(--espaco-4);
+  background: var(--cor-alerta-fundo);
+  border: 1px solid var(--cor-alerta);
+  border-radius: var(--raio-lg);
+}
+
+.vistoria-detalhes-page .analise-admin h2 {
+  margin: 0;
+  color: var(--cor-alerta);
+  font-size: var(--texto-lg);
+}
+
+.vistoria-detalhes-page .analise-admin label {
+  font-weight: var(--peso-medio);
+}
+
+.vistoria-detalhes-page .analise-admin textarea,
+.vistoria-detalhes-page .analise-admin select {
+  width: 100%;
+  padding: var(--espaco-2);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+}
+
+.vistoria-detalhes-page .aviso-revisao {
+  margin-top: var(--espaco-5);
+  padding: var(--espaco-3);
+  background: var(--cor-info-fundo);
+  border-radius: var(--raio-md);
+  color: var(--cor-info);
+}
+
 @media (max-width: 768px) {
-
   .vistoria-detalhes-page {
-    padding: 24px 14px 60px;
+    padding: var(--espaco-4) var(--espaco-3);
   }
 
   .vistoria-detalhes-page .vistoria-card {
-    max-width: 660px;
-    padding: 22px;
-    margin: 20px auto;
+    padding: var(--espaco-5);
   }
 
   .vistoria-detalhes-page h1 {
     font-size: 1.6rem;
   }
 
-  .vistoria-detalhes-page .vistoria-card .vistoria-form {
+  .vistoria-detalhes-page .vistoria-form {
     grid-template-columns: 1fr;
-    gap: 14px;
   }
 
-  .vistoria-detalhes-page .info-line.status-line {
-    grid-column: auto;
-  }
-
-  .vistoria-detalhes-page .form-actions {
-    grid-column: auto;
-    flex-direction: column;
-    gap: 12px;               /* ✅ separação no mobile */
-  }
-
-  .vistoria-detalhes-page .bottom-actions {
-    margin-top: 12px;        /* ✅ separação no mobile */
-  }
-
-  .vistoria-detalhes-page .btn {
-    width: 100%;             /* ✅ full no mobile */
-    min-width: 0;
-  }
-
-  .vistoria-detalhes-page .relatorio-actions .btn {
+  .vistoria-detalhes-page .form-actions .ui-botao,
+  .vistoria-detalhes-page .bottom-actions .ui-botao,
+  .vistoria-detalhes-page .relatorio-actions .ui-botao {
     width: 100%;
   }
-
-  .vistoria-detalhes-page .status-badge {
-    font-weight: 700;
-  }
 }
 
-@media (min-width: 769px) {
-  /* garante referência de posicionamento */
-  .vistoria-detalhes-page .vistoria-card {
-    position: relative;
-  }
-
-  /* deixa o status centralizado como sempre */
-  .vistoria-detalhes-page .status-top {
-    justify-content: center;
-  }
-
-  /* "puxa" o botão pra cima, pra ficar na faixa do status */
-  .vistoria-detalhes-page .relatorio-actions {
-    position: absolute;
-    left: 36px;          /* alinhado com padding do card */
-    top: 0;              /* vamos ajustar com translate */
-    transform: translateY(462px); 
-    /* ↑ ajuste fino: mude esse valor até ficar alinhado ao status */
-    margin: 0;
-  }
-
-  /* deixa o botão do relatório com tamanho consistente */
-  .vistoria-detalhes-page .relatorio-actions .btn {
-    min-width: 200px;
-  }
-}
-
-/* F2: análise do administrador e aviso de revisão */
-.vistoria-detalhes-page .analise-admin {
-  margin-top: 24px;
-  padding: 16px;
-  border-radius: 12px;
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  display: grid;
-  gap: 8px;
-}
-
-.vistoria-detalhes-page .analise-admin h2 {
-  margin: 0;
-  font-size: 1.2rem;
-  color: #7c2d12;
-}
-
-.vistoria-detalhes-page .analise-admin p {
-  margin: 0;
-}
-
-.vistoria-detalhes-page .analise-admin label {
-  font-weight: 600;
-  color: #334155;
-}
-
-.vistoria-detalhes-page .analise-admin textarea,
-.vistoria-detalhes-page .analise-admin select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  font: inherit;
-}
-
-.vistoria-detalhes-page .analise-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.vistoria-detalhes-page .aviso-revisao {
-  margin: 20px 0 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #eff6ff;
-  color: #1e3a8a;
+.vistoria-detalhes-page .info-line--inteira {
+  grid-column: 1 / -1;
 }

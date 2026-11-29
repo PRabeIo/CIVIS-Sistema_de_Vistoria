@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import "../../../styles/cadastro.css";
-import Navbar from "../../../components/Navbar/Navbar";
+import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários
 import { apiFetch } from "../../../../services/api";
 import VistoriasDoImovel from "./VistoriasDoImovel";
+import { avisar, confirmar } from "../../../../ui";
 
 // Antes esta tela lia e gravava um mock no localStorage (nunca falava com a API).
 // Agora: GET/PUT/DELETE /imoveis/:id. A exclusão é recusada pelo backend se houver
@@ -26,7 +26,7 @@ function EditarImovel() {
         setFormData({ descricao: data.descricao || "", bloco: data.bloco || "", numero: data.numero || "" });
       })
       .catch((err) => {
-        alert(err.message || "Imóvel não encontrado.");
+        avisar.erro(err.message || "Imóvel não encontrado.");
         navigate("/empreendimentos");
       });
   }, [id, navigate]);
@@ -41,32 +41,31 @@ function EditarImovel() {
     setSalvando(true);
     try {
       await apiFetch(`/imoveis/${id}`, { method: "PUT", body: JSON.stringify(formData) });
-      alert("Imóvel atualizado com sucesso!");
+      avisar.sucesso("Imóvel atualizado com sucesso!");
       voltar();
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     } finally {
       setSalvando(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Tem certeza que deseja EXCLUIR o imóvel "${formData.descricao}"? Esta ação não pode ser desfeita.`)) {
+    if (!(await confirmar(`Tem certeza que deseja EXCLUIR o imóvel "${formData.descricao}"? Esta ação não pode ser desfeita.`))) {
       return;
     }
     try {
       await apiFetch(`/imoveis/${id}`, { method: "DELETE" });
-      alert("Imóvel excluído com sucesso.");
+      avisar.sucesso("Imóvel excluído com sucesso.");
       voltar();
     } catch (err) {
-      alert(err.message);
+      avisar.erro(err.message);
     }
   };
 
   if (!imovel) {
     return (
-      <div className="home-container cadastro-page">
-        <Navbar />
+      <div className="home-container form-admin">
         <main className="admin-page-container">
           <p>Carregando imóvel...</p>
         </main>
@@ -75,42 +74,41 @@ function EditarImovel() {
   }
 
   return (
-    <div className="home-container cadastro-page">
-      <Navbar />
+    <div className="home-container form-admin">
 
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Editar Imóvel</h1>
 
-        <form onSubmit={handleUpdate} className="cadastro-form">
-          <div className="cadastro-group">
+        <form onSubmit={handleUpdate} className="form-container form-pilha">
+          <div className="form-group">
             <label>Empreendimento:</label>
             <input type="text" value={imovel.nomeempreendimento || "-"} disabled />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label>Cliente:</label>
             <input type="text" value={imovel.nomecliente || "-"} disabled />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="descricao">Descrição:</label>
             <input id="descricao" name="descricao" value={formData.descricao} onChange={handleChange} required />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="bloco">Bloco:</label>
             <input id="bloco" name="bloco" value={formData.bloco} onChange={handleChange} />
           </div>
-          <div className="cadastro-group">
+          <div className="form-group">
             <label htmlFor="numero">Número da unidade:</label>
             <input id="numero" name="numero" value={formData.numero} onChange={handleChange} required />
           </div>
 
-          <div className="cadastro-actions">
-            <button type="button" className="cadastro-btn cadastro-btn--cancelar" onClick={voltar}>
+          <div className="form-actions">
+            <button type="button" className="btn-cancelar" onClick={voltar}>
               Cancelar
             </button>
-            <button type="button" className="cadastro-btn cadastro-btn--cancelar" onClick={handleDelete}>
+            <button type="button" className="btn-excluir" onClick={handleDelete}>
               Excluir
             </button>
-            <button type="submit" className="cadastro-btn cadastro-btn--salvar" disabled={salvando}>
+            <button type="submit" className="btn-salvar" disabled={salvando}>
               {salvando ? "Salvando..." : "Atualizar Imóvel"}
             </button>
           </div>

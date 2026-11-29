@@ -1,0 +1,229 @@
+/* U1/U2: listagens do admin (clientes, funcionários, imóveis, empreendimentos, vistorias).
+   Um só estilo para as cinco telas, só com tokens. A raiz da tela leva a classe .lista-admin;
+   cada tela guarda no próprio CSS só o que é dela (ex.: a miniatura do empreendimento). */
+
+.lista-admin .admin-page-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--espaco-6);
+  color: var(--cor-texto);
+}
+
+/* Cabeçalho: título (+ subtítulo) e botão de adicionar */
+.lista-admin .admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--espaco-4);
+  margin-bottom: var(--espaco-5);
+}
+
+.lista-admin .imoveis-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+}
+
+.lista-admin .titulo-centralizado {
+  margin: 0;
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-forte);
+}
+
+.lista-admin .subtitulo-pagina {
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+
+.lista-admin .admin-action-button {
+  padding: var(--espaco-3) var(--espaco-5);
+  border: none;
+  border-radius: var(--raio-md);
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+  font-weight: var(--peso-forte);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--sombra-sm);
+}
+
+.lista-admin .admin-action-button:hover {
+  background: var(--cor-primaria-escura);
+}
+
+.lista-admin .sem-registros {
+  margin-top: var(--espaco-5);
+  color: var(--cor-texto-suave);
+  font-weight: var(--peso-medio);
+  text-align: center;
+}
+
+/* Tabela (desktop) */
+.lista-admin .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.lista-admin .lista-tabela {
+  width: 100%;
+  min-width: 780px; /* evita esmagar colunas; abaixo disso a tela rola de lado */
+  border-collapse: collapse;
+  background: var(--cor-superficie);
+  border-radius: var(--raio-lg);
+  overflow: hidden;
+  box-shadow: var(--sombra-md);
+}
+
+.lista-admin .lista-tabela th {
+  padding: var(--espaco-3) var(--espaco-4);
+  background: var(--cor-primaria-escura);
+  color: var(--cor-sobre-primaria);
+  font-weight: var(--peso-forte);
+  text-align: center;
+}
+
+.lista-admin .lista-tabela td {
+  padding: var(--espaco-3) var(--espaco-4);
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.lista-admin .lista-tabela tbody tr:hover {
+  background: var(--cor-fundo);
+}
+
+.lista-admin .lista-tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Ações: empilhadas, mesma largura */
+.lista-admin td.acoes-botoes {
+  text-align: center;
+}
+
+.lista-admin .acoes-botoes {
+  white-space: nowrap;
+}
+
+.lista-admin .btn-editar,
+.lista-admin .btn-ver-imoveis,
+.lista-admin .btn-excluir {
+  display: block;
+  width: 150px;
+  margin: 0 auto var(--espaco-2);
+  padding: var(--espaco-2) var(--espaco-3);
+  border: none;
+  border-radius: var(--raio-md);
+  color: var(--cor-sobre-primaria);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+  box-shadow: var(--sombra-sm);
+}
+
+.lista-admin .btn-excluir {
+  margin-bottom: 0;
+}
+
+.lista-admin .btn-editar,
+.lista-admin .btn-ver-imoveis {
+  background: var(--cor-primaria);
+}
+
+.lista-admin .btn-editar:hover,
+.lista-admin .btn-ver-imoveis:hover {
+  background: var(--cor-primaria-escura);
+}
+
+.lista-admin .btn-excluir {
+  background: var(--cor-perigo);
+}
+
+.lista-admin .btn-excluir:hover {
+  filter: brightness(0.9);
+}
+
+/* Mobile: cada linha vira um card com o rótulo (data-label) em cima do valor */
+@media (max-width: 768px) {
+  .lista-admin .admin-page-container {
+    padding: var(--espaco-4);
+  }
+
+  .lista-admin .admin-header {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .lista-admin .lista-tabela {
+    min-width: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .lista-admin .lista-tabela thead,
+  .lista-admin .mobile-hidden {
+    display: none;
+  }
+
+  .lista-admin .lista-tabela,
+  .lista-admin .lista-tabela tbody,
+  .lista-admin .lista-tabela tr,
+  .lista-admin .lista-tabela td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .lista-admin .lista-tabela tr {
+    margin-bottom: var(--espaco-3);
+    padding: var(--espaco-3) var(--espaco-4);
+    background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-lg);
+    box-shadow: var(--sombra-md);
+  }
+
+  .lista-admin .lista-tabela td {
+    padding: var(--espaco-2) 0;
+    border: none;
+  }
+
+  .lista-admin .lista-tabela td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--espaco-1);
+    color: var(--cor-texto-fraco);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-forte);
+  }
+
+  .lista-admin .lista-tabela td.acoes-botoes::before,
+  .lista-admin .lista-tabela td[data-label=""]::before {
+    display: none;
+  }
+
+  .lista-admin .lista-tabela td.acoes-botoes,
+  .lista-admin .lista-tabela tr td:last-child {
+    max-width: 320px;
+    margin: var(--espaco-2) auto 0;
+    border-top: 1px solid var(--cor-borda);
+  }
+
+  .lista-admin .btn-editar,
+  .lista-admin .btn-ver-imoveis,
+  .lista-admin .btn-excluir {
+    width: 100%;
+  }
+}
+
+.lista-admin .lista-sub {
+  display: block;
+  color: var(--cor-texto-fraco);
+}

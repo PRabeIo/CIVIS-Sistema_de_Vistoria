@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useState } from "react";
 import "./pages/styles/navbar.css";
+import { AppLayout } from "./layout/AppLayout";
+import { ProtectedRoute, RoleRoute } from "./layout/RotasProtegidas";
 
 // Página inicial e login
 import Inicial from "./pages/Inicial/Inicial";
@@ -44,140 +45,76 @@ import CriarRelatorioPage from "./pages/HomeVistoriador/CriarRelatorio/CriarRela
 import PerfilVistoriador from "./pages/HomeVistoriador/Perfil/PerfilVistoriador";
 import EditarPerfilVistoriador from "./pages/HomeVistoriador/Perfil/EditarPerfilVistoriador";
 import IniciarVistoriaDetalhesPage from "./pages/HomeVistoriador/IniciarVistoria/IniciarVistoriaDetalhesPage";
-import { logoutNoServidor } from "./services/api";
+import { useAuth } from "./auth/useAuth";
 import { ROTAS } from "./rotas";
 import { EsqueciSenha, RedefinirSenha } from "./pages/Login/RecuperarSenha";
 
-/** Usuário salvo no login (só dados públicos; a sessão em si está no cookie httpOnly). */
-function lerUsuarioSalvo() {
-  const stored = localStorage.getItem("usuario");
-  if (!stored) return null;
-  try {
-    const u = JSON.parse(stored);
-    // ✅ suporta novo padrão (tipo) e legado (type)
-    const tipo = u?.tipo ?? u?.type ?? null;
-    return tipo ? { tipo, id: u.id ?? null } : null;
-  } catch (e) {
-    console.error("Erro ao parsear dados do usuário no localStorage", e);
-    localStorage.removeItem("usuario");
-    return null;
-  }
+/** A home muda conforme o papel. */
+function HomePorPapel() {
+  const { usuario } = useAuth();
+  if (usuario?.tipo === "admin") return <HomeAdm />;
+  if (usuario?.tipo === "cliente") return <HomeCliente />;
+  if (usuario?.tipo === "vistoriador") return <HomeVistoriador />;
+  return <Navigate to={ROTAS.login} replace />;
 }
 
 function App() {
-  // Lido já na inicialização: se fosse num useEffect, a 1ª renderização (deslogada) redirecionaria
-  // para /login ao recarregar qualquer página protegida.
-  const [usuarioInicial] = useState(lerUsuarioSalvo);
-  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(usuarioInicial));
-  const [userType, setUserType] = useState(usuarioInicial?.tipo ?? null);
-  const [, setUserId] = useState(usuarioInicial?.id ?? null);
-
-  // ✅ padroniza para "tipo"
-  const login = (tipo, id) => {
-    setIsAuthenticated(true);
-    setUserType(tipo);
-    setUserId(id);
-
-    // mantém o cargo se já estiver salvo pelo Login.jsx
-    const stored = localStorage.getItem("usuario");
-    let cargo = null;
-    if (stored) {
-      try {
-        cargo = JSON.parse(stored)?.cargo ?? null;
-      } catch (_) {}
-    }
-
-    localStorage.setItem("usuario", JSON.stringify({ tipo, id, cargo }));
-  };
-
-  const logout = () => {
-    setIsAuthenticated(false);
-    setUserType(null);
-    setUserId(null);
-    localStorage.removeItem("usuario");
-    logoutNoServidor();
-  };
-
+  // U2: rotas públicas soltas; as logadas passam por ProtectedRoute (login) → AppLayout (navbar + rodapé)
+  // → RoleRoute (papel). Ninguém mais monta a própria Navbar.
   return (
     <BrowserRouter>
       <Routes>
-        {/* Página Inicial */}
         <Route path={ROTAS.inicial} element={<Inicial />} />
-        <Route path={ROTAS.login} element={<Login onLogin={login} />} />
+        <Route path={ROTAS.login} element={<Login />} />
         <Route path={ROTAS.cadastro} element={<CadastroLogin />} />
         <Route path={ROTAS.termos} element={<Legal tipo="termos" />} />
         <Route path={ROTAS.privacidade} element={<Legal tipo="privacidade" />} />
         <Route path={ROTAS.esqueciSenha} element={<EsqueciSenha />} />
         <Route path={ROTAS.redefinirSenha} element={<RedefinirSenha />} />
 
-        {/* Rotas protegidas */}
-        {isAuthenticated ? (
-          <>
-            <Route
-              path={ROTAS.home}
-              element={
-                userType === "admin" ? (
-                  <HomeAdm onLogout={logout} />
-                ) : userType === "cliente" ? (
-                  <HomeCliente onLogout={logout} />
-                ) : userType === "vistoriador" ? (
-                  <HomeVistoriador onLogout={logout} />
-                ) : (
-                  <Navigate to="/login" />
-                )
-              }
-            />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path={ROTAS.home} element={<HomePorPapel />} />
 
-            {/* Admin */}
-            {userType === "admin" && (
-              <>
-                <Route path={ROTAS.admin.funcionarios} element={<Funcionarios />} />
-                <Route path={ROTAS.admin.cadastrarFuncionario} element={<CadastrarFuncionario />} />
-                <Route path={ROTAS.admin.editarFuncionario()} element={<EditarFuncionario />} />
-                <Route path={ROTAS.admin.empreendimentos} element={<Empreendimentos />} />
-                <Route path={ROTAS.admin.cadastrarEmpreendimento} element={<CadastrarEmpreendimento />} />
-                <Route path={ROTAS.admin.clientes} element={<Clientes />} />
-                <Route path={ROTAS.admin.cadastrarCliente} element={<CadastrarCliente />} />
-                <Route path={ROTAS.admin.editarCliente()} element={<EditarCliente />} />
-                <Route path={ROTAS.admin.imoveis} element={<Imoveis />} />
-                <Route path={ROTAS.admin.cadastrarImovel} element={<CadastrarImovel />} />
-                <Route path={ROTAS.admin.editarImovel()} element={<EditarImovel />} />
-                <Route path={ROTAS.admin.vistorias} element={<VistoriasAgendadas />} />
-                <Route path={ROTAS.admin.vistoriaDetalhes()} element={<VistoriaDetalhes />} />
-                <Route path={ROTAS.admin.perfil} element={<PerfilAdministrador />} />
-                <Route path={ROTAS.admin.editarPerfil} element={<EditarPerfilAdministrador />} />
-              </>
-            )}
+            <Route element={<RoleRoute papeis={["admin"]} />}>
+              <Route path={ROTAS.admin.funcionarios} element={<Funcionarios />} />
+              <Route path={ROTAS.admin.cadastrarFuncionario} element={<CadastrarFuncionario />} />
+              <Route path={ROTAS.admin.editarFuncionario()} element={<EditarFuncionario />} />
+              <Route path={ROTAS.admin.empreendimentos} element={<Empreendimentos />} />
+              <Route path={ROTAS.admin.cadastrarEmpreendimento} element={<CadastrarEmpreendimento />} />
+              <Route path={ROTAS.admin.clientes} element={<Clientes />} />
+              <Route path={ROTAS.admin.cadastrarCliente} element={<CadastrarCliente />} />
+              <Route path={ROTAS.admin.editarCliente()} element={<EditarCliente />} />
+              <Route path={ROTAS.admin.imoveis} element={<Imoveis />} />
+              <Route path={ROTAS.admin.cadastrarImovel} element={<CadastrarImovel />} />
+              <Route path={ROTAS.admin.editarImovel()} element={<EditarImovel />} />
+              <Route path={ROTAS.admin.vistorias} element={<VistoriasAgendadas />} />
+              <Route path={ROTAS.admin.vistoriaDetalhes()} element={<VistoriaDetalhes />} />
+              <Route path={ROTAS.admin.perfil} element={<PerfilAdministrador />} />
+              <Route path={ROTAS.admin.editarPerfil} element={<EditarPerfilAdministrador />} />
+            </Route>
 
-            {/* Cliente */}
-            {userType === "cliente" && (
-              <>
-                <Route path={ROTAS.cliente.agendarVistoria} element={<AgendarVistoria />} />
-                <Route path={ROTAS.cliente.validarVistoria} element={<ValidarVistoria />} />
-                <Route path={ROTAS.cliente.vistoria()} element={<VistoriaDetalhes />} />
-                <Route path={ROTAS.cliente.reagendarVistoria} element={<SolicitarNovaVistoria />} />
-                <Route path={ROTAS.cliente.solicitarVistoria} element={<SolicitarVistoria />} />
-                <Route path={ROTAS.cliente.perfil} element={<PerfilCliente />} />
-                <Route path={ROTAS.cliente.editarPerfil} element={<EditarPerfilCliente />} />
-              </>
-            )}
+            <Route element={<RoleRoute papeis={["cliente"]} />}>
+              <Route path={ROTAS.cliente.agendarVistoria} element={<AgendarVistoria />} />
+              <Route path={ROTAS.cliente.validarVistoria} element={<ValidarVistoria />} />
+              <Route path={ROTAS.cliente.vistoria()} element={<VistoriaDetalhes />} />
+              <Route path={ROTAS.cliente.reagendarVistoria} element={<SolicitarNovaVistoria />} />
+              <Route path={ROTAS.cliente.solicitarVistoria} element={<SolicitarVistoria />} />
+              <Route path={ROTAS.cliente.perfil} element={<PerfilCliente />} />
+              <Route path={ROTAS.cliente.editarPerfil} element={<EditarPerfilCliente />} />
+            </Route>
 
-            {/* Vistoriador */}
-            {userType === "vistoriador" && (
-              <>
-                <Route path={ROTAS.vistoriador.vistoria()} element={<VistoriaDataEntryPage />} />
-                <Route path={ROTAS.vistoriador.iniciarVistoria()} element={<IniciarVistoriaDetalhesPage />} />
-                <Route path={ROTAS.vistoriador.criarRelatorio()} element={<CriarRelatorioPage />} />
-                <Route path={ROTAS.vistoriador.perfil} element={<PerfilVistoriador />} />
-                <Route path={ROTAS.vistoriador.editarPerfil} element={<EditarPerfilVistoriador />} />
-              </>
-            )}
+            <Route element={<RoleRoute papeis={["vistoriador"]} />}>
+              <Route path={ROTAS.vistoriador.vistoria()} element={<VistoriaDataEntryPage />} />
+              <Route path={ROTAS.vistoriador.iniciarVistoria()} element={<IniciarVistoriaDetalhesPage />} />
+              <Route path={ROTAS.vistoriador.criarRelatorio()} element={<CriarRelatorioPage />} />
+              <Route path={ROTAS.vistoriador.perfil} element={<PerfilVistoriador />} />
+              <Route path={ROTAS.vistoriador.editarPerfil} element={<EditarPerfilVistoriador />} />
+            </Route>
 
-            <Route path="*" element={<Navigate to={ROTAS.home} />} />
-          </>
-        ) : (
-          <Route path="*" element={<Navigate to={ROTAS.login} />} />
-        )}
+            <Route path="*" element={<Navigate to={ROTAS.home} replace />} />
+          </Route>
+        </Route>
       </Routes>
     </BrowserRouter>
   );

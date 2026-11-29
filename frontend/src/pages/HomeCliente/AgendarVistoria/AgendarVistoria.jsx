@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, logoutNoServidor } from "../../../services/api";
-import "./AgendarVistoria.css";
-import Navbar from "../../components/Navbar/Navbar"; 
+import { apiFetch } from "../../../services/api";
+import "../../styles/formulario.css"; // U1/U2: estilo único dos formulários
 import { rotuloTipo } from "../../../utils/tipoVistoria";
+import { avisar } from "../../../ui";
 
 function AgendarVistoria() {
   const navigate = useNavigate();
@@ -12,12 +12,6 @@ function AgendarVistoria() {
   const [dataDesejada, setDataDesejada] = useState("");
   const [horaDesejada, setHoraDesejada] = useState("");
   const [imoveisDisponiveis, setImoveisDisponiveis] = useState([]);
-
-  const doLogout = () => {
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -46,13 +40,7 @@ function AgendarVistoria() {
       } catch (err) {
         console.error("Erro ao buscar imóveis disponíveis:", err);
 
-        if (String(err.message).toLowerCase().includes("token")) {
-          alert("Sessão expirada. Faça login novamente.");
-          doLogout();
-          return;
-        }
-
-        alert(err.message || "Erro ao carregar imóveis.");
+        avisar.erro(err.message || "Erro ao carregar imóveis.");
       }
     };
 
@@ -63,19 +51,19 @@ function AgendarVistoria() {
     e.preventDefault();
 
     if (!vistoriaSelecionada || !dataDesejada || !horaDesejada) {
-      alert("Por favor, preencha todos os campos obrigatórios.");
+      avisar.erro("Por favor, preencha todos os campos obrigatórios.");
       return;
     }
 
     // validação forte no front (impede agendar no passado mesmo com devtools)
     const dtSelecionada = new Date(`${dataDesejada}T${horaDesejada}:00`);
     if (Number.isNaN(dtSelecionada.getTime())) {
-      alert("Data/hora inválida.");
+      avisar.erro("Data/hora inválida.");
       return;
     }
 
     if (dtSelecionada.getTime() < Date.now()) {
-      alert("Escolha uma data e hora no futuro.");
+      avisar.erro("Escolha uma data e hora no futuro.");
       return;
     }
 
@@ -89,17 +77,16 @@ function AgendarVistoria() {
         }),
       });
 
-      alert("Vistoria agendada com sucesso!");
+      avisar.sucesso("Vistoria agendada com sucesso!");
       navigate("/home");
     } catch (err) {
-      alert(err.message || "Erro ao agendar vistoria.");
+      avisar.erro(err.message || "Erro ao agendar vistoria.");
     }
   };
 
   return (
-    <div className="home-container agendar-vistoria-page">
+    <div className="home-container form-admin">
       {/* Navbar reutilizável */}
-      <Navbar onLogout={doLogout} />
 
       <main className="admin-page-container">
         <div className="page-header">
@@ -165,13 +152,13 @@ function AgendarVistoria() {
           <div className="form-actions">
             <button
               type="button"
-              className="btn-secundario"
+              className="ui-botao ui-botao--secundario"
               onClick={() => navigate("/home")}
             >
               Cancelar
             </button>
 
-            <button type="submit" className="btn-primary">
+            <button type="submit" className="ui-botao ui-botao--primario">
               Agendar
             </button>
           </div>

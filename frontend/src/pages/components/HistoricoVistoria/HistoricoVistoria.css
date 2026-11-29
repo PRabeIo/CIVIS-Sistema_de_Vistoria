@@ -1,20 +1,20 @@
 .historico-vistoria {
   margin-top: 28px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--cor-borda);
   padding-top: 20px;
 }
 
 .historico-vistoria h2 {
   margin: 0 0 12px;
   font-size: 1.2rem;
-  color: #004080;
+  color: var(--cor-primaria-escura);
 }
 
 .historico-lista {
   list-style: none;
   margin: 0;
   padding: 0 0 0 16px;
-  border-left: 2px solid #cbd5e1;
+  border-left: 2px solid var(--cor-borda-forte);
 }
 
 .historico-item {
@@ -30,7 +30,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #1f5d99;
+  background: var(--cor-primaria);
 }
 
 .historico-cabecalho {
@@ -41,12 +41,12 @@
 }
 
 .historico-cabecalho time {
-  color: #64748b;
+  color: var(--cor-texto-fraco);
   font-size: 0.9rem;
 }
 
 .historico-detalhe {
-  color: #475569;
+  color: var(--cor-texto-suave);
   font-size: 0.92rem;
   margin-top: 2px;
 }
@@ -54,12 +54,12 @@
 .historico-motivo {
   margin-top: 4px;
   font-size: 0.92rem;
-  color: #1f2933;
-  background: #f8fafc;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
   border-radius: 6px;
   padding: 6px 8px;
 }
 
 .historico-vazio {
-  color: #64748b;
+  color: var(--cor-texto-fraco);
 }

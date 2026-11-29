@@ -1,0 +1,244 @@
+/* U1/U2: formulários em card (cadastrar imóvel, cadastrar empreendimento).
+   A raiz da tela leva a classe .form-admin; só tokens do design system. */
+
+.form-admin .admin-page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--espaco-6);
+  color: var(--cor-texto);
+}
+
+.form-admin .titulo-centralizado {
+  margin: 0 0 var(--espaco-5);
+  text-align: center;
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-forte);
+}
+
+.form-admin .form-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--espaco-6);
+  background: var(--cor-superficie);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-md);
+}
+
+.form-admin .form-container * {
+  box-sizing: border-box;
+}
+
+.form-admin .form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espaco-4);
+}
+
+.form-admin .full-width-field,
+.form-admin .form-section-title {
+  grid-column: 1 / -1;
+}
+
+.form-admin .form-section-title {
+  margin: var(--espaco-3) 0 0;
+  padding-bottom: var(--espaco-1);
+  border-bottom: 1px solid var(--cor-borda);
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-md);
+}
+
+.form-admin .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+  min-width: 0;
+}
+
+.form-admin .form-group label {
+  color: var(--cor-primaria-escura);
+  font-weight: var(--peso-forte);
+}
+
+.form-admin .form-group input,
+.form-admin .form-group select,
+.form-admin .form-group textarea {
+  width: 100%;
+  max-width: none;
+  padding: var(--espaco-3);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+}
+
+.form-admin .form-group input::placeholder {
+  color: var(--cor-texto-fraco);
+  opacity: 1;
+}
+
+.form-admin .form-group input:focus,
+.form-admin .form-group select:focus,
+.form-admin .form-group textarea:focus {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: var(--foco);
+}
+
+.form-admin .form-group select:disabled {
+  background: var(--cor-neutro-fundo);
+  cursor: not-allowed;
+}
+
+.form-admin .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-5);
+}
+
+.form-admin .btn-salvar,
+.form-admin .btn-cancelar {
+  min-width: 120px;
+  padding: var(--espaco-3) var(--espaco-5);
+  border: none;
+  border-radius: var(--raio-md);
+  color: var(--cor-sobre-primaria);
+  font-weight: var(--peso-forte);
+  cursor: pointer;
+  box-shadow: var(--sombra-sm);
+}
+
+.form-admin .btn-salvar {
+  background: var(--cor-primaria);
+}
+
+.form-admin .btn-salvar:hover {
+  background: var(--cor-primaria-escura);
+}
+
+.form-admin .btn-cancelar {
+  background: var(--cor-neutro);
+}
+
+.form-admin .btn-cancelar:hover,
+.form-admin .btn-excluir:hover {
+  filter: brightness(0.9);
+}
+
+.form-admin .btn-excluir {
+  min-width: 120px;
+  padding: var(--espaco-3) var(--espaco-5);
+  border: none;
+  border-radius: var(--raio-md);
+  background: var(--cor-perigo);
+  color: var(--cor-sobre-primaria);
+  font-weight: var(--peso-forte);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .form-admin .admin-page-container {
+    padding: var(--espaco-4);
+  }
+
+  .form-admin .form-container {
+    padding: var(--espaco-5);
+  }
+
+  .form-admin .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-admin .form-actions {
+    flex-direction: column;
+  }
+
+  .form-admin .btn-salvar,
+  .form-admin .btn-cancelar {
+    width: 100%;
+  }
+}
+
+/* Variante estreita (agendar e validar vistoria): card centralizado, campos empilhados */
+.form-admin .page-header {
+  margin-bottom: var(--espaco-5);
+  text-align: center;
+}
+
+.form-admin .page-header .titulo-centralizado {
+  margin: 0;
+}
+
+.form-admin .form-card {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: var(--espaco-5);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-md);
+}
+
+.form-admin .form-card .form-group {
+  margin-bottom: var(--espaco-4);
+}
+
+.form-admin .form-card .form-actions,
+.form-admin .form-card .actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-4);
+}
+
+/* no card, a ação principal (último botão no HTML) vem em cima */
+.form-admin .form-card .form-actions {
+  flex-direction: column-reverse;
+}
+
+.form-admin .pdf-row {
+  margin: var(--espaco-1) 0 var(--espaco-4);
+}
+
+.form-admin .is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.form-admin .form-ajuda {
+  margin: 0 0 var(--espaco-4);
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-sm);
+}
+
+/* Formulário de uma coluna (cadastro/edição de cliente, funcionário e imóvel) */
+.form-admin .form-pilha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-4);
+}
+
+.form-admin .form-dica,
+.form-admin .form-erro {
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-fraco);
+}
+
+.form-admin .form-erro {
+  color: var(--cor-perigo);
+}
+
+.form-admin .form-secao {
+  margin-top: var(--espaco-5);
+}
+
+.form-admin [aria-invalid="true"] {
+  border-color: var(--cor-perigo);
+}
+
+.form-admin .form-pilha li + li {
+  margin-top: var(--espaco-1);
+}

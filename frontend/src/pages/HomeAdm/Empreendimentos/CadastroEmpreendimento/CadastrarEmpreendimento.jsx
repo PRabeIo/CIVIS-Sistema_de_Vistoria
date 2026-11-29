@@ -1,19 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { estadosECidades } from "../../../../utils/estadosECidades";
-import "./CadastrarEmpreendimento.css";
-import { apiFetch, logoutNoServidor, IMAGENS_ACEITAS } from "../../../../services/api";
-import Navbar from "../../../components/Navbar/Navbar"; // ajuste o caminho se necessário
+import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários do admin
+import { apiFetch, IMAGENS_ACEITAS } from "../../../../services/api";
+import { avisar } from "../../../../ui";
 
-function CadastrarEmpreendimento({ onLogout }) {
+function CadastrarEmpreendimento() {
   const navigate = useNavigate();
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
 
   const [formData, setFormData] = useState({
     nome: "",
@@ -78,17 +71,16 @@ function CadastrarEmpreendimento({ onLogout }) {
         body: form, // ✅ FormData
       });
 
-      alert("Empreendimento cadastrado com sucesso!");
+      avisar.sucesso("Empreendimento cadastrado com sucesso!");
       navigate("/empreendimentos");
     } catch (error) {
       console.error("Erro ao cadastrar:", error);
-      alert(error.message);
+      avisar.erro(error.message);
     }
   };
 
   return (
-    <div className="home-container cadastrar-empreendimento-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container form-admin">
 
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Cadastrar Novo Empreendimento</h1>

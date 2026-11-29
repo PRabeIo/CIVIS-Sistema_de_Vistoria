@@ -1,36 +1,14 @@
-import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import "./Funcionarios.css";
-import { apiFetch, logoutNoServidor } from "../../../services/api";
-import Navbar from "../../components/Navbar/Navbar"; // ajuste o caminho se necessário
+import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do admin
+import { apiFetch } from "../../../services/api";
+import { chaves, useFuncionarios, useAtualizarLista } from "../../../services/consultas";
+import { avisar, confirmar } from "../../../ui";
 
-function Funcionarios({ onLogout }) {
+function Funcionarios() {
   const navigate = useNavigate();
-  const [funcionarios, setFuncionarios] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const handleLogout = () => {
-    if (onLogout) return onLogout();
-    logoutNoServidor();
-    localStorage.removeItem("usuario");
-    navigate("/login");
-  };
-
-  useEffect(() => {
-    async function fetchFuncionarios() {
-      try {
-        const data = await apiFetch("/funcionarios", { method: "GET" });
-        setFuncionarios(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Erro ao buscar funcionários:", error);
-        alert("Não foi possível carregar os funcionários.");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchFuncionarios();
-  }, []);
+  // U4: lista com cache (TanStack Query); erro de carregamento vira toast
+  const { dados: funcionarios, isLoading: loading } = useFuncionarios();
+  const atualizarLista = useAtualizarLista();
 
   const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
 
@@ -75,13 +53,15 @@ function Funcionarios({ onLogout }) {
   };
 
   const handleExcluir = async (id, nome) => {
-    if (!window.confirm(`Tem certeza que deseja excluir o funcionário(a) ${nome}?`)) return;
-
-    const confirmacaoFinal = prompt('Para confirmar a exclusão, digite "SIM":');
-    if (confirmacaoFinal !== "SIM") {
-      alert("Exclusão cancelada ou confirmação incorreta.");
-      return;
-    }
+    // U3: uma confirmação só, digitando o nome (antes eram duas: confirmar e digitar SIM)
+    const ok = await confirmar({
+      titulo: `Excluir o funcionário(a) ${nome}?`,
+      mensagem: "O cadastro sai das listas. As vistorias já feitas continuam no histórico.",
+      textoConfirmar: "Excluir",
+      perigoso: true,
+      digitarParaConfirmar: nome,
+    });
+    if (!ok) return;
 
     try {
       await apiFetch(`/funcionarios/${id}`, {
@@ -90,17 +70,16 @@ function Funcionarios({ onLogout }) {
         body: JSON.stringify({ confirmacao: "SIM" }),
       });
 
-      setFuncionarios((prev) => prev.filter((f) => f.id !== id));
-      alert(`Funcionário(a) ${nome} excluído(a) com sucesso!`);
+      void atualizarLista(chaves.funcionarios);
+      avisar.sucesso(`Funcionário(a) ${nome} excluído(a) com sucesso!`);
     } catch (err) {
       console.error("Erro ao excluir funcionário:", err);
-      alert(err.message || "Erro ao excluir funcionário.");
+      avisar.erro(err.message || "Erro ao excluir funcionário.");
     }
   };
 
   return (
-    <div className="home-container funcionarios-page">
-      <Navbar onLogout={handleLogout} />
+    <div className="home-container lista-admin">
 
       <main className="admin-page-container">
         <div className="admin-header">

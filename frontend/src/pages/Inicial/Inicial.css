@@ -2,7 +2,7 @@
 body.inicial-body {
   margin: 0;
   padding: 0;
-  background-color: #1a2a41; 
+  background-color: var(--cor-marca-noite); 
   overflow-x: hidden; /* Evita rolagem horizontal indesejada */
   font-family: 'Arial', sans-serif;
 }
@@ -14,7 +14,7 @@ body.inicial-body {
   min-height: 100vh;
   color: white;
   background: 
-    linear-gradient(rgba(26, 42, 65, 0.7), rgba(26, 42, 65, 0.7)), 
+    linear-gradient(var(--cor-marca-noite), var(--cor-marca-noite)), 
     url('/imagens/vistoria.png') no-repeat center center fixed; 
   background-size: cover; 
 }
@@ -59,7 +59,7 @@ body.inicial-body {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(26, 42, 65, 0.95);
+  background-color: var(--cor-marca-noite);
   z-index: 15;
   display: flex;
   flex-direction: column;
@@ -92,7 +92,7 @@ body.inicial-body {
   text-decoration: none;
   font-size: 24px;
   padding: 15px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid var(--cor-sobre-escuro-suave);
   transition: color 0.3s ease;
 }
 
@@ -101,7 +101,7 @@ body.inicial-body {
 }
 
 .mobile-nav-links a:hover {
-  color: #87CEEB;
+  color: var(--cor-marca-ceu);
 }
 
 /* Hero Section Styles */
@@ -121,17 +121,17 @@ body.inicial-body {
   font-weight: bold;
   line-height: 1.1;
   margin-bottom: 15px; /* Ajustado */
-  color: #fff;
+  color: var(--cor-superficie);
 }
 
 .hero-section .hero-title span {
-  color: #87CEEB;
+  color: var(--cor-marca-ceu);
 }
 
 /* Estilo para o subtítulo principal */
 .hero-section .hero-subtitle {
   font-size: 1.2em; /* Ajustado */
-  color: #87CEEB; 
+  color: var(--cor-marca-ceu); 
   margin-top: -5px; /* Ajustado */
   margin-bottom: 20px; /* Ajustado */
   font-weight: 500; 
@@ -144,12 +144,12 @@ body.inicial-body {
   line-height: 1.5;
   margin-bottom: 25px; /* Ajustado */
   max-width: 90%; /* Mais flexível */
-  color: #e0e0e0;
+  color: var(--cor-borda);
   text-align: left; /* Garante alinhamento esquerdo mesmo em mobile */
 }
 
 .hero-section .agendar-button {
-  background-color: #1a73e8;
+  background-color: var(--cor-primaria);
   color: white;
   border: none;
   padding: 12px 25px; /* Ajustado */
@@ -158,17 +158,17 @@ body.inicial-body {
   font-weight: bold;
   cursor: pointer;
   transition: background-color 0.3s ease, transform 0.2s ease;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--sombra-md);
 }
 
 .hero-section .agendar-button:hover {
-  background-color: #155cb8;
+  background-color: var(--cor-primaria-escura);
   transform: translateY(-2px);
 }
 
 /* Bottom Info Section */
 .bottom-info-section {
-  background-color: #1a2a41; 
+  background-color: var(--cor-marca-noite); 
   padding: 60px 25px; /* Padding padrão */
   text-align: center; 
   color: white;
@@ -194,11 +194,11 @@ body.inicial-body {
 
 /* Individual info cards */
 .info-card {
-  background-color: #304A66; 
+  background-color: var(--cor-primaria-escura); 
   padding: 1px;
   border-radius: 10px; 
   text-align: center; 
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3); 
+  box-shadow: var(--sombra-lg); 
   transition: transform 0.3s ease, background-color 0.3s ease; 
   height: 100%; /* Garante que todos os cards na linha tenham altura igual, se usando grid/flex no pai */
   display: flex; /* Para centralizar conteúdo verticalmente se houver variação de altura */
@@ -210,7 +210,7 @@ body.inicial-body {
 
 .info-card:hover {
   transform: translateY(-5px); 
-  background-color: #405A75; 
+  background-color: var(--cor-neutro); 
 }
 
 /* Estilos para os ícones das caixinhas */
@@ -221,24 +221,23 @@ body.inicial-body {
 
 .info-card h3 {
   font-size: 22px; /* Ajustado */
-  color: #a7ffeb; 
+  color: var(--cor-marca-ceu); 
   margin-bottom: 10px; /* Ajustado */
 }
 
 /* Estilo para o "sub-subtítulo" dentro das caixinhas (Quem Somos) */
 .info-card h4 {
     font-size: 16px; /* Ajustado */
-    color: #a7ffeb; 
+    color: var(--cor-marca-ceu); 
     margin-bottom: 10px; /* Ajustado */
     font-weight: 600;
 }
 
 .info-card p {
   font-size: 15px; /* Ajustado */
-  color: #e0e0e0; 
+  color: var(--cor-borda); 
   line-height: 1.6;
 }
-
 
 /* Responsive Adjustments */
 @media (max-width: 599px) { /* Breakpoint para celulares pequenos */
