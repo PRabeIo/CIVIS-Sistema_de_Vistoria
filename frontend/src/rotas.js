@@ -38,8 +38,7 @@ export const ROTAS = {
   },
 
   vistoriador: {
-    iniciarVistoria: (id = ":id") => `/vistoriador/iniciar-vistoria-detalhes/${id}`,
-    criarRelatorio: (id = ":id") => `/vistoriador/criar-relatorio/${id}`,
+    coleta: (id = ":id") => `/vistoriador/coleta/${id}`, // U9: coleta em campo (passos + fotos)
     historico: "/vistoriador/historico", // U10
     perfil: "/vistoriador/perfil",
     editarPerfil: "/vistoriador/editar-perfil",
@@ -67,4 +66,7 @@ export const ROTAS_POR_PAPEL = {
 };
 
 /** U7: endereços antigos do detalhe da vistoria (links de e-mails já enviados) → `/vistorias/:id`. */
+/** U9: telas antigas da coleta (dados gerais e criar relatório) → `/vistoriador/coleta/:id`. */
+export const ROTAS_ANTIGAS_COLETA = ["/vistoriador/iniciar-vistoria-detalhes/:id", "/vistoriador/criar-relatorio/:id"];
+
 export const ROTAS_ANTIGAS_VISTORIA = ["/vistoria-detalhes/:id", "/cliente/vistoria/:id", "/vistoriador/vistoria/:id"];

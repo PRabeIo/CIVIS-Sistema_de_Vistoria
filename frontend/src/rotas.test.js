@@ -27,7 +27,8 @@ function arquivos(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) return e.name === "_arquivadas" ? [] : arquivos(p);
-    return /\.jsx?$/.test(e.name) && !e.name.includes(".test.") ? [p] : [];
+    // U9: inclui .ts/.tsx (as telas novas são TypeScript)
+    return /\.[jt]sx?$/.test(e.name) && !e.name.includes(".test.") ? [p] : [];
   });
 }
 
@@ -47,7 +48,8 @@ function links() {
 
 describe("B10: links e rotas", () => {
   it("encontra os links do código (sanidade do teste)", () => {
-    expect(links().length).toBeGreaterThan(30);
+    // telas novas usam as constantes de ROTAS (não entram aqui); o piso só confere que a busca funciona
+    expect(links().length).toBeGreaterThan(20);
   });
 
   it("todo link aponta para uma rota existente do papel da tela", () => {

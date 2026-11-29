@@ -129,6 +129,9 @@ describe('S2: driver Supabase do storage (servidor falso)', () => {
           arquivos.set(obj[1], Buffer.concat(corpo));
           return res.writeHead(200).end('{}');
         }
+        if (obj && req.method === 'DELETE') {
+          return arquivos.delete(obj[1]) ? res.writeHead(200).end('[]') : res.writeHead(404).end();
+        }
         if (obj && req.method === 'GET') {
           const a = arquivos.get(obj[1]);
           return a ? res.writeHead(200).end(a) : res.writeHead(404).end();
@@ -162,12 +165,20 @@ describe('S2: driver Supabase do storage (servidor falso)', () => {
     expect(cabecalhos.every((h) => h.authorization === 'Bearer chave-teste' && h.apikey === 'chave-teste')).toBe(true);
   });
 
+  it('U9: remover apaga o arquivo; remover de novo não é erro', async () => {
+    await storage.salvar('fotos/vistoria-1/x.png', Buffer.from('png'), 'image/png');
+    await storage.remover('fotos/vistoria-1/x.png');
+    expect(await storage.ler('fotos/vistoria-1/x.png')).toBeNull();
+    await expect(storage.remover('fotos/vistoria-1/x.png')).resolves.toBeUndefined();
+  });
+
   it('storage fora do ar: salvar, ler e assinar lançam; chave com ".." é recusada', async () => {
     falhar = true;
     try {
       await expect(storage.salvar('relatorios/x.pdf', Buffer.from('x'), 'application/pdf')).rejects.toThrow(/HTTP 500/);
       await expect(storage.ler('relatorios/x.pdf')).rejects.toThrow(/HTTP 500/);
       await expect(storage.acesso('relatorios/x.pdf')).rejects.toThrow(/HTTP 500/);
+      await expect(storage.remover('relatorios/x.pdf')).rejects.toThrow(/HTTP 500/);
     } finally {
       falhar = false;
     }

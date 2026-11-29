@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 
 const vistoriaController = require('../controllers/vistoria.controller');
+const coletaController = require('../controllers/coleta.controller');
+const { uploadImagemEmMemoria, IMAGENS_PDF } = require('../utils/upload');
 const { apenasAdmin, apenasVistoriador, apenasCliente } = require('../middlewares/role.middleware');
 
 /**
@@ -25,6 +27,12 @@ router.get('/minhas-vistoriador', apenasVistoriador, vistoriaController.minhasVi
 router.get('/historico', apenasVistoriador, vistoriaController.historicoVistoriador); // U10
 router.put('/:idvistoria/iniciar', apenasVistoriador, vistoriaController.iniciar);
 router.put('/:idvistoria/finalizar', apenasVistoriador, vistoriaController.finalizar);
+// U9: coleta em campo — rascunho salvo no servidor e fotos enviadas uma a uma (só JPEG/PNG, vão para o PDF)
+router.get('/:idvistoria/coleta', apenasVistoriador, coletaController.carregar);
+router.put('/:idvistoria/coleta', apenasVistoriador, coletaController.salvar);
+router.post('/:idvistoria/coleta/enviar', apenasVistoriador, coletaController.enviar);
+router.post('/:idvistoria/fotos', apenasVistoriador, ...uploadImagemEmMemoria('foto', { maxMB: 10, tipos: IMAGENS_PDF }), coletaController.adicionarFoto);
+router.delete('/:idvistoria/fotos/:idfoto', apenasVistoriador, coletaController.removerFoto);
 
 /**
  * ADMIN
@@ -55,6 +63,8 @@ router.get('/:idvistoria/relatorio', vistoriaController.relatorio);
 router.get('/:idvistoria/relatorios', vistoriaController.versoesRelatorio);
 // D5: histórico de status (mesma regra de acesso do detalhe)
 router.get('/:idvistoria/eventos', vistoriaController.eventos);
+// U9: fotos da vistoria (mesma regra de acesso do detalhe)
+router.get('/:idvistoria/fotos/:idfoto', coletaController.verFoto);
 router.get('/:idvistoria', vistoriaController.buscarPorId);
 
 

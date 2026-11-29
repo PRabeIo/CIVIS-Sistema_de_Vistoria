@@ -26,6 +26,10 @@ export type CodigoErro =
   | 'SEM_DADOS'
   | 'TOKEN_INVALIDO'
   | 'RELATORIO_EM_GERACAO'
+  | 'ARQUIVO_AUSENTE' // U9: coleta em campo
+  | 'COLETA_FECHADA'
+  | 'COLETA_VAZIA'
+  | 'LIMITE_FOTOS'
   | 'ERRO_INTERNO';
 
 export class AppError extends Error {

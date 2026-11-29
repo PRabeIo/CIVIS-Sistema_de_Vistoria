@@ -60,7 +60,7 @@ function montar(tipo: "cliente" | "vistoriador" | "admin", entrada = "/vistorias
             {ROTAS_ANTIGAS_VISTORIA.map((r) => (
               <Route key={r} path={r} element={<RedirecionarVistoria />} />
             ))}
-            <Route path="/vistoriador/iniciar-vistoria-detalhes/:id" element={<p>dados gerais</p>} />
+            <Route path="/vistoriador/coleta/:id" element={<p>dados gerais</p>} />
             <Route path="/agendar-vistoria" element={<p>tela de agendar</p>} />
           </Routes>
         </MemoryRouter>

@@ -1,0 +1,203 @@
+/* U9: coleta em campo, mobile-first (375 px). Raiz .coleta; só tokens. */
+.coleta {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--espaco-3) var(--espaco-3) var(--espaco-6);
+}
+
+.coleta-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.coleta-voltar {
+  color: var(--cor-primaria);
+  font-weight: var(--peso-medio);
+}
+
+.coleta-salvo {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.coleta-salvo--erro { color: var(--cor-perigo); }
+.coleta-salvo button {
+  margin-left: var(--espaco-2);
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}
+
+/* passos roláveis na horizontal no celular */
+.coleta-passos {
+  display: flex;
+  gap: var(--espaco-2);
+  margin: var(--espaco-3) calc(-1 * var(--espaco-3));
+  padding: 0 var(--espaco-3) var(--espaco-2);
+  overflow-x: auto;
+}
+
+.coleta-passos button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 var(--espaco-3);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-total);
+  background: var(--cor-superficie);
+  font: inherit;
+  font-size: var(--texto-sm);
+}
+
+.coleta-passos [aria-current="step"] {
+  border-color: var(--cor-primaria);
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+}
+
+.coleta-cartao {
+  padding: var(--espaco-4);
+  border-radius: var(--raio-lg);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-sm);
+}
+
+.coleta-cartao h1 {
+  margin: 0 0 var(--espaco-3);
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-xl);
+}
+
+.coleta-campos,
+.coleta-itens {
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.coleta-itens {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.coleta-quantidade {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  font-weight: var(--peso-medio);
+}
+
+.coleta-quantidade output {
+  min-width: 2ch;
+  font-size: var(--texto-xl);
+  text-align: center;
+}
+
+.coleta-fotos h2 {
+  margin: 0 0 var(--espaco-2);
+  font-size: var(--texto-md);
+}
+
+.coleta-fotos ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-3);
+  padding: 0;
+  list-style: none;
+}
+
+.coleta-fotos li {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--raio-md);
+  background: var(--cor-neutro-fundo);
+}
+
+.coleta-fotos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coleta-fotos li > button:not(.coleta-foto__repetir) {
+  position: absolute;
+  top: var(--espaco-1);
+  right: var(--espaco-1);
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--raio-total);
+  background: var(--cor-sobreposicao);
+  color: var(--cor-sobre-primaria);
+  font-size: var(--texto-lg);
+}
+
+.coleta-foto--enviando img { opacity: 0.5; }
+
+.coleta-foto__estado,
+.coleta-foto__repetir {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--espaco-1);
+  border: none;
+  background: var(--cor-sobreposicao);
+  color: var(--cor-sobre-primaria);
+  font-size: var(--texto-xs);
+  text-align: center;
+}
+
+.coleta-foto--erro .coleta-foto__repetir { background: var(--cor-perigo); }
+
+.coleta-camera {
+  position: relative;
+}
+
+.coleta-camera input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.coleta-resumo {
+  display: grid;
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coleta-resumo button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+  width: 100%;
+  padding: var(--espaco-3);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  font: inherit;
+  text-align: left;
+}
+
+.coleta-dica,
+.coleta-aviso {
+  color: var(--cor-texto-suave);
+}
+
+.coleta-navegacao {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-4);
+}
+
+.coleta-navegacao .ui-botao {
+  flex: 1;
+  min-height: 48px;
+}

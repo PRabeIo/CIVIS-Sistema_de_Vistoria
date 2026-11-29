@@ -59,7 +59,7 @@ export function AcoesVistoria({ vistoria, papel, aoConcluir }: Props) {
   const iniciar = async () => {
     try {
       await executar("iniciar");
-      navigate(ROTAS.vistoriador.iniciarVistoria(String(id)));
+      navigate(ROTAS.vistoriador.coleta(String(id)));
     } catch (erro) {
       avisar.erro((erro as Error).message);
     }
@@ -104,7 +104,7 @@ export function AcoesVistoria({ vistoria, papel, aoConcluir }: Props) {
   }
   if (acoes.includes("gerarRelatorio")) {
     botoes.push(
-      <Link key="continuar" className="ui-botao ui-botao--primario" to={ROTAS.vistoriador.iniciarVistoria(String(id))}>
+      <Link key="continuar" className="ui-botao ui-botao--primario" to={ROTAS.vistoriador.coleta(String(id))}>
         {vistoria.status === STATUS.emRevisao ? "Corrigir relatório" : "Continuar vistoria"}
       </Link>,
     );

@@ -179,6 +179,7 @@ async function listarMinhasVistoriador(idvistoriador) {
       i.bloco,
       i.numero,
       e.nome AS nomeempreendimento,
+      e.rua, e.cidade, -- U9: endereço na agenda do vistoriador
       CASE
         WHEN e.anexos IS NULL OR e.anexos = '' THEN NULL
         ELSE ('empreendimentos/' || e.anexos)
@@ -513,6 +514,7 @@ async function listarDisponiveisVistoriador() {
       i.bloco,
       i.numero,
       e.nome AS nomeempreendimento,
+      e.rua, e.cidade, -- U9: endereço na agenda do vistoriador
       CASE
         WHEN e.anexos IS NULL OR e.anexos = '' THEN NULL
         ELSE ('empreendimentos/' || e.anexos)

@@ -71,6 +71,20 @@ export async function ler(chave: string): Promise<Buffer | null> {
   return Buffer.from(await res.arrayBuffer());
 }
 
+/** U9: apaga o arquivo (foto descartada na coleta). Arquivo que já não existe não é erro. */
+export async function remover(chave: string): Promise<void> {
+  validarChave(chave);
+
+  if (driver() === 'local') {
+    await fs.promises.rm(path.join(STORAGE_LOCAL_DIR, chave), { force: true });
+    return;
+  }
+
+  const s = supabase();
+  const res = await fetch(`${s.url}/storage/v1/object/${s.bucket}/${chave}`, { method: 'DELETE', headers: s.headers });
+  if (!res.ok && res.status !== 404 && res.status !== 400) throw new Error(`Falha ao apagar arquivo do storage (HTTP ${res.status}).`);
+}
+
 /** Como entregar o arquivo: caminho local (a API envia) ou URL assinada (o navegador baixa direto). */
 export async function acesso(chave: string): Promise<AcessoArquivo | null> {
   validarChave(chave);

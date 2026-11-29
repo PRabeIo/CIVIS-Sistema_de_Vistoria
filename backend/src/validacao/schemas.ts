@@ -235,6 +235,12 @@ const comodosRelatorio = z.strictObject(
   { error: 'Cômodo inválido.' },
 );
 
+const dadosGeraisRelatorio = z.object({
+  condicoesclimaticas: opcional(z.string().trim().max(100, { error: 'Condições climáticas: até 100 caracteres.' })),
+  imprevistos: opcional(z.string().trim().max(OBSERVACAO_MAX, { error: `Imprevistos: até ${OBSERVACAO_MAX} caracteres.` })),
+  observacoes: opcional(z.string().trim().max(OBSERVACAO_MAX, { error: `Observações gerais: até ${OBSERVACAO_MAX} caracteres.` })),
+});
+
 export const relatorioGeracao = z.object({
   idVistoria: id('Vistoria'),
   comodos: z
@@ -267,14 +273,18 @@ export const relatorioGeracao = z.object({
       ctx.addIssue({ code: 'custom', message: "Campo 'dadosGerais' não é um JSON válido." });
       return z.NEVER;
     })
-    .pipe(
-      z.object({
-        condicoesclimaticas: opcional(z.string().trim().max(100, { error: 'Condições climáticas: até 100 caracteres.' })),
-        imprevistos: opcional(z.string().trim().max(OBSERVACAO_MAX, { error: `Imprevistos: até ${OBSERVACAO_MAX} caracteres.` })),
-        observacoes: opcional(z.string().trim().max(OBSERVACAO_MAX, { error: `Observações gerais: até ${OBSERVACAO_MAX} caracteres.` })),
-      }),
-    ),
+    .pipe(dadosGeraisRelatorio),
 });
+
+/** U9: salvamento automático da coleta (JSON: o mesmo formato do formulário, sem as fotos). */
+export const coletaRascunho = z.object({
+  comodos: comodosRelatorio.default({}),
+  dadosGerais: dadosGeraisRelatorio.default({}),
+});
+
+/** U9: foto enviada durante a coleta (multipart: `foto` + `comodo`). */
+export const fotoColeta = z.object({ comodo: z.enum(COMODOS_RELATORIO, { error: 'Cômodo inválido.' }) });
+export const paramsFoto = z.object({ idvistoria: id('ID da vistoria'), idfoto: id('ID da foto') });
 
 /** R1: versão do relatório (GET /vistorias/:id/relatorio?versao=N). */
 export const queryVersaoRelatorio = z.object({ versao: opcional(z.coerce.number().int().min(1, { error: 'Versão inválida.' })) });

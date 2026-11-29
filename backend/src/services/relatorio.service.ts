@@ -46,7 +46,7 @@ const STATUS_REGERAVEIS: readonly StatusVistoria[] = [
 
 /** Dados de um cômodo no formato do formulário (`Quantidade`, um campo por item, `observacoes`). */
 type DadosComodo = Record<string, unknown> & { Quantidade?: unknown; observacoes?: unknown };
-type Comodos = Record<string, DadosComodo | undefined>;
+export type Comodos = Record<string, DadosComodo | undefined>;
 export interface DadosGerais {
   condicoesclimaticas?: string;
   imprevistos?: string;
@@ -251,7 +251,7 @@ async function enviarFotos(idvistoria: number, arquivos: ArquivoEnviado[]): Prom
  * Grava o formulário: substitui os cômodos e os dados gerais enviados; as fotos de um cômodo só são
  * substituídas quando o envio traz fotos novas para ele (na revisão, não é preciso reenviar todas).
  */
-async function salvarDados(
+export async function salvarDados(
   tx: Executor,
   idvistoria: number,
   comodos: Comodos,
@@ -291,7 +291,7 @@ async function salvarDados(
 }
 
 /** Lê do banco o formulário no mesmo formato que o vistoriador envia. */
-async function carregarComodos(idvistoria: number): Promise<Comodos> {
+export async function carregarComodos(idvistoria: number): Promise<Comodos> {
   const linhas = await db<{ comodo: string; quantidade: number; estados: Record<string, string>; observacoes: string | null }[]>`
     SELECT comodo, quantidade, estados, observacoes FROM vistoria_comodo WHERE idvistoria = ${idvistoria}
   `;
@@ -662,6 +662,28 @@ export async function gerar({
     // caminho na API (exige sessão e permissão): GET /api/vistorias/:id/relatorio
     url: `/vistorias/${id}/relatorio`,
   };
+}
+
+/**
+ * U9: POST /vistorias/:id/coleta/enviar (vistoriador). Os dados e as fotos já estão no servidor
+ * (rascunho salvo durante a coleta); só confere e enfileira a geração do PDF.
+ */
+export async function gerarDaColeta(idvistoria: number, ator: Ator) {
+  const d = await buscarDetalhes(idvistoria);
+  if (!d || Number(d.idvistoriador) !== ator.sub) {
+    throw new AppError(404, 'NAO_ENCONTRADO', 'Vistoria não encontrada ou sem permissão.');
+  }
+  if (!verificarTransicao('gerarRelatorio', { ...d, idcliente: null }, ator).ok) {
+    throw new AppError(409, 'TRANSICAO_INVALIDA', `Não é possível gerar o relatório de uma vistoria com status "${d.status}".`);
+  }
+  const ativa = await situacaoGeracao(idvistoria);
+  if (ativa && (ativa.status === 'pendente' || ativa.status === 'processando')) {
+    throw new AppError(409, 'RELATORIO_EM_GERACAO', 'O relatório desta vistoria já está sendo gerado. Aguarde terminar.');
+  }
+  const [{ n }] = await db<{ n: number }[]>`SELECT count(*)::int AS n FROM vistoria_comodo WHERE idvistoria = ${idvistoria} AND quantidade > 0`;
+  if (!n) throw new AppError(400, 'COLETA_VAZIA', 'Preencha pelo menos um cômodo antes de enviar.');
+
+  return { mensagem: 'O relatório está sendo gerado.', geracao: await enfileirar(idvistoria, 'gerar', ator) };
 }
 
 /**

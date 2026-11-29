@@ -12,7 +12,7 @@ import Legal from "./pages/Legal/Legal";
 // Home de cada tipo de usuário
 import PainelAdmin from "./pages/HomeAdm/Painel/PainelAdmin";
 import HomeCliente from "./pages/HomeCliente/HomeCliente";
-import HomeVistoriador from "./pages/HomeVistoriador/Home";
+import HomeVistoriador from "./pages/HomeVistoriador/HomeVistoriador";
 
 // Páginas do administrador
 import Funcionarios from "./pages/HomeAdm/Funcionarios/Funcionarios";
@@ -39,13 +39,12 @@ import EditarPerfilCliente from "./pages/HomeCliente/Perfil/EditarPerfilCliente"
 import VistoriaPage, { RedirecionarVistoria } from "./pages/Vistoria/VistoriaPage";
 
 // Páginas do vistoriador
-import CriarRelatorioPage from "./pages/HomeVistoriador/CriarRelatorio/CriarRelatorioPage";
+import ColetaVistoria, { RedirecionarColeta } from "./pages/HomeVistoriador/Coleta/ColetaVistoria";
 import PerfilVistoriador from "./pages/HomeVistoriador/Perfil/PerfilVistoriador";
 import EditarPerfilVistoriador from "./pages/HomeVistoriador/Perfil/EditarPerfilVistoriador";
 import HistoricoVistoriador from "./pages/HomeVistoriador/Historico/HistoricoVistoriador";
-import IniciarVistoriaDetalhesPage from "./pages/HomeVistoriador/IniciarVistoria/IniciarVistoriaDetalhesPage";
 import { useAuth } from "./auth/useAuth";
-import { ROTAS, ROTAS_ANTIGAS_VISTORIA } from "./rotas";
+import { ROTAS, ROTAS_ANTIGAS_COLETA, ROTAS_ANTIGAS_VISTORIA } from "./rotas";
 import { EsqueciSenha, RedefinirSenha } from "./pages/Login/RecuperarSenha";
 
 /** A home muda conforme o papel. */
@@ -106,8 +105,10 @@ function App() {
             </Route>
 
             <Route element={<RoleRoute papeis={["vistoriador"]} />}>
-              <Route path={ROTAS.vistoriador.iniciarVistoria()} element={<IniciarVistoriaDetalhesPage />} />
-              <Route path={ROTAS.vistoriador.criarRelatorio()} element={<CriarRelatorioPage />} />
+              <Route path={ROTAS.vistoriador.coleta()} element={<ColetaVistoria />} />
+              {ROTAS_ANTIGAS_COLETA.map((antiga) => (
+                <Route key={antiga} path={antiga} element={<RedirecionarColeta />} />
+              ))}
               <Route path={ROTAS.vistoriador.historico} element={<HistoricoVistoriador />} />
               <Route path={ROTAS.vistoriador.perfil} element={<PerfilVistoriador />} />
               <Route path={ROTAS.vistoriador.editarPerfil} element={<EditarPerfilVistoriador />} />

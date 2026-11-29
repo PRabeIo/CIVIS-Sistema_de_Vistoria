@@ -76,7 +76,7 @@
   list-style: none;
 }
 
-/* Lista de imóveis/vistorias em cards, com busca e paginação */
+/* Lista de imóveis do cliente em cards (U8) */
 .home-painel .possible-surveys-section {
   max-width: 1200px;
   margin: var(--espaco-4) auto 0;
@@ -95,35 +95,6 @@
 .home-painel .menu-header-surveys h2 {
   margin: 0;
   font-size: var(--texto-xl);
-}
-
-.home-painel .search-bar-and-add-surveys,
-.home-painel .search-input-wrapper {
-  display: flex;
-  align-items: center;
-  gap: var(--espaco-3);
-  position: relative;
-}
-
-.home-painel .search-input {
-  width: 340px;
-  padding: var(--espaco-2) var(--espaco-4) var(--espaco-2) 2.5rem;
-  border: 1px solid var(--cor-borda-forte);
-  border-radius: var(--raio-total);
-  background: var(--cor-superficie);
-  font: inherit;
-}
-
-.home-painel .search-input:focus {
-  outline: none;
-  border-color: var(--cor-primaria);
-  box-shadow: var(--foco);
-}
-
-.home-painel .search-icon {
-  position: absolute;
-  left: var(--espaco-4);
-  color: var(--cor-texto-fraco);
 }
 
 .home-painel .survey-cards-container {
@@ -167,44 +138,6 @@
   font-size: var(--texto-sm);
 }
 
-.home-painel .view-survey-button {
-  margin: auto var(--espaco-4) var(--espaco-4);
-  padding: var(--espaco-2) var(--espaco-4);
-  border: none;
-  border-radius: var(--raio-total);
-  background: var(--cor-primaria);
-  color: var(--cor-sobre-primaria);
-  font-weight: var(--peso-forte);
-  cursor: pointer;
-}
-
-.home-painel .view-survey-button:hover {
-  background: var(--cor-primaria-escura);
-}
-
-.home-painel .pagination {
-  display: flex;
-  justify-content: center;
-  gap: var(--espaco-2);
-}
-
-.home-painel .pagination a {
-  min-width: 40px;
-  padding: var(--espaco-2) var(--espaco-3);
-  border: 1px solid var(--cor-primaria);
-  border-radius: var(--raio-md);
-  color: var(--cor-primaria);
-  font-weight: var(--peso-forte);
-  text-align: center;
-  text-decoration: none;
-}
-
-.home-painel .pagination a.active,
-.home-painel .pagination a:hover {
-  background: var(--cor-primaria);
-  color: var(--cor-sobre-primaria);
-}
-
 /* F8: boas-vindas do cliente sem imóveis */
 .home-painel .onboarding-cliente {
   max-width: 640px;
@@ -243,9 +176,5 @@
   .home-painel .menu-header-surveys {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .home-painel .search-input {
-    width: 100%;
   }
 }

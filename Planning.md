@@ -493,7 +493,7 @@ stateDiagram-v2
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
-- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [x] U7 · [x] U8 · [ ] U9 · [x] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [x] U7 · [x] U8 · [x] U9 · [x] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
 
 - Notas do U1:
   - **Feito:** `src/ui/` em TypeScript: `tokens.css` (cores da marca e de estado com contraste AA, tipografia, espaço de 4 px, raio, sombra e foco visível), `ui.css` (só tokens) e os componentes `Button` (variantes), `Badge`/`StatusBadge` (cor por status da vistoria, tabela única em `statusVistoria.ts`, mesmos status do backend), `Card`, `PageHeader`, `EmptyState`, `ConfirmDialog` (Esc/clique fora cancelam, foco no Cancelar, opção de digitar o nome para liberar exclusões destrutivas, U3) e `ToastProvider`/`useToast` (envolve o app em `main.jsx`). Os testes do front passaram a aceitar `.ts/.tsx`.
@@ -570,6 +570,14 @@ stateDiagram-v2
   - `GET /vistorias/historico` (vistoriador): as vistorias que ele finalizou, com busca e paginação. Usa a mesma consulta do painel do admin (`painel.service.ts`) com status e vistoriador fixos no servidor (o que vier na query é ignorado). A listagem passou a trazer `datahorafim`.
   - Tela `HomeVistoriador/Historico/HistoricoVistoriador.tsx` em `/vistoriador/historico`, com "Histórico" de volta no menu do vistoriador: data de conclusão, imóvel, cliente, tipo, link para o relatório e para o detalhe. A página "OFF" antiga (dados fixos) foi apagada de `_arquivadas/`.
   - Testes: +1 em `backend/tests/painel.test.ts` (só as dele, só finalizadas, paginação, 403 para admin e cliente) e `HistoricoVistoriador.test.tsx` (2). 236 no backend, 117 no front.
+
+- Notas do U9:
+  - **Backend (coleta no servidor):** `GET/PUT /vistorias/:id/coleta` (rascunho: dados gerais + cômodos, mesmas regras do envio do relatório), `POST /vistorias/:id/fotos` (uma foto por vez, JPEG/PNG conferidos pelo conteúdo, até 10 por cômodo), `DELETE /vistorias/:id/fotos/:idfoto` (apaga também do storage: `storage.remover`, nos dois drivers), `GET /vistorias/:id/fotos/:idfoto` (mesma regra de acesso do detalhe) e `POST /vistorias/:id/coleta/enviar` (gera o relatório com o que já está salvo; recusa sem nenhum cômodo). Só o vistoriador da vistoria, e só alterável Em Andamento ou Em Revisão (`COLETA_FECHADA`). Código em `services/coleta.service.ts`. As listas do vistoriador passaram a trazer rua e cidade.
+  - **Front:** `HomeVistoriador/Coleta/ColetaVistoria.tsx` em `/vistoriador/coleta/:id`, no lugar de "Iniciar vistoria" (dados gerais só no localStorage) e "Criar relatório" (cômodos e todas as fotos num envio só), que foram apagadas; os endereços antigos redirecionam. Um passo por vez (dados gerais, cada cômodo, revisão), salvamento automático 1,2 s depois da última mudança com indicador ("Salvo às 10:32", erro com "Tentar de novo"), câmera traseira (`capture="environment"`), compressão no aparelho (máx. 1600 px, JPEG 0,8: uma imagem de 3000×2000 virou 110 KB), miniatura, remoção e estado de cada envio ("Enviando…", "Falhou. Tentar de novo"). A revisão lista itens sem avaliação antes de enviar.
+  - **Agenda:** a home do vistoriador (`HomeVistoriador.tsx`) virou a agenda: em andamento/correções (botão "Continuar"/"Corrigir" direto para a coleta), atrasadas, hoje (por horário, com endereço e as sem vistoriador), próximas e as que esperam o cliente. Finalizadas ficam no Histórico (U10).
+  - Rascunhos antigos guardados no localStorage pelas telas removidas não são importados (eram só do aparelho; o fluxo novo salva no servidor). O endpoint antigo `POST /relatorio/gerar` continua funcionando (testes e compatibilidade), mas nenhuma tela usa mais.
+  - CSS: saíram as folhas da coleta antiga (~670 linhas); `rotas.test.js` passou a ler também `.ts/.tsx`.
+  - Testes: `backend/tests/coleta.test.ts` (4) e o `remover` no teste do driver Supabase; `ColetaVistoria.test.tsx` (5, inclui a compressão) e `HomeVistoriador.test.tsx` (2). 241 no backend, 124 no front. Verificado no navegador em 375 px com uma vistoria criada pela API no banco local: agenda, salvamento automático, foto (compressão real) e envio até a versão 1 do relatório.
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10
