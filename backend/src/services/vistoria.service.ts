@@ -1,18 +1,27 @@
-const { mascararCpf } = require("../domain/lgpd");
-const { AppError } = require("../domain/erros");
-const { STATUS, TIPOS_SOLICITAVEIS_PELO_CLIENTE } = require("../domain/vistoriaStatus");
-const { transicionar, listarEventos, criarVistoria } = require("./transicao.service");
-const { emTransacao } = require("../config/transacao");
-const { aposAcao } = require("./notificacao.service");
-const db = require('../config/db');
+import { mascararCpf } from '../domain/lgpd';
+import { AppError } from '../domain/erros';
+import { STATUS, TIPOS_SOLICITAVEIS_PELO_CLIENTE } from '../domain/vistoriaStatus';
+import { transicionar, listarEventos, criarVistoria } from './transicao.service';
+import { emTransacao } from '../config/transacao';
+import { aposAcao } from './notificacao.service';
+import db from '../config/db';
+import type { Executor } from '../config/transacao';
+import type { Ator, TipoVistoria } from '../domain/vistoriaStatus';
+import type { VistoriaRow } from './transicao.service';
+
+// T3: convertido para TypeScript.
+type Id = number | string;
+interface DadosAgendamento {
+  dataagendada: string;
+  horaagendada: string;
+}
 
 /**
  * F4: nova vistoria para um imóvel que já existe (periódica, de saída...).
  * Admin cria para qualquer imóvel e de qualquer tipo; o cliente solicita só para os próprios imóveis
  * e só os tipos de `TIPOS_SOLICITAVEIS_PELO_CLIENTE`. Uma vistoria em aberto por imóvel (409).
- * @param {any} ator @param {{ idimovel: number, tipo: any, motivo?: string }} dados
  */
-async function novaParaImovel(ator, { idimovel, tipo, motivo }) {
+export async function novaParaImovel(ator: Ator, { idimovel, tipo, motivo }: { idimovel: number; tipo: TipoVistoria; motivo?: string }) {
   if (ator.papel === "cliente" && !TIPOS_SOLICITAVEIS_PELO_CLIENTE.includes(tipo)) {
     throw new AppError(400, "VALIDACAO", "Escolha vistoria periódica ou de saída.", { tipo: "Inválido." });
   }
@@ -30,7 +39,7 @@ async function novaParaImovel(ator, { idimovel, tipo, motivo }) {
 }
 
 /** F4: todas as vistorias de um imóvel (admin), da mais recente para a mais antiga. */
-async function listarDoImovel(idimovel) {
+export async function listarDoImovel(idimovel: Id) {
   return db`
     SELECT v.idvistoria, v.tipo, v.status, v.dataagendada, v.datahorainicio, v.datahorafim, v.idvistoriador,
            f.nome AS nomevistoriador,
@@ -42,12 +51,10 @@ async function listarDoImovel(idimovel) {
   `;
 }
 
-async function buscarPorId(idvistoria) {
+export async function buscarPorId(idvistoria: Id) {
   const id = Number(idvistoria);
   if (Number.isNaN(id)) {
-    const err = new Error("ID inválido.");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, 'REGRA_DE_NEGOCIO', "ID inválido.");
   }
 
   const [vistoria] = await db`
@@ -100,7 +107,7 @@ async function buscarPorId(idvistoria) {
 }
 
 
-async function buscarPorIdComAcesso(idvistoria, usuario) {
+export async function buscarPorIdComAcesso(idvistoria: Id, usuario: Ator) {
   const vistoria = await buscarPorId(idvistoria);
   if (!vistoria) return null;
 
@@ -133,12 +140,10 @@ async function buscarPorIdComAcesso(idvistoria, usuario) {
 /**
  * NOVO - Cliente lista TODAS as vistorias dele
  */
-async function listarMinhas(idcliente) {
+export async function listarMinhas(idcliente: Id) {
   const id = Number(idcliente);
   if (Number.isNaN(id)) {
-    const err = new Error('ID inválido.');
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, 'REGRA_DE_NEGOCIO', 'ID inválido.');
   }
 
   return db`
@@ -158,12 +163,10 @@ async function listarMinhas(idcliente) {
 /**
  * NOVO - Vistoriador lista vistorias atribuídas a ele
  */
-async function listarMinhasVistoriador(idvistoriador) {
+export async function listarMinhasVistoriador(idvistoriador: Id) {
   const idv = Number(idvistoriador);
   if (Number.isNaN(idv)) {
-    const err = new Error('ID inválido.');
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, 'REGRA_DE_NEGOCIO', 'ID inválido.');
   }
   return db`
     SELECT
@@ -202,9 +205,8 @@ const LOCK_AGENDA_VISTORIADOR = 5005;
 /**
  * F5: recusa (409) se o vistoriador já tem outra vistoria ativa a menos de 2 h do horário.
  * Trava por vistoriador (advisory lock da transação) para duas atribuições simultâneas não passarem juntas.
- * @param {any} tx @param {number} idvistoria @param {number | null} idvistoriador @param {Date | null} data
  */
-async function conferirConflitoDeHorario(tx, idvistoria, idvistoriador, data) {
+async function conferirConflitoDeHorario(tx: Executor, idvistoria: number, idvistoriador: number | null, data: Date | null) {
   if (idvistoriador == null || data == null) return;
   await tx`SELECT pg_advisory_xact_lock(${LOCK_AGENDA_VISTORIADOR}::int, ${Number(idvistoriador)}::int)`;
   const [conflito] = await tx`
@@ -227,23 +229,23 @@ async function conferirConflitoDeHorario(tx, idvistoria, idvistoriador, data) {
 }
 
 /** Confere que o id é de um vistoriador ativo (400 se não for). */
-async function garantirVistoriadorAtivo(idvistoriador) {
+async function garantirVistoriadorAtivo(idvistoriador: number) {
   const [f] = await db`
     SELECT 1 FROM usuario WHERE id = ${idvistoriador} AND papel = 'vistoriador' AND ativo`;
   if (!f) throw new AppError(400, "VALIDACAO", "Vistoriador inválido ou inativo.", { idvistoriador: "Inválido." });
 }
 
 /** Conflito de horário com os valores que ficarão gravados (novos ou atuais). */
-const conferirHorario = (tx, atual, novos) =>
+const conferirHorario = (tx: Executor, atual: VistoriaRow, novos: Record<string, unknown>) =>
   conferirConflitoDeHorario(
     tx,
-    atual.idvistoria,
-    "idvistoriador" in novos ? novos.idvistoriador : atual.idvistoriador,
-    "dataagendada" in novos ? novos.dataagendada : atual.dataagendada,
+    Number(atual.idvistoria),
+    ("idvistoriador" in novos ? novos.idvistoriador : atual.idvistoriador) as number | null,
+    ("dataagendada" in novos ? novos.dataagendada : atual.dataagendada) as Date | null,
   );
 
 /** Monta o timestamp do agendamento (fuso -03:00) e exige data futura. */
-function dataDoAgendamento({ dataagendada, horaagendada }) {
+function dataDoAgendamento({ dataagendada, horaagendada }: DadosAgendamento) {
   const hora = String(horaagendada).length === 5 ? `${horaagendada}:00` : String(horaagendada);
   const ts = `${dataagendada}T${hora}-03:00`;
   const dt = new Date(ts);
@@ -253,7 +255,7 @@ function dataDoAgendamento({ dataagendada, horaagendada }) {
 }
 
 /** F1: cliente dono agenda (Aguardando Agendamento → Agendada). */
-async function agendar(idvistoria, ator, dados) {
+export async function agendar(idvistoria: Id, ator: Ator, dados: DadosAgendamento) {
   return transicionar({
     idvistoria: Number(idvistoria),
     acao: "agendar",
@@ -266,7 +268,7 @@ async function agendar(idvistoria, ator, dados) {
 /**
  * Admin corrige dados da vistoria. F1: o status NÃO muda por aqui (só pelas ações da máquina de estados).
  */
-async function atualizar(idvistoria, payload) {
+export async function atualizar(idvistoria: Id, payload: Record<string, unknown>) {
   const id = Number(idvistoria);
   const [atual] = await db`SELECT * FROM vistoria WHERE idvistoria = ${id}`;
   if (!atual) return null;
@@ -287,12 +289,10 @@ async function atualizar(idvistoria, payload) {
   return true;
 }
 
-async function deletar(idvistoria) {
+export async function deletar(idvistoria: Id) {
   const id = Number(idvistoria);
   if (Number.isNaN(id)) {
-    const err = new Error('ID inválido.');
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, 'REGRA_DE_NEGOCIO', 'ID inválido.');
   }
 
   const deletados = await db`
@@ -308,7 +308,7 @@ async function deletar(idvistoria) {
  * F1: vistoriador inicia (Agendada → Em Andamento). Se a vistoria estava no pool, ele a assume.
  * Chamar de novo numa vistoria que já é dele e está em andamento só devolve a vistoria (sem novo evento).
  */
-async function iniciar(idvistoria, ator) {
+export async function iniciar(idvistoria: Id, ator: Ator) {
   const id = Number(idvistoria);
   const [atual] = await db`SELECT * FROM vistoria WHERE idvistoria = ${id}`;
   if (atual && atual.status === STATUS.emAndamento && Number(atual.idvistoriador) === Number(ator.sub)) {
@@ -328,12 +328,10 @@ async function iniciar(idvistoria, ator) {
 /**
  * Cliente - pendentes agendamento
  */
-async function pendentesAgendamentoCliente(idcliente) {
+export async function pendentesAgendamentoCliente(idcliente: Id) {
   const id = Number(idcliente);
   if (Number.isNaN(id)) {
-    const err = new Error('ID inválido.');
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, 'REGRA_DE_NEGOCIO', 'ID inválido.');
   }
 
   return db`
@@ -346,12 +344,10 @@ async function pendentesAgendamentoCliente(idcliente) {
   `;
 }
 
-async function pendentesValidacaoCliente(idcliente) {
+export async function pendentesValidacaoCliente(idcliente: Id) {
   const id = Number(idcliente);
   if (Number.isNaN(id)) {
-    const err = new Error('ID inválido.');
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, 'REGRA_DE_NEGOCIO', 'ID inválido.');
   }
 
   return db`
@@ -367,12 +363,10 @@ async function pendentesValidacaoCliente(idcliente) {
 }
 
 
-async function aguardandoValidacaoCliente(idcliente) {
+export async function aguardandoValidacaoCliente(idcliente: Id) {
   const id = Number(idcliente);
   if (Number.isNaN(id)) {
-    const err = new Error('ID inválido.');
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, 'REGRA_DE_NEGOCIO', 'ID inválido.');
   }
 
   return db`
@@ -394,12 +388,12 @@ async function aguardandoValidacaoCliente(idcliente) {
 }
 
 /** F1: cliente dono valida o relatório (Aguardando Validação → Validada). */
-async function validar(idvistoria, ator) {
+export async function validar(idvistoria: Id, ator: Ator) {
   return transicionar({ idvistoria: Number(idvistoria), acao: "validar", ator });
 }
 
 /** F3: cliente dono, vistoriador da vistoria ou admin muda a data antes do início (Agendada → Agendada). */
-async function reagendar(idvistoria, ator, dados) {
+export async function reagendar(idvistoria: Id, ator: Ator, dados: DadosAgendamento & { motivo?: string }) {
   return transicionar({
     idvistoria: Number(idvistoria),
     acao: "reagendar",
@@ -415,21 +409,20 @@ async function reagendar(idvistoria, ator, dados) {
  * F2: cliente rejeita com motivo. Volta para "Em Revisão" (o vistoriador corrige e reenvia) até
  * MAX_REVISOES vezes; a rejeição seguinte vai para "Em Análise do Admin".
  */
-async function rejeitar(idvistoria, ator, motivo) {
+export async function rejeitar(idvistoria: Id, ator: Ator, motivo?: string) {
   return transicionar({
     idvistoria: Number(idvistoria),
     acao: "rejeitar",
     ator,
     motivo,
-    campos: (v) => ({ revisoes: (v.revisoes ?? 0) + 1 }),
+    campos: (v) => ({ revisoes: Number(v.revisoes ?? 0) + 1 }),
   });
 }
 
 /**
  * F2: admin manda de volta para revisão; pode trocar o vistoriador (`idvistoriador`).
- * @param {number} idvistoria @param {any} ator @param {{ motivo?: string, idvistoriador?: number }} dados
  */
-async function pedirRevisao(idvistoria, ator, { motivo, idvistoriador }) {
+export async function pedirRevisao(idvistoria: Id, ator: Ator, { motivo, idvistoriador }: { motivo?: string; idvistoriador?: number }) {
   if (idvistoriador) await garantirVistoriadorAtivo(idvistoriador);
   return transicionar({
     idvistoria: Number(idvistoria),
@@ -443,9 +436,8 @@ async function pedirRevisao(idvistoria, ator, { motivo, idvistoriador }) {
 /**
  * F5 (DEC-2): admin atribui ou troca o vistoriador antes do início; `null` devolve a vistoria ao pool.
  * Conflito de horário (mesmo vistoriador, menos de 2 h) → 409.
- * @param {number} idvistoria @param {any} ator @param {{ idvistoriador: number | null, motivo?: string }} dados
  */
-async function atribuir(idvistoria, ator, { idvistoriador, motivo }) {
+export async function atribuir(idvistoria: Id, ator: Ator, { idvistoriador, motivo }: { idvistoriador: number | null; motivo?: string }) {
   if (idvistoriador != null) await garantirVistoriadorAtivo(idvistoriador);
   return transicionar({
     idvistoria: Number(idvistoria),
@@ -467,7 +459,7 @@ async function atribuir(idvistoria, ator, { idvistoriador, motivo }) {
 }
 
 /** F2: admin encerra com parecer (Em Análise do Admin → Finalizada). */
-async function encerrar(idvistoria, ator, motivo) {
+export async function encerrar(idvistoria: Id, ator: Ator, motivo?: string) {
   return transicionar({
     idvistoria: Number(idvistoria),
     acao: "encerrar",
@@ -478,7 +470,7 @@ async function encerrar(idvistoria, ator, motivo) {
 }
 
 /** F1: vistoriador da vistoria finaliza (Validada → Finalizada). */
-async function finalizar(idvistoria, ator) {
+export async function finalizar(idvistoria: Id, ator: Ator) {
   return transicionar({
     idvistoria: Number(idvistoria),
     acao: "finalizar",
@@ -488,18 +480,18 @@ async function finalizar(idvistoria, ator) {
 }
 
 /** F1/F7: admin cancela antes do início, com motivo (→ Vistoria Cancelada). */
-async function cancelar(idvistoria, ator, motivo) {
+export async function cancelar(idvistoria: Id, ator: Ator, motivo?: string) {
   return transicionar({ idvistoria: Number(idvistoria), acao: "cancelar", ator, motivo });
 }
 
 /** D5: linha do tempo, para quem pode ver a vistoria. */
-async function eventos(idvistoria, usuario) {
+export async function eventos(idvistoria: Id, usuario: Ator) {
   const v = await buscarPorIdComAcesso(idvistoria, usuario);
   return v ? listarEventos(Number(idvistoria)) : null;
 }
 
 // Vistorias disponíveis para qualquer vistoriador assumir
-async function listarDisponiveisVistoriador() {
+export async function listarDisponiveisVistoriador() {
   return db`
     SELECT
       v.idvistoria,
@@ -528,32 +520,3 @@ async function listarDisponiveisVistoriador() {
   `;
 }
 
-module.exports = {
-  novaParaImovel,
-  listarDoImovel,
-  buscarPorId,
-  buscarPorIdComAcesso,
-
-  listarMinhas,
-  listarMinhasVistoriador,
-  listarDisponiveisVistoriador,
-
-  agendar,
-  atualizar,
-  deletar,
-  iniciar,
-
-  pendentesAgendamentoCliente,
-  pendentesValidacaoCliente,
-  validar,
-  aguardandoValidacaoCliente,
-
-  reagendar,
-  rejeitar,
-  finalizar,
-  cancelar,
-  pedirRevisao,
-  encerrar,
-  atribuir,
-  eventos,
-};

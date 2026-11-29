@@ -1,11 +1,12 @@
-const express = require('express');
-const cors = require('cors');
-const cookieParser = require('cookie-parser');
-const path = require('path');
-const { requestId, rotaNaoEncontrada, tratarErros } = require('./middlewares/erro.middleware');
-const { cabecalhosSeguranca } = require('./middlewares/seguranca.middleware');
-const { logRequisicoes } = require('./config/logger');
-const { verificarSaude } = require('./services/saude.service');
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import path from 'path';
+import { logRequisicoes } from './config/logger';
+import { requestId, rotaNaoEncontrada, tratarErros } from './middlewares/erro.middleware';
+import { cabecalhosSeguranca } from './middlewares/seguranca.middleware';
+import rotas from './routes';
+import { verificarSaude } from './services/saude.service';
 
 const app = express();
 
@@ -25,10 +26,9 @@ app.use(cors({ origin: origensPermitidas, credentials: true }));
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 
-// Servir arquivos estáticos (AGORA apontando sempre pra backend/uploads)
+// Avatares e imagens de empreendimento (backend/uploads). Relatórios e fotos da vistoria NÃO são
+// servidos estaticamente (S2): ver GET /api/vistorias/:id/relatorio e /fotos/:idfoto.
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
-
-// S2: relatórios NÃO são servidos estaticamente; ver GET /api/vistorias/:id/relatorio.
 
 // O5: healthcheck (app + banco) para o balanceador/monitoramento; sem dados sensíveis
 app.get('/health', async (_req, res) => {
@@ -37,11 +37,10 @@ app.get('/health', async (_req, res) => {
   res.status(saude.status === 'ok' ? 200 : 503).json(saude);
 });
 
-// Rotas da API
-app.use('/api', require('./routes'));
+app.use('/api', rotas);
 app.use('/api', rotaNaoEncontrada);
 
 // S7: tratamento central de erros (sempre por último)
 app.use(tratarErros);
 
-module.exports = app;
+export = app;

@@ -1,34 +1,65 @@
-const { GoogleGenAI } = require("@google/genai");
+// Texto do relatório gerado pela IA (Gemini). T3: convertido para TypeScript.
+import { GoogleGenAI } from '@google/genai';
+
+/** O que o PDF usa da resposta da IA (validado por `validarRelatorioJSON`). */
+export interface AchadoComodo {
+  comodo: string;
+  quantidade: string;
+  descricao_tecnica: string;
+  pontos_atencao: string[];
+  recomendacoes: string[];
+  severidade: number | null;
+  referencia_imagens: string;
+}
+export interface RelatorioIA {
+  resumo_executivo?: string;
+  introducao?: string;
+  metodologia?: string;
+  achados_por_comodo: AchadoComodo[];
+  nao_conformidades?: string[];
+  recomendacoes_gerais?: string[];
+  conclusao?: string;
+  observacoes?: string;
+}
+
+/** O mínimo do cliente da IA que usamos (os testes trocam por um falso). */
+export interface ClienteIA {
+  models: {
+    generateContent(args: { model: string; contents: string; config?: { temperature?: number; topP?: number } }): Promise<{ text?: string }>;
+  };
+}
+
+type Bruto = Record<string, unknown>;
 
 // Criado sob demanda: importar o módulo não exige GEMINI_API_KEY (testes, dev sem IA).
-let ai = null;
-function getAI() {
-  if (!ai) ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+let ai: ClienteIA | null = null;
+function getAI(): ClienteIA {
+  if (!ai) ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) as unknown as ClienteIA;
   return ai;
 }
 
 /** Testes: troca o cliente da IA (objeto com `models.generateContent`); `null` volta ao Gemini. */
-function definirClienteIA(cliente) {
+export function definirClienteIA(cliente: ClienteIA | null): void {
   ai = cliente;
 }
 
 // R4: modelo, tempo limite e tentativas configuráveis por env (troca de modelo sem deploy de código).
-const MODELO_PADRAO = "gemini-3-flash-preview";
+export const MODELO_PADRAO = 'gemini-3-flash-preview';
 const config = () => ({
   modelo: process.env.GEMINI_MODEL || MODELO_PADRAO,
   timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 30_000,
   tentativas: Number(process.env.GEMINI_TENTATIVAS) || 2,
 });
 
-function comTempoLimite(promessa, ms) {
-  let timer;
-  const limite = new Promise((_, rej) => {
+function comTempoLimite<T>(promessa: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const limite = new Promise<never>((_, rej) => {
     timer = setTimeout(() => rej(new Error(`IA não respondeu em ${ms} ms.`)), ms);
   });
   return Promise.race([promessa, limite]).finally(() => clearTimeout(timer));
 }
 
-function montarPrompt(context) {
+export function montarPrompt(context: unknown): string {
   return `
 Você é um engenheiro civil responsável por elaborar relatórios técnicos de vistoria imobiliária (pt-BR).
 
@@ -104,55 +135,61 @@ const MAX_TEXTO = 4000;
 const MAX_ITENS = 20;
 const MAX_ACHADOS = 20;
 
-function validarRelatorioJSON(obj) {
-  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
-  if (!Array.isArray(obj.achados_por_comodo) || obj.achados_por_comodo.length > MAX_ACHADOS) return false;
+export function validarRelatorioJSON(obj: unknown): obj is RelatorioIA {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+  const o = obj as Bruto;
+  if (!Array.isArray(o.achados_por_comodo) || o.achados_por_comodo.length > MAX_ACHADOS) return false;
 
-  for (const campo of ["resumo_executivo", "introducao", "metodologia", "conclusao"]) {
-    if (obj[campo] !== undefined && typeof obj[campo] !== "string") return false;
+  for (const campo of ['resumo_executivo', 'introducao', 'metodologia', 'conclusao']) {
+    if (o[campo] !== undefined && typeof o[campo] !== 'string') return false;
   }
-  for (const campo of ["nao_conformidades", "recomendacoes_gerais"]) {
-    if (obj[campo] !== undefined && !Array.isArray(obj[campo])) return false;
+  for (const campo of ['nao_conformidades', 'recomendacoes_gerais']) {
+    if (o[campo] !== undefined && !Array.isArray(o[campo])) return false;
   }
 
   // valida estrutura mínima por item
-  for (const c of obj.achados_por_comodo) {
-    if (!c || typeof c !== "object") return false;
-    if (typeof c.comodo !== "string") return false;
-    if (typeof c.quantidade !== "string") return false;
-    if (typeof c.descricao_tecnica !== "string") return false;
+  for (const item of o.achados_por_comodo as unknown[]) {
+    if (!item || typeof item !== 'object') return false;
+    const c = item as Bruto;
+    if (typeof c.comodo !== 'string') return false;
+    if (typeof c.quantidade !== 'string') return false;
+    if (typeof c.descricao_tecnica !== 'string') return false;
     if (!Array.isArray(c.pontos_atencao)) return false;
     if (!Array.isArray(c.recomendacoes)) return false;
-    if (!(c.severidade === null || (Number.isInteger(c.severidade) && c.severidade >= 0 && c.severidade <= 3))) return false;
-    if (typeof c.referencia_imagens !== "string") return false;
+    const sev = c.severidade;
+    if (!(sev === null || (Number.isInteger(sev) && (sev as number) >= 0 && (sev as number) <= 3))) return false;
+    if (typeof c.referencia_imagens !== 'string') return false;
   }
 
   return true;
 }
 
 /** Corta textos e listas longas da resposta (a IA não pode inflar o PDF). */
-function limitarTamanhos(json) {
-  const corta = (s) => (typeof s === "string" && s.length > MAX_TEXTO ? `${s.slice(0, MAX_TEXTO - 1)}…` : s);
-  const lista = (arr) => (Array.isArray(arr) ? arr.filter((x) => typeof x === "string").slice(0, MAX_ITENS).map(corta) : arr);
+function limitarTamanhos(json: RelatorioIA): RelatorioIA {
+  const corta = <T>(s: T): T => (typeof s === 'string' && s.length > MAX_TEXTO ? (`${s.slice(0, MAX_TEXTO - 1)}…` as T) : s);
+  const lista = (arr: unknown): string[] =>
+    Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string').slice(0, MAX_ITENS).map(corta) : [];
 
-  for (const campo of ["resumo_executivo", "introducao", "metodologia", "conclusao"]) json[campo] = corta(json[campo]);
-  for (const campo of ["nao_conformidades", "recomendacoes_gerais"]) json[campo] = lista(json[campo]);
-  if (Array.isArray(json.achados_por_comodo)) {
-    json.achados_por_comodo = json.achados_por_comodo.map((c) => ({
-      ...c,
-      comodo: corta(c.comodo),
-      quantidade: corta(c.quantidade),
-      descricao_tecnica: corta(c.descricao_tecnica),
-      referencia_imagens: corta(c.referencia_imagens),
-      pontos_atencao: lista(c.pontos_atencao),
-      recomendacoes: lista(c.recomendacoes),
-    }));
-  }
+  json.resumo_executivo = corta(json.resumo_executivo);
+  json.introducao = corta(json.introducao);
+  json.metodologia = corta(json.metodologia);
+  json.conclusao = corta(json.conclusao);
+  if (json.nao_conformidades !== undefined) json.nao_conformidades = lista(json.nao_conformidades);
+  if (json.recomendacoes_gerais !== undefined) json.recomendacoes_gerais = lista(json.recomendacoes_gerais);
+  json.achados_por_comodo = json.achados_por_comodo.map((c) => ({
+    ...c,
+    comodo: corta(c.comodo),
+    quantidade: corta(c.quantidade),
+    descricao_tecnica: corta(c.descricao_tecnica),
+    referencia_imagens: corta(c.referencia_imagens),
+    pontos_atencao: lista(c.pontos_atencao),
+    recomendacoes: lista(c.recomendacoes),
+  }));
   return json;
 }
 
-function extrairJsonSeguro(text) {
-  const t = String(text || "").trim();
+function extrairJsonSeguro(text: string): Bruto {
+  const t = String(text || '').trim();
   // caminho feliz
   try {
     return JSON.parse(t);
@@ -161,13 +198,13 @@ function extrairJsonSeguro(text) {
   }
 
   // tenta recortar do primeiro "{" ao último "}"
-  const start = t.indexOf("{");
-  const end = t.lastIndexOf("}");
+  const start = t.indexOf('{');
+  const end = t.lastIndexOf('}');
   if (start >= 0 && end > start) {
     return JSON.parse(t.slice(start, end + 1));
   }
 
-  throw new Error("IA não retornou JSON válido.");
+  throw new Error('IA não retornou JSON válido.');
 }
 
 /**
@@ -175,9 +212,9 @@ function extrairJsonSeguro(text) {
  * inválido. Se todas falharem, lança: quem chama usa o texto padrão (fallback) e registra no log;
  * a versão do relatório guarda `gerado_por_ia`, que serve de métrica de uso do fallback.
  */
-async function gerarRelatorioIA(context) {
+export async function gerarRelatorioIA(context: unknown): Promise<RelatorioIA> {
   const { tentativas } = config();
-  let ultimoErro;
+  let ultimoErro: unknown;
   for (let i = 1; i <= tentativas; i++) {
     try {
       return await tentarGerar(context);
@@ -188,53 +225,42 @@ async function gerarRelatorioIA(context) {
   throw ultimoErro;
 }
 
-async function tentarGerar(context) {
+async function tentarGerar(context: unknown): Promise<RelatorioIA> {
   const { modelo, timeoutMs } = config();
   const resp = await comTempoLimite(
     getAI().models.generateContent({
       model: modelo,
       contents: montarPrompt(context),
-      generationConfig: {
-        temperature: 0.2,
-        topP: 0.8,
-      },
+      // T3: no SDK @google/genai os parâmetros vão em `config` (antes iam em `generationConfig`, que era ignorado)
+      config: { temperature: 0.2, topP: 0.8 },
     }),
     timeoutMs,
   );
 
-  const text = (resp.text || "").trim();
-  const json = extrairJsonSeguro(text);
+  const json = extrairJsonSeguro((resp.text || '').trim());
 
   // limpeza: garantir que não aparece "Não informado" (por garantia)
-  const sanitizeString = (s) =>
-    typeof s === "string" && s.trim().toLowerCase() === "não informado" ? "" : s;
+  const limpa = (s: unknown) => (typeof s === 'string' && s.trim().toLowerCase() === 'não informado' ? '' : s);
+  const textos = (arr: unknown) =>
+    Array.isArray(arr) ? arr.map(limpa).filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
 
-  json.resumo_executivo = sanitizeString(json.resumo_executivo);
-  json.introducao = sanitizeString(json.introducao);
-  json.metodologia = sanitizeString(json.metodologia);
-  json.conclusao = sanitizeString(json.conclusao);
+  for (const campo of ['resumo_executivo', 'introducao', 'metodologia', 'conclusao']) json[campo] = limpa(json[campo]);
 
   if (Array.isArray(json.achados_por_comodo)) {
-    json.achados_por_comodo = json.achados_por_comodo.map((c) => ({
+    json.achados_por_comodo = (json.achados_por_comodo as Bruto[]).map((c) => ({
       ...c,
-      comodo: sanitizeString(c.comodo) || "",
-      quantidade: sanitizeString(c.quantidade) || "",
-      descricao_tecnica: sanitizeString(c.descricao_tecnica) || "",
-      referencia_imagens: sanitizeString(c.referencia_imagens) || "",
-      pontos_atencao: Array.isArray(c.pontos_atencao)
-        ? c.pontos_atencao.map(sanitizeString).filter((x) => x && x.trim())
-        : [],
-      recomendacoes: Array.isArray(c.recomendacoes)
-        ? c.recomendacoes.map(sanitizeString).filter((x) => x && x.trim())
-        : [],
+      comodo: limpa(c?.comodo) || '',
+      quantidade: limpa(c?.quantidade) || '',
+      descricao_tecnica: limpa(c?.descricao_tecnica) || '',
+      referencia_imagens: limpa(c?.referencia_imagens) || '',
+      pontos_atencao: textos(c?.pontos_atencao),
+      recomendacoes: textos(c?.recomendacoes),
     }));
   }
 
   if (!validarRelatorioJSON(json)) {
-    throw new Error("JSON do relatório não passou na validação.");
+    throw new Error('JSON do relatório não passou na validação.');
   }
 
   return limitarTamanhos(json);
 }
-
-module.exports = { gerarRelatorioIA, montarPrompt, validarRelatorioJSON, definirClienteIA, MODELO_PADRAO };

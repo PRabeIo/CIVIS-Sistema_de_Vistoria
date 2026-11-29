@@ -601,7 +601,13 @@ stateDiagram-v2
   - Testes: `backend/tests/saude-logs.test.ts` (3 novos, 220 no total). Verificado no servidor de dev: linha de log de uma requisição com query string (a query não aparece) e o `/health`.
 
 ### Trilha TypeScript
-- [x] T1 · [ ] T2 · [ ] T3 · [ ] T4 · [x] T5 · [ ] T6
+- [x] T1 · [ ] T2 · [x] T3 · [ ] T4 · [x] T5 · [ ] T6
+- Notas do T3:
+  - Os 12 `.js` que sobravam em `backend/src` viraram TypeScript: `app`, `server`, `config/db`, `utils/file.util`, as rotas `index`, `vistoria`, `imovel` e `vistoriador`, e os services `vistoria`, `imovel`, `empreendimento` e `relatorioAI`. Nenhum `.js` em `backend/src`; `npm run dev` roda `src/server.ts` e `npm start` continua `node dist/server.js`.
+  - Módulos carregados com `require` em código CommonJS (rotas, `app`, `db`) usam `export =`, como os já convertidos. Os erros antigos (`new Error` + `statusCode`) viraram `AppError` com o mesmo status e o mesmo código que o middleware já devolvia (`REGRA_DE_NEGOCIO`/`NAO_ENCONTRADO`); `db.begin` virou `emTransacao` (os tipos do postgres.js não deixam chamar `begin`).
+  - **Bug corrigido:** a chamada à IA mandava `generationConfig`, que o SDK `@google/genai` ignora; temperatura 0,2 e topP 0,8 agora vão em `config` (o relatório da IA fica menos variável). A resposta da IA ganhou tipo (`RelatorioIA`) e o `any` do gerador de PDF saiu.
+  - Docker: `scripts/migrate.js` carrega `src/config/db` com tsx e, com Node puro (imagem), o compilado em `dist/`; o Dockerfile não copia mais o `db.js` antigo. Verificado rodando `node scripts/migrate.js` numa pasta sem `src/` (igual à imagem) e subindo `node dist/server.js` e `tsx src/server.ts` (`/health` ok nos dois).
+  - 241 testes e cobertura (84% instruções, 88% linhas em `services`/`domain`) verdes.
 - Notas do T1:
   - TypeScript 6, `strict`, `allowJs` sem `checkJs`. Backend: `tsconfig.json` (checagem de `src`, `scripts` e `tests`) e `tsconfig.build.json` (`src` → `dist`). `nodemon` foi trocado por `tsx watch`.
   - O backend continua CommonJS em tempo de execução até o fim do T3. Os `.ts` usam sintaxe `import`/`export`, compilada para `require`.

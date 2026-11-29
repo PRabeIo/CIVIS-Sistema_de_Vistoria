@@ -12,6 +12,19 @@ const path = require('path');
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations');
 
+/**
+ * T3: `src/config/db` agora é TypeScript. Com tsx (npm run migrate, testes) carrega o fonte; com Node
+ * puro (imagem Docker: `node scripts/migrate.js`) o .ts não resolve e usa o compilado em dist/.
+ */
+function carregarDb() {
+  try {
+    return require('../src/config/db');
+  } catch (err) {
+    if (err.code !== 'MODULE_NOT_FOUND') throw err;
+    return require('../dist/config/db');
+  }
+}
+
 async function migrate(sql, { reset = false, log = console.log } = {}) {
   if (reset) {
     await sql.unsafe('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
@@ -46,7 +59,7 @@ async function migrate(sql, { reset = false, log = console.log } = {}) {
 module.exports = { migrate };
 
 if (require.main === module) {
-  const sql = require('../src/config/db');
+  const sql = carregarDb();
   const reset = process.argv.includes('--reset');
   if (reset && process.env.NODE_ENV === 'production') {
     console.error('--reset não é permitido com NODE_ENV=production');

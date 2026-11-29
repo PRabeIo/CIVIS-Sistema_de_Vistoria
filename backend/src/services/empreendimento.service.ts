@@ -1,30 +1,48 @@
-const db = require('../config/db');
-const { AppError } = require('../domain/erros');
+// T3: convertido para TypeScript.
+import db from '../config/db';
+import { emTransacao } from '../config/transacao';
+import { AppError } from '../domain/erros';
 
-async function criar({ nome, construtora, estado, cidade, cep, rua, anexos }) {
-  const [empreendimento] = await db`
+export interface Empreendimento {
+  idempreendimento: number;
+  nome: string;
+  construtora: string | null;
+  estado: string | null;
+  cidade: string | null;
+  cep: string | null;
+  rua: string | null;
+  anexos: string | null;
+  excluido_em: Date | null;
+}
+
+/** Campos enviados no cadastro/edição (null ou ausente = não informado). */
+export type DadosEmpreendimento = { [K in 'nome' | 'construtora' | 'estado' | 'cidade' | 'cep' | 'rua' | 'anexos']?: string | null };
+type Id = number | string;
+
+export async function criar({ nome, construtora, estado, cidade, cep, rua, anexos }: DadosEmpreendimento) {
+  const [empreendimento] = await db<Empreendimento[]>`
     INSERT INTO empreendimento (nome, construtora, estado, cidade, cep, rua, anexos)
-    VALUES (${nome}, ${construtora}, ${estado}, ${cidade}, ${cep}, ${rua}, ${anexos})
+    VALUES (${nome ?? null}, ${construtora ?? null}, ${estado ?? null}, ${cidade ?? null}, ${cep ?? null}, ${rua ?? null}, ${anexos ?? null})
     RETURNING *
   `;
   return empreendimento;
 }
 
-async function listar() {
-  const empreendimentos = await db`
+export async function listar() {
+  const empreendimentos = await db<Empreendimento[]>`
     SELECT * FROM empreendimento WHERE excluido_em IS NULL ORDER BY idempreendimento DESC
   `;
   return empreendimentos;
 }
 
-async function buscarPorId(id) {
-  const [empreendimento] = await db`
+export async function buscarPorId(id: Id): Promise<Empreendimento | undefined> {
+  const [empreendimento] = await db<Empreendimento[]>`
     SELECT * FROM empreendimento WHERE idempreendimento = ${id} AND excluido_em IS NULL
   `;
   return empreendimento; // pode vir undefined
 }
 
-async function listarImoveisDoEmpreendimento(idEmpreendimento) {
+export async function listarImoveisDoEmpreendimento(idEmpreendimento: Id) {
   const imoveis = await db`
     SELECT
       i.*,
@@ -55,8 +73,7 @@ async function listarImoveisDoEmpreendimento(idEmpreendimento) {
   return imoveis;
 }
 
-
-async function atualizar(id, { nome, construtora, estado, cidade, cep, rua, anexos }) {
+export async function atualizar(id: Id, { nome, construtora, estado, cidade, cep, rua, anexos }: DadosEmpreendimento) {
   const existente = await buscarPorId(id);
   if (!existente) return null;
 
@@ -76,8 +93,8 @@ async function atualizar(id, { nome, construtora, estado, cidade, cep, rua, anex
 }
 
 /** D2: exclusão lógica; 409 se ainda há imóveis ativos no empreendimento. */
-async function deletar(id) {
-  return db.begin(async (tx) => {
+export async function deletar(id: Id): Promise<boolean> {
+  return emTransacao(async (tx) => {
     const [emp] = await tx`
       SELECT idempreendimento FROM empreendimento
       WHERE idempreendimento = ${id} AND excluido_em IS NULL
@@ -97,11 +114,3 @@ async function deletar(id) {
   });
 }
 
-module.exports = {
-  criar,
-  listar,
-  buscarPorId,
-  listarImoveisDoEmpreendimento,
-  atualizar,
-  deletar,
-};

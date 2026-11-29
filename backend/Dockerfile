@@ -14,8 +14,8 @@ COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/migrations ./migrations
+# migrate.js usa dist/config/db (src/ é TypeScript e não vai para a imagem)
 COPY --from=build /app/scripts/migrate.js ./scripts/migrate.js
-COPY --from=build /app/src/config/db.js ./src/config/db.js
 # storage local (STORAGE_DRIVER=local) e avatares/imagens públicas
 RUN mkdir -p storage uploads/clientes uploads/funcionarios uploads/empreendimentos && chown -R node:node storage uploads
 USER node

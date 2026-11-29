@@ -1,10 +1,10 @@
-const express = require('express');
-const router = express.Router();
+import { Router } from 'express';
+import * as coletaController from '../controllers/coleta.controller';
+import * as vistoriaController from '../controllers/vistoria.controller';
+import { apenasAdmin, apenasCliente, apenasVistoriador } from '../middlewares/role.middleware';
+import { IMAGENS_PDF, uploadImagemEmMemoria } from '../utils/upload';
 
-const vistoriaController = require('../controllers/vistoria.controller');
-const coletaController = require('../controllers/coleta.controller');
-const { uploadImagemEmMemoria, IMAGENS_PDF } = require('../utils/upload');
-const { apenasAdmin, apenasVistoriador, apenasCliente } = require('../middlewares/role.middleware');
+const router = Router();
 
 /**
  * CLIENTE
@@ -67,6 +67,4 @@ router.get('/:idvistoria/eventos', vistoriaController.eventos);
 router.get('/:idvistoria/fotos/:idfoto', coletaController.verFoto);
 router.get('/:idvistoria', vistoriaController.buscarPorId);
 
-
-
-module.exports = router;
+export = router;

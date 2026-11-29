@@ -98,7 +98,7 @@ describe('R4: IA configurável, com tempo limite e novas tentativas', () => {
 
   it('textos longos da IA são cortados', async () => {
     iaFalsa([JSON.stringify({ ...RESPOSTA_OK, conclusao: 'x'.repeat(10_000) })]);
-    expect((await gerarRelatorioIA({})).conclusao.length).toBeLessThanOrEqual(4000);
+    expect((await gerarRelatorioIA({})).conclusao?.length).toBeLessThanOrEqual(4000);
   });
 });
 

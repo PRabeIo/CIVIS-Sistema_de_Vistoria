@@ -13,7 +13,7 @@ import { emTransacao, type Executor } from '../config/transacao';
 import { AppError } from '../domain/erros';
 import { sanitizarTextoParaIA } from '../domain/textoIA';
 import { STATUS, verificarTransicao, type Ator, type StatusVistoria } from '../domain/vistoriaStatus';
-import { gerarRelatorioIA } from './relatorioAI.service';
+import { gerarRelatorioIA, type AchadoComodo, type RelatorioIA } from './relatorioAI.service';
 import * as storage from './storage.service';
 import { registrarEvento, transicionar } from './transicao.service';
 
@@ -59,8 +59,6 @@ interface Foto {
 interface ArquivoEnviado extends Foto {
   fieldname: string;
 }
-// TODO(ts): tipar o JSON devolvido pela IA (relatorioAI.service ainda é JS)
-type RelatorioIA = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 interface Detalhes {
   status: StatusVistoria;
@@ -162,7 +160,7 @@ function renderizarRelatorioIAPdf(doc: PDFKit.PDFDocument, rel: RelatorioIA): vo
   escreverSecao(doc, 'Introdução', rel.introducao);
   escreverSecao(doc, 'Metodologia', rel.metodologia);
 
-  const lista: RelatorioIA[] = Array.isArray(rel.achados_por_comodo) ? rel.achados_por_comodo : [];
+  const lista: AchadoComodo[] = Array.isArray(rel.achados_por_comodo) ? rel.achados_por_comodo : [];
   if (lista.length > 0) {
     doc.addPage();
     doc.fontSize(13).text('Achados por Cômodo', { underline: true });

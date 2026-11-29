@@ -1,21 +1,29 @@
-const db = require('../config/db');
-const { AppError } = require('../domain/erros');
-const { criarVistoria, cancelarNaoIniciadas } = require('./transicao.service');
-const { aposAcao } = require('./notificacao.service');
+// T3: convertido para TypeScript.
+import db from '../config/db';
+import { emTransacao } from '../config/transacao';
+import type { Ator } from '../domain/vistoriaStatus';
+import { AppError } from '../domain/erros';
+import { criarVistoria, cancelarNaoIniciadas } from './transicao.service';
+import { aposAcao } from './notificacao.service';
 
-function badRequest(msg) {
-  const err = new Error(msg);
-  err.statusCode = 400;
-  return err;
+type Id = number | string;
+interface DadosImovel {
+  descricao: string;
+  bloco?: string | null;
+  numero: string;
 }
+
+const badRequest = (msg: string) => new AppError(400, 'REGRA_DE_NEGOCIO', msg);
 
 
 /**
  * Cria um imóvel e imediatamente cria uma vistoria vinculada a ele
  * com status "Aguardando Agendamento da Vistoria".
  */
-/** @param {any} dados @param {{ sub: number, papel: any } | null} [ator] quem criou (vai para o histórico) */
-async function criarImovelComVistoria({ descricao, bloco, numero, idcliente, idempreendimento }, ator = null) {
+export async function criarImovelComVistoria(
+  { descricao, bloco, numero, idcliente, idempreendimento }: DadosImovel & { idcliente: Id; idempreendimento: Id },
+  ator: Ator | null = null,
+) {
   // F4: a vistoria criada junto com o imóvel é a de entrega
   if (!descricao || !numero || !idcliente || !idempreendimento) {
     throw badRequest('Campos obrigatórios faltando.');
@@ -28,7 +36,7 @@ async function criarImovelComVistoria({ descricao, bloco, numero, idcliente, ide
     throw badRequest('IDs inválidos.');
   }
 
-  const criado = await db.begin(async (tx) => {
+  const criado = await emTransacao(async (tx) => {
     // D2: não cadastra imóvel em empreendimento ou para cliente excluído
     const [ok] = await tx`
       SELECT 1 FROM empreendimento e, usuario u
@@ -55,7 +63,7 @@ async function criarImovelComVistoria({ descricao, bloco, numero, idcliente, ide
   return criado;
 }
 
-async function listarPorEmpreendimento(empreendimentoid) {
+export async function listarPorEmpreendimento(empreendimentoid: Id) {
   const id = Number(empreendimentoid);
   if (Number.isNaN(id)) throw badRequest('ID inválido.');
 
@@ -68,7 +76,7 @@ async function listarPorEmpreendimento(empreendimentoid) {
   return imoveis;
 }
 
-async function listarOrfaosSemVistoria(empreendimentoid) {
+export async function listarOrfaosSemVistoria(empreendimentoid: Id) {
   const id = Number(empreendimentoid);
   if (Number.isNaN(id)) throw badRequest('ID inválido.');
 
@@ -86,7 +94,7 @@ async function listarOrfaosSemVistoria(empreendimentoid) {
   return imoveis;
 }
 
-async function listarTodosComDados() {
+export async function listarTodosComDados() {
   const imoveis = await db`
     SELECT 
       i.idimovel, i.descricao, i.bloco, i.numero,
@@ -112,7 +120,7 @@ async function listarTodosComDados() {
   return imoveis;
 }
 
-async function listarVistoriasDosImoveisDoCliente(idcliente) {
+export async function listarVistoriasDosImoveisDoCliente(idcliente: Id) {
   const id = Number(idcliente);
   if (Number.isNaN(id)) throw badRequest('ID inválido.');
 
@@ -135,7 +143,7 @@ async function listarVistoriasDosImoveisDoCliente(idcliente) {
   return vistorias;
 }
 
-async function atualizarImovel(idimovel, { descricao, bloco, numero, idempreendimento }) {
+export async function atualizarImovel(idimovel: Id, { descricao, bloco, numero, idempreendimento }: { [K in keyof DadosImovel]?: string | null } & { idempreendimento?: Id | null }) {
   const id = Number(idimovel);
   if (Number.isNaN(id)) throw badRequest('ID do imóvel inválido.');
 
@@ -164,7 +172,7 @@ async function atualizarImovel(idimovel, { descricao, bloco, numero, idempreendi
   return atualizado;
 }
 
-async function listarDisponiveisParaAgendamento(idcliente) {
+export async function listarDisponiveisParaAgendamento(idcliente: Id) {
   const id = Number(idcliente);
   if (Number.isNaN(id)) throw badRequest('ID inválido.');
 
@@ -192,7 +200,7 @@ async function listarDisponiveisParaAgendamento(idcliente) {
   return imoveis;
 }
 
-async function listarMeusImoveis(idcliente) {
+export async function listarMeusImoveis(idcliente: Id) {
   const id = Number(idcliente);
   if (Number.isNaN(id)) throw badRequest('ID inválido.');
 
@@ -240,7 +248,7 @@ async function listarMeusImoveis(idcliente) {
   `;
 }
 
-async function buscarMeuImovelPorId(idcliente, idimovel) {
+export async function buscarMeuImovelPorId(idcliente: Id, idimovel: Id) {
   const idc = Number(idcliente);
   const idi = Number(idimovel);
 
@@ -287,7 +295,7 @@ async function buscarMeuImovelPorId(idcliente, idimovel) {
 }
 
 /** Admin: um imóvel com o nome do empreendimento e do cliente. */
-async function buscarPorId(idimovel) {
+export async function buscarPorId(idimovel: Id) {
   const [row] = await db`
     SELECT i.*, e.nome AS nomeempreendimento, c.nome AS nomecliente
     FROM imovel i
@@ -302,10 +310,9 @@ async function buscarPorId(idimovel) {
  * B6 + D2: exclusão lógica do imóvel. As vistorias que ainda não começaram (aguardando agendamento ou
  * agendadas) são canceladas, com evento no histórico; se alguma já começou e não terminou, responde
  * 409 (conclua ou decida a vistoria antes). Vistorias antigas continuam visíveis no histórico.
- * @param {number} idimovel @param {{ sub: number, papel: any } | null} [ator]
  */
-async function deletarImovel(idimovel, ator = null) {
-  return db.begin(async (tx) => {
+export async function deletarImovel(idimovel: Id, ator: Ator | null = null) {
+  return emTransacao(async (tx) => {
     const [imovel] = await tx`
       SELECT idimovel FROM imovel WHERE idimovel = ${idimovel} AND excluido_em IS NULL FOR UPDATE`;
     if (!imovel) return false;
@@ -324,22 +331,9 @@ async function deletarImovel(idimovel, ator = null) {
       );
     }
 
-    await cancelarNaoIniciadas(tx, idimovel, ator, 'Imóvel excluído.');
+    await cancelarNaoIniciadas(tx, Number(idimovel), ator, 'Imóvel excluído.');
     await tx`UPDATE imovel SET excluido_em = now() WHERE idimovel = ${idimovel}`;
     return true;
   });
 }
 
-module.exports = {
-  buscarPorId,
-  deletarImovel,
-  criarImovelComVistoria,
-  listarPorEmpreendimento,
-  listarOrfaosSemVistoria,
-  listarTodosComDados,
-  listarVistoriasDosImoveisDoCliente,
-  atualizarImovel,
-  listarDisponiveisParaAgendamento,
-  listarMeusImoveis,
-  buscarMeuImovelPorId,
-};
