@@ -493,7 +493,7 @@ stateDiagram-v2
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
-- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [ ] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
 
 - Notas do U1:
   - **Feito:** `src/ui/` em TypeScript: `tokens.css` (cores da marca e de estado com contraste AA, tipografia, espaço de 4 px, raio, sombra e foco visível), `ui.css` (só tokens) e os componentes `Button` (variantes), `Badge`/`StatusBadge` (cor por status da vistoria, tabela única em `statusVistoria.ts`, mesmos status do backend), `Card`, `PageHeader`, `EmptyState`, `ConfirmDialog` (Esc/clique fora cancelam, foco no Cancelar, opção de digitar o nome para liberar exclusões destrutivas, U3) e `ToastProvider`/`useToast` (envolve o app em `main.jsx`). Os testes do front passaram a aceitar `.ts/.tsx`.
@@ -545,6 +545,12 @@ stateDiagram-v2
   - **Fechamento:** Editar Imóvel (exclusão com `ConfirmDialog`, `Skeleton` no carregamento) e Cadastrar Empreendimento (CEP preenche estado/cidade/rua; estado, cidade e rua exigidos pela tela, CEP opcional) migrados. Os três "Editar perfil" (cliente, admin, vistoriador), cópias de ~440 linhas que só mudavam a URL, viraram `components/FormularioPerfil` (~250 linhas): dados e senha em dois formulários, telefone opcional como no backend (a tela antiga exigia), senha atual errada (`SENHA_INCORRETA`) aparece no campo, e o vistoriador recebe o card da assinatura por `extra`.
   - Testes do fechamento: `FormularioPerfil.test.tsx`, `CadastrarEmpreendimento.test.jsx`, `EditarImovel.test.jsx` e regras novas em `regras.test.ts` (100 no front). Verificado no navegador: senha atual errada no perfil do vistoriador e CEP 01001-000 no cadastro de empreendimento.
   - Testes: `mascaras.test.ts`, `regras.test.ts`, `cep.test.ts`, `FormularioPessoa.test.tsx`, `CadastroLogin.test.jsx` os do agendamento e `CadastrarImovel.test.jsx` (28 novos, 91 no front). Verificado no navegador: erros por campo no Cadastrar Cliente e CEP 01001-000 preenchendo SP / São Paulo / Praça da Sé.
+
+- Notas do U6:
+  - **Backend:** `GET /vistorias` (admin) agora filtra, busca e pagina no banco: `status`, `idempreendimento`, `vistoriador` (id ou `pool` = sem vistoriador), `de`/`ate` (dia da data agendada no fuso de Brasília, `APP_TIMEZONE`), `busca` (cliente, empreendimento, unidade, vistoriador ou nº da vistoria; `%` e `_` literais), `pagina`/`porPagina` (até 100). Resposta `{ itens, total, pagina, porPagina }` (antes era um array com tudo). `GET /vistorias/painel` devolve as contagens: aguardando agendamento, agendadas hoje e nos próximos 7 dias, em andamento, aguardando validação, rejeitadas e em análise do admin. Código em `services/painel.service.ts`; o `listarTodas` antigo saiu.
+  - **Front:** `HomeAdm/Painel/PainelAdmin.tsx` é a home do admin (no lugar da Home estática e de "Vistorias agendadas", que foram apagadas; o menu troca "Home" + "Vistorias" por "Painel"). Indicadores clicáveis filtram a lista; filtros por status, empreendimento, vistoriador (ou sem vistoriador) e período; busca espera parar de digitar; paginação de 20. Os filtros ficam na URL e o "Voltar" do detalhe da vistoria volta para a lista filtrada (antes ia sempre para `/home`). O aviso do F2 (vistorias esperando análise) continua no topo.
+  - CSS: `painel.css` só com tokens; para caber no orçamento do U2, saíram as regras da Home antiga e classes sem uso (`form-dica`, `form-erro`, `full-width-field`, `lista-sub`).
+  - Testes: `backend/tests/painel.test.ts` (5: paginação, filtros, fuso de Brasília às 23h30, busca literal, validação e permissão, indicadores) e `PainelAdmin.test.tsx` (4). 235 no backend, 104 no front. Verificado no navegador (desktop e 375 px): indicador filtrando, busca na URL, voltar do detalhe mantendo o filtro.
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10

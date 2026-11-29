@@ -2,8 +2,7 @@ import { ROTAS } from "../rotas";
 
 export const NAV_BY_TIPO = {
   admin: [
-    { label: "Home", to: ROTAS.home },
-    { label: "Vistorias", to: ROTAS.admin.vistorias },
+    { label: "Painel", to: ROTAS.home }, // U6: o painel é a home do admin
     { label: "Empreendimentos", to: ROTAS.admin.empreendimentos },
     { label: "Funcionários", to: ROTAS.admin.funcionarios },
     { label: "Clientes", to: ROTAS.admin.clientes },

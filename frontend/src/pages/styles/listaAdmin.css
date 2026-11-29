@@ -222,8 +222,3 @@
     width: 100%;
   }
 }
-
-.lista-admin .lista-sub {
-  display: block;
-  color: var(--cor-texto-fraco);
-}

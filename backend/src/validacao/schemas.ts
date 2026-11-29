@@ -1,7 +1,7 @@
 // S9: schemas de entrada por rota. Os controllers chamam `validar(schema, req.body | req.params | req.query)`.
 import { z } from 'zod';
 import { OBSERVACAO_MAX } from '../domain/textoIA';
-import { TIPOS_VISTORIA } from '../domain/vistoriaStatus';
+import { STATUS_VISTORIA, TIPOS_VISTORIA } from '../domain/vistoriaStatus';
 import { cpf, email, id, opcional, senha, telefone, texto } from './comum';
 
 // ---------- Auth / usuários ----------
@@ -134,6 +134,22 @@ export const vistoriaAtualizacaoAdmin = z.object({
   observacoes: opcional(z.string().max(5000)),
   observacoesgerais: opcional(z.string().max(5000)),
 });
+
+/** U6: filtros, busca e paginação da lista de vistorias do admin (GET /vistorias?...). */
+const dataDia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Data inválida. Use AAAA-MM-DD.' });
+export const filtrosVistorias = z
+  .object({
+    status: opcional(z.enum(STATUS_VISTORIA, { error: 'Status inválido.' })),
+    idempreendimento: opcional(id('Empreendimento')),
+    // "pool" = sem vistoriador atribuído
+    vistoriador: opcional(z.union([z.literal('pool'), id('Vistoriador')])),
+    de: opcional(dataDia),
+    ate: opcional(dataDia),
+    busca: opcional(z.string().trim().max(100, { error: 'Busca muito longa.' })),
+    pagina: opcional(z.coerce.number().int().min(1, { error: 'Página inválida.' })).default(1),
+    porPagina: opcional(z.coerce.number().int().min(1).max(100, { error: 'Use no máximo 100 por página.' })).default(20),
+  })
+  .refine((f) => !f.de || !f.ate || f.de <= f.ate, { path: ['ate'], error: 'A data final deve ser depois da inicial.' });
 
 // ---------- Imóvel ----------
 

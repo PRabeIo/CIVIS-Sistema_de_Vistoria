@@ -16,6 +16,9 @@ export const chaves = {
   clientes: ["clientes"],
   funcionarios: ["funcionarios"],
   empreendimentos: ["empreendimentos"],
+  vistoriadores: ["vistoriadores"],
+  painel: ["painel"],
+  vistorias: ["vistorias"],
 } as const satisfies Record<string, QueryKey>;
 
 /** Um QueryClient por app (e um novo por teste). Erro de carregamento vira toast, com a mensagem da tela. */
@@ -50,6 +53,8 @@ export const useFuncionarios = () =>
   useLista<any>(chaves.funcionarios, "/funcionarios", "Não foi possível carregar os funcionários.");
 export const useEmpreendimentos = () =>
   useLista<any>(chaves.empreendimentos, "/empreendimentos", "Não foi possível carregar os empreendimentos.");
+export const useVistoriadores = () =>
+  useLista<{ idvistoriador: number; nome: string }>(chaves.vistoriadores, "/vistoriadores", "Não foi possível carregar os vistoriadores.");
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** Marca a lista como desatualizada e busca de novo (depois de criar, editar ou excluir). */

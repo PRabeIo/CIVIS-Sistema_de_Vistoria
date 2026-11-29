@@ -23,7 +23,6 @@ export const ROTAS = {
     imoveis: "/imoveis",
     cadastrarImovel: "/cadastrar-imovel",
     editarImovel: (id = ":id") => `/editar-imovel/${id}`,
-    vistorias: "/vistorias-agendadas",
     vistoriaDetalhes: (id = ":id") => `/vistoria-detalhes/${id}`,
     perfil: "/admin/perfil",
     editarPerfil: "/admin/editar-perfil",

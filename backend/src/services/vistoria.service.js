@@ -42,26 +42,6 @@ async function listarDoImovel(idimovel) {
   `;
 }
 
-/** Admin: todas as vistorias com cliente, imóvel, empreendimento e vistoriador (B7). */
-async function listarTodas() {
-  return db`
-    SELECT
-      v.idvistoria, v.idcliente, v.idimovel, v.idvistoriador, v.status, v.tipo,
-      v.dataagendada, v.datahorainicio, v.datahorafim,
-      CASE WHEN v.relatorio_arquivo IS NOT NULL THEN '/vistorias/' || v.idvistoria || '/relatorio' END AS relatorio_url,
-      c.nome AS nomecliente,
-      i.descricao, i.bloco, i.numero,
-      e.nome AS nomeempreendimento,
-      f.nome AS nomevistoriador
-    FROM vistoria v
-    LEFT JOIN cliente c ON c.idcliente = v.idcliente
-    LEFT JOIN imovel i ON i.idimovel = v.idimovel
-    LEFT JOIN empreendimento e ON e.idempreendimento = i.idempreendimento
-    LEFT JOIN funcionario f ON f.id = v.idvistoriador
-    ORDER BY COALESCE(v.dataagendada, v.datahorainicio) DESC NULLS LAST, v.idvistoria DESC
-  `;
-}
-
 async function buscarPorId(idvistoria) {
   const id = Number(idvistoria);
   if (Number.isNaN(id)) {
@@ -549,7 +529,6 @@ async function listarDisponiveisVistoriador() {
 module.exports = {
   novaParaImovel,
   listarDoImovel,
-  listarTodas,
   buscarPorId,
   buscarPorIdComAcesso,
 

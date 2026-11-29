@@ -250,7 +250,7 @@ function VistoriaDetalhes() {
         <HistoricoVistoria idvistoria={id} versao={versao} />
 
         <div className="bottom-actions">
-          <button onClick={() => navigate("/home")} className="ui-botao ui-botao--secundario">
+          <button onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/home"))} className="ui-botao ui-botao--secundario">
             Voltar
           </button>
           {vistoriaDetalhes.acoes?.includes("cancelar") ? (

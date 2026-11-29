@@ -35,7 +35,6 @@
   gap: var(--espaco-4);
 }
 
-.form-admin .full-width-field,
 .form-admin .form-section-title {
   grid-column: 1 / -1;
 }
@@ -219,16 +218,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--espaco-4);
-}
-
-.form-admin .form-dica,
-.form-admin .form-erro {
-  font-size: var(--texto-sm);
-  color: var(--cor-texto-fraco);
-}
-
-.form-admin .form-erro {
-  color: var(--cor-perigo);
 }
 
 .form-admin .form-secao {

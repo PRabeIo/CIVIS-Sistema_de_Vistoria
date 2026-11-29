@@ -10,7 +10,7 @@ import CadastroLogin from "./pages/Cadastro/CadastroLogin";
 import Legal from "./pages/Legal/Legal";
 
 // Home de cada tipo de usuário
-import HomeAdm from "./pages/HomeAdm/Home";
+import PainelAdmin from "./pages/HomeAdm/Painel/PainelAdmin";
 import HomeCliente from "./pages/HomeCliente/HomeCliente";
 import HomeVistoriador from "./pages/HomeVistoriador/Home";
 
@@ -23,7 +23,6 @@ import CadastrarEmpreendimento from "./pages/HomeAdm/Empreendimentos/CadastroEmp
 import Imoveis from "./pages/HomeAdm/Imoveis/Imoveis";
 import CadastrarImovel from "./pages/HomeAdm/Imoveis/CadastrarImovel/CadastrarImovel";
 import EditarImovel from "./pages/HomeAdm/Imoveis/EditarImovel/EditarImovel";
-import VistoriasAgendadas from "./pages/HomeAdm/Vistorias/VistoriaAgendadas/VistoriasAgendadas";
 import Clientes from "./pages/HomeAdm/Clientes/Clientes";
 import CadastrarCliente from "./pages/HomeAdm/Clientes/CadastrarCliente/CadastrarCliente";
 import EditarCliente from "./pages/HomeAdm/Clientes/EditarCliente/EditarCliente";
@@ -52,7 +51,7 @@ import { EsqueciSenha, RedefinirSenha } from "./pages/Login/RecuperarSenha";
 /** A home muda conforme o papel. */
 function HomePorPapel() {
   const { usuario } = useAuth();
-  if (usuario?.tipo === "admin") return <HomeAdm />;
+  if (usuario?.tipo === "admin") return <PainelAdmin />; // U6
   if (usuario?.tipo === "cliente") return <HomeCliente />;
   if (usuario?.tipo === "vistoriador") return <HomeVistoriador />;
   return <Navigate to={ROTAS.login} replace />;
@@ -88,7 +87,6 @@ function App() {
               <Route path={ROTAS.admin.imoveis} element={<Imoveis />} />
               <Route path={ROTAS.admin.cadastrarImovel} element={<CadastrarImovel />} />
               <Route path={ROTAS.admin.editarImovel()} element={<EditarImovel />} />
-              <Route path={ROTAS.admin.vistorias} element={<VistoriasAgendadas />} />
               <Route path={ROTAS.admin.vistoriaDetalhes()} element={<VistoriaDetalhes />} />
               <Route path={ROTAS.admin.perfil} element={<PerfilAdministrador />} />
               <Route path={ROTAS.admin.editarPerfil} element={<EditarPerfilAdministrador />} />

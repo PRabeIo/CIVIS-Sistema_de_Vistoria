@@ -1,0 +1,112 @@
+/* U6: painel do administrador (só tokens do design system). */
+.painel-admin {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--espaco-5) var(--espaco-4) var(--espaco-6);
+}
+
+.painel-topo h1 {
+  margin: 0;
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-xl);
+}
+
+.painel-topo p {
+  margin: var(--espaco-1) 0 var(--espaco-4);
+  color: var(--cor-texto-suave);
+}
+
+.painel-aviso {
+  margin: 0 0 var(--espaco-4);
+  padding: var(--espaco-3) var(--espaco-4);
+  border: 1px solid var(--cor-perigo);
+  border-radius: var(--raio-md);
+  background: var(--cor-perigo-fundo);
+  color: var(--cor-perigo);
+}
+
+.painel-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--espaco-3);
+  margin-bottom: var(--espaco-5);
+}
+
+.painel-indicador {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+  padding: var(--espaco-3) var(--espaco-4);
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--cor-neutro);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.painel-indicador:focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.painel-indicador[aria-pressed="true"] {
+  background: var(--cor-primaria-clara);
+  border-color: var(--cor-primaria);
+}
+
+.painel-indicador--info { border-left-color: var(--cor-info); }
+.painel-indicador--alerta { border-left-color: var(--cor-alerta); }
+.painel-indicador--perigo { border-left-color: var(--cor-perigo); }
+
+.painel-indicador__valor {
+  color: var(--cor-texto);
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-forte);
+}
+
+.painel-indicador__rotulo {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.painel-lista {
+  padding: var(--espaco-4);
+  border-radius: var(--raio-lg);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-sm);
+}
+
+.painel-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--espaco-3);
+  align-items: end;
+  margin-bottom: var(--espaco-3);
+}
+
+.painel-filtros .ui-grupo:first-child {
+  grid-column: 1 / -1;
+}
+
+.painel-total,
+.painel-sub {
+  margin: 0 0 var(--espaco-2);
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.painel-sub { display: block; margin: 0; }
+
+.painel-pool {
+  color: var(--cor-alerta);
+}
+
+.painel-paginacao {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-4);
+}

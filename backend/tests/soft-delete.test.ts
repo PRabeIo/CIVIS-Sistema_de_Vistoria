@@ -71,7 +71,8 @@ describe('D2: empreendimento', () => {
     const v = await request(app).get(`/api/vistorias/${idvistoria}`).set(bearer(admin));
     expect(v.status).toBe(200);
     expect(v.body).toMatchObject({ nomeempreendimento: 'Emp D2', status: STATUS.finalizada });
-    expect(ids(await request(app).get('/api/vistorias').set(bearer(admin)), 'idvistoria')).toContain(idvistoria);
+    const lista = await request(app).get(`/api/vistorias?busca=${idvistoria}`).set(bearer(admin));
+    expect(lista.body.itens.map((x: { idvistoria: number }) => x.idvistoria)).toContain(idvistoria);
   });
 
   it('não cadastra imóvel em empreendimento excluído (400)', async () => {

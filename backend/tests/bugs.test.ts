@@ -114,7 +114,7 @@ describe('B7: listagem de vistorias do admin', () => {
     const v = await novaVistoria(id, 'Vistoria Agendada');
     const res = await request(app).get('/api/vistorias').set(bearer(admin));
     expect(res.status).toBe(200);
-    const item = res.body.find((x: { idvistoria: number }) => x.idvistoria === v);
+    const item = res.body.itens.find((x: { idvistoria: number }) => x.idvistoria === v);
     expect(item).toMatchObject({ status: 'Vistoria Agendada', nomecliente: USUARIOS_SEED.cliente.nome, numero: '1' });
     expect(item.nomeempreendimento).toBeTruthy();
     expect(item).not.toHaveProperty('relatorio_arquivo');

@@ -28,7 +28,8 @@ router.put('/:idvistoria/finalizar', apenasVistoriador, vistoriaController.final
 /**
  * ADMIN
  */
-router.get('/', apenasAdmin, vistoriaController.listar);
+router.get('/', apenasAdmin, vistoriaController.listar); // U6: filtros e paginação
+router.get('/painel', apenasAdmin, vistoriaController.painel); // U6: indicadores
 router.post('/', apenasAdmin, vistoriaController.criarParaImovel); // F4
 router.put('/:idvistoria/cancelar', apenasAdmin, vistoriaController.cancelar);
 router.put('/:idvistoria/pedir-revisao', apenasAdmin, vistoriaController.pedirRevisao);

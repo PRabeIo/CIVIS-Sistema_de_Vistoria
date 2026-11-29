@@ -1,6 +1,7 @@
 // F1: as ações de status passam pela máquina de estados (domain/vistoriaStatus + transicao.service).
 import type { Request, Response } from 'express';
 import { acoesDisponiveis, type VistoriaEstado } from '../domain/vistoriaStatus';
+import * as painelService from '../services/painel.service';
 import * as relatorioService from '../services/relatorio.service';
 import * as storage from '../services/storage.service';
 import * as vistoriaService from '../services/vistoria.service';
@@ -11,8 +12,14 @@ import { ou404, usuarioDe } from './_http';
 const params = paramsId('idvistoria', 'ID da vistoria');
 const idDe = (req: Request) => validar(params, req.params).idvistoria;
 
-export async function listar(_req: Request, res: Response) {
-  return res.status(200).json(await vistoriaService.listarTodas());
+/** U6: GET /vistorias (admin) — filtros, busca e paginação. Resposta: { itens, total, pagina, porPagina }. */
+export async function listar(req: Request, res: Response) {
+  return res.status(200).json(await painelService.listarVistorias(validar(schemas.filtrosVistorias, req.query)));
+}
+
+/** U6: GET /vistorias/painel (admin) — contagens do painel. */
+export async function painel(_req: Request, res: Response) {
+  return res.status(200).json(await painelService.indicadores());
 }
 
 /** Detalhe da vistoria + `acoes`: o que o usuário pode fazer agora (a tela mostra só esses botões). */
