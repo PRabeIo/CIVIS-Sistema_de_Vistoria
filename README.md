@@ -1,10 +1,12 @@
 # CIVIS – Sistema de Vistorias Imobiliárias
 
+[![CI](https://github.com/PRabeIo/CIVIS-Sistema_de_Vistoria/actions/workflows/ci.yml/badge.svg)](https://github.com/PRabeIo/CIVIS-Sistema_de_Vistoria/actions/workflows/ci.yml)
+
 Sistema web full-stack para gerenciamento completo de vistorias imobiliárias, com autenticação por perfil, controle de fluxo de vistoria e geração de relatórios técnicos por IA.
 
 Desenvolvido com foco em organização, rastreabilidade e automação do processo de vistoria entre administradores, clientes e vistoriadores.
 
-> O projeto está em reformulação para virar produto. O andamento está em [Planning.md](Planning.md).
+> Projeto em evolução para virar produto; ainda não está publicado. O andamento está em [Planning.md](Planning.md).
 
 ## Sumário
 
@@ -43,35 +45,38 @@ O CIVIS resolve esse problema por meio de uma plataforma digital que centraliza 
 - Relatórios técnicos gerados com IA
 - Controle completo de status
 
-O sistema segue arquitetura full-stack desacoplada com API REST, autenticação stateless via JWT e armazenamento de relatórios em nuvem (Supabase Storage).
+O sistema segue arquitetura full-stack desacoplada com API REST, sessões revogáveis em cookies httpOnly e armazenamento privado de relatórios (local em dev, Supabase Storage em produção).
 
 ---
 
 ## Prints do Sistema
 
-### Tela de Login
-![Login](prints/login.png)
+Telas com dados fictícios (`npm run seed:dev`).
 
-### Tela Inicial do Vistoriador
-![Vistoriador](prints/perfil-usuario.png)
+### Painel do administrador
+![Painel do administrador com indicadores e lista de vistorias](prints/admin-painel.jpg)
 
-### Tela de Perfil do Cliente
-![Perfil](prints/vistoriador.png)
+### Imóveis do cliente, com o próximo passo de cada um
+![Cards dos imóveis do cliente](prints/cliente-imoveis.jpg)
 
-### Tela de Gestão de Empreendimentos
-![Empreendimentos](prints/gestao-empreendimentos.png)
+### Detalhe da vistoria (validação do relatório)
+![Detalhe de uma vistoria aguardando validação](prints/vistoria-detalhe.jpg)
 
-### Tela de Agendamento de Vistoria
-![Agendar](prints/agendar-vistoria.png)
+### Agenda do vistoriador
+![Agenda do vistoriador](prints/vistoriador-agenda.jpg)
 
-### Tela de Detalhes da Vistoria
-![Detalhes](prints/detalhes-vistoria.png)
+### Coleta em campo, no celular
+<img src="prints/vistoriador-coleta-celular.jpg" alt="Coleta em campo no celular" width="320">
 
-### Tela de Criação dos Relatórios
-![Relatório](prints/criar-relatorio.png)
+### Agendamento pelo cliente
+![Formulário de agendamento](prints/cliente-agendar.jpg)
 
-### Tela de Validação da Vistoria
-![Validação](prints/validar-vistoria.png)
+### Gestão de empreendimentos
+![Lista de empreendimentos](prints/admin-empreendimentos.jpg)
+
+### Página inicial e login
+![Página inicial](prints/pagina-inicial.jpg)
+![Tela de login](prints/login.jpg)
 
 ---
 
@@ -415,8 +420,8 @@ GEMINI_API_KEY=SUA_CHAVE_AQUI
 
 1. Clonar repositório
 ```bash
-git clone LINK_DO_REPOSITORIO
-cd CIVIS
+git clone https://github.com/PRabeIo/CIVIS-Sistema_de_Vistoria.git
+cd CIVIS-Sistema_de_Vistoria
 ``` 
 
 2. Banco de dados (Docker)
@@ -534,7 +539,7 @@ inicial, app instalável (PWA), monitoramento de erros e backup.
 - Geração de relatórios com IA (Google Gemini)  
 - Frontend totalmente responsivo (desktop e mobile)  
 - Arquitetura desacoplada e padronizada  
-- Pronto para uso e expansão 
+- Ainda sem ambiente publicado (deploy pendente) 
 
 ---
 

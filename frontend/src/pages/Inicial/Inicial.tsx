@@ -83,8 +83,8 @@ function Inicial() {
             Garanta a segurança e o valor do seu imóvel com vistorias precisas e confiáveis.
         </p>
                 <p className="hero-description">
-                    Somos uma empresa especializada em vistorias de imóveis, credenciada e com uma
-                    equipe capacitada com mais de 20 anos de experiência.
+                    Agende a vistoria, acompanhe cada etapa e valide o relatório do seu imóvel
+                    em um só lugar.
                 </p>
                 <button
                     className="agendar-button"
@@ -101,22 +101,22 @@ function Inicial() {
                 <img src={QuemSomosIcon} alt="Ícone Quem Somos" className="card-icon" />
                 <h3>Quem Somos</h3>
                 <h4>Excelência e Credibilidade</h4>
-                <p>Com mais de 20 anos de atuação, a Civis Vistorias é líder no mercado, oferecendo confiança, profissionalismo e os mais altos padrões de qualidade em cada serviço.</p>
+                <p>Uma plataforma que liga construtora, vistoriador e cliente, com histórico de tudo o que aconteceu em cada vistoria.</p>
             </div>
             <div id="servicos-section" className="info-card">
                 <img src={VistoriasImobiliarias} alt="Ícone de Serviços" className="card-icon" />
                 <h3>Vistorias Imobiliárias</h3>
-                <p>Realizamos relatório detalhados sobre  e regularização de imóveis residenciais. Sua segurança  é nossa prioridade.</p>
+                <p>Vistorias de entrega, periódicas e de saída, com fotos por cômodo e relatório técnico em PDF.</p>
             </div>
             <div id="localizacao-section" className="info-card">
                 <img src={LocalizacaoIcon} alt="Ícone de Localização" className="card-icon" />
                 <h3>Localização</h3>
-                <p>Estamos convenientemente localizados na Rua das Flores, 123, Centro - São Luís/MA. Nosso horário de atendimento é de Segunda a Sexta, das 8h às 18h.</p>
+                <p>Projeto de demonstração: a CIVIS Vistorias é uma empresa fictícia, sem endereço físico.</p>
             </div>
             <div id="contatos-section" className="info-card">
                 <img src={ContatosIcon} alt="Ícone de Contato" className="card-icon" />
                 <h3>Contatos</h3>
-                <p>Telefone: (98) 4578-5647 <br/> Email: contato@civisvistorias.com.br <br/> Converse conosco pelo WhatsApp: (98) 9XXXX-XXXX.</p>
+                <p>Os dados de contato serão preenchidos pela empresa que adotar o sistema.</p>
             </div>
         </div>
             </section>
