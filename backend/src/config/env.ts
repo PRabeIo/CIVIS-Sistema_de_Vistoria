@@ -38,6 +38,7 @@ const schema = z
     RATE_LIMIT_LOGIN_MAX: inteiro(1, 10_000),
     RATE_LIMIT_CADASTRO_MAX: inteiro(1, 10_000),
     RATE_LIMIT_REFRESH_MAX: inteiro(1, 10_000),
+    RATE_LIMIT_SENHA_MAX: inteiro(1, 10_000),
 
     // F2: rejeições do cliente antes de a vistoria ir para a análise do admin
     MAX_REVISOES: inteiro(0, 10),
@@ -48,6 +49,16 @@ const schema = z
     SUPABASE_BUCKET_RELATORIOS: z.string().optional(),
 
     GEMINI_API_KEY: z.string().optional(),
+
+    // E1: e-mail
+    EMAIL_DRIVER: z.enum(['smtp', 'ethereal', 'log'], { error: 'use smtp, ethereal ou log' }).optional(),
+    EMAIL_FROM: z.string().optional(),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: inteiro(1, 65535),
+    SMTP_SECURE: booleano,
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    APP_URL: z.url({ error: 'deve ser uma URL (endereço do frontend)' }).optional(),
   })
   .superRefine((env, ctx) => {
     const falta = (campo: string, motivo: string) =>
@@ -63,6 +74,9 @@ const schema = z
     if (producao && !env.CORS_ORIGIN)
       falta('CORS_ORIGIN', 'é obrigatória em produção (endereço do frontend)');
     if (producao && env.COOKIE_SECURE === 'false') falta('COOKIE_SECURE', 'não pode ser false em produção');
+    if (env.EMAIL_DRIVER === 'smtp' && !env.SMTP_HOST) falta('SMTP_HOST', 'é obrigatória com EMAIL_DRIVER=smtp');
+    if (producao && env.EMAIL_DRIVER !== 'smtp') falta('EMAIL_DRIVER', 'use smtp em produção (ethereal e log não entregam e-mails)');
+    if (producao && !env.APP_URL) falta('APP_URL', 'é obrigatória em produção (links dos e-mails)');
     if (env.COOKIE_SAMESITE === 'none' && !producao && env.COOKIE_SECURE !== 'true') {
       falta('COOKIE_SECURE', 'precisa ser true com COOKIE_SAMESITE=none');
     }

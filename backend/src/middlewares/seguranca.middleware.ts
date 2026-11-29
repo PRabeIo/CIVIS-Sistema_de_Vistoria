@@ -51,6 +51,14 @@ export const limiteCadastro = limite({
   mensagem: 'Muitos cadastros a partir deste endereço. Tente novamente mais tarde.',
 });
 
+/** E3: pedidos de redefinição de senha — 5 por hora por IP + e-mail (evita spam na caixa de alguém). */
+export const limiteEsqueciSenha = limite({
+  janelaMs: 60 * 60 * 1000,
+  max: numeroEnv('RATE_LIMIT_SENHA_MAX', 5),
+  chave: (req) => `${ip(req)}|${String(req.body?.email ?? '').trim().toLowerCase()}`,
+  mensagem: 'Muitos pedidos de redefinição. Aguarde e tente novamente mais tarde.',
+});
+
 /** Refresh de sessão: protege contra força bruta de refresh tokens. */
 export const limiteRefresh = limite({
   janelaMs: 15 * 60 * 1000,

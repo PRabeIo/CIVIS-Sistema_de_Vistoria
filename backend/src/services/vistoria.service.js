@@ -3,6 +3,7 @@ const { AppError } = require("../domain/erros");
 const { STATUS, TIPOS_SOLICITAVEIS_PELO_CLIENTE } = require("../domain/vistoriaStatus");
 const { transicionar, listarEventos, criarVistoria } = require("./transicao.service");
 const { emTransacao } = require("../config/transacao");
+const { aposAcao } = require("./notificacao.service");
 const db = require('../config/db');
 
 /**
@@ -15,7 +16,7 @@ async function novaParaImovel(ator, { idimovel, tipo, motivo }) {
   if (ator.papel === "cliente" && !TIPOS_SOLICITAVEIS_PELO_CLIENTE.includes(tipo)) {
     throw new AppError(400, "VALIDACAO", "Escolha vistoria periódica ou de saída.", { tipo: "Inválido." });
   }
-  return emTransacao(async (tx) => {
+  const nova = await emTransacao(async (tx) => {
     // trava o imóvel: duas solicitações simultâneas não criam duas vistorias
     const [imovel] = await tx`SELECT idimovel, idcliente FROM imovel WHERE idimovel = ${idimovel} FOR UPDATE`;
     if (!imovel || (ator.papel === "cliente" && Number(imovel.idcliente) !== Number(ator.sub))) {
@@ -23,6 +24,9 @@ async function novaParaImovel(ator, { idimovel, tipo, motivo }) {
     }
     return criarVistoria(tx, { idimovel: imovel.idimovel, idcliente: imovel.idcliente, tipo, motivo }, ator);
   });
+  // E2: avisa o cliente (quando foi o admin que criou)
+  if (ator.papel !== "cliente") aposAcao("criar", nova.idvistoria, null, ator.sub);
+  return nova;
 }
 
 /** F4: todas as vistorias de um imóvel (admin), da mais recente para a mais antiga. */
@@ -420,7 +424,8 @@ async function reagendar(idvistoria, ator, dados) {
     acao: "reagendar",
     ator,
     motivo: dados.motivo,
-    campos: { dataagendada: dataDoAgendamento(dados) },
+    // E2: data nova → o lembrete de 24 h vale de novo
+    campos: { dataagendada: dataDoAgendamento(dados), lembrete_enviado_em: null },
     conferir: conferirHorario,
   });
 }

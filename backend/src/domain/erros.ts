@@ -24,6 +24,8 @@ export type CodigoErro =
   | 'CONFLITO_DE_HORARIO'
   | 'SEM_MUDANCA'
   | 'SEM_DADOS'
+  | 'TOKEN_INVALIDO'
+  | 'RELATORIO_EM_GERACAO'
   | 'ERRO_INTERNO';
 
 export class AppError extends Error {

@@ -463,9 +463,163 @@ async function registrarVersao(
 // Casos de uso
 // ---------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------
+// R2: fila de geração (tabela relatorio_job). A requisição grava os dados e enfileira; o worker
+// monta o PDF (IA + storage) e conclui. Um job ativo por vistoria (índice único parcial).
+// ---------------------------------------------------------------------------------------------
+
+export type StatusJob = 'pendente' | 'processando' | 'concluido' | 'erro';
+interface Job {
+  id: number;
+  idvistoria: number;
+  tipo: 'gerar' | 'regerar';
+  status: StatusJob;
+  ator_id: number | null;
+  ator_papel: Ator['papel'];
+}
+
+/** Job parado em "processando" há mais que isto (processo caiu no meio) volta para a fila. */
+const JOB_TRAVADO_MIN = 10;
+const ERRO_GENERICO = 'Não foi possível gerar o relatório agora. Tente enviar de novo em instantes.';
+
+async function enfileirar(idvistoria: number, tipo: Job['tipo'], ator: Ator): Promise<{ id: number; status: StatusJob }> {
+  try {
+    const [job] = await db<{ id: number; status: StatusJob }[]>`
+      INSERT INTO relatorio_job (idvistoria, tipo, ator_id, ator_papel)
+      VALUES (${idvistoria}, ${tipo}, ${ator.sub}, ${ator.papel})
+      RETURNING id, status
+    `;
+    dispararWorker();
+    return job;
+  } catch (err) {
+    if ((err as { code?: string }).code === '23505') {
+      throw new AppError(409, 'RELATORIO_EM_GERACAO', 'O relatório desta vistoria já está sendo gerado. Aguarde terminar.');
+    }
+    throw err;
+  }
+}
+
+/** Situação da geração mais recente (para a tela acompanhar). */
+export async function situacaoGeracao(
+  idvistoria: number,
+): Promise<{ id: number; tipo: string; status: StatusJob; erro: string | null; criado_em: Date; concluido_em: Date | null } | null> {
+  const [j] = await db<{ id: number; tipo: string; status: StatusJob; erro: string | null; criado_em: Date; concluido_em: Date | null }[]>`
+    SELECT id, tipo, status, erro, criado_em, concluido_em FROM relatorio_job
+    WHERE idvistoria = ${idvistoria} ORDER BY id DESC LIMIT 1`;
+  return j ?? null;
+}
+
+/** Monta o PDF e conclui a transição (job "gerar"). */
+async function concluirGeracao(id: number, ator: Ator): Promise<void> {
+  const d = await buscarDetalhes(id);
+  if (!d) throw new AppError(404, 'NAO_ENCONTRADO', 'Vistoria não encontrada.');
+  if (!verificarTransicao('gerarRelatorio', { ...d, idcliente: null }, ator).ok) {
+    throw new AppError(409, 'TRANSICAO_INVALIDA', `A vistoria mudou para "${d.status}" antes de o relatório ficar pronto.`);
+  }
+  const { pdf, geradoPorIA } = await gerarPdfDosDados(id, d);
+  const chave = await enviarPdf(id, pdf);
+  await transicionar({
+    idvistoria: id,
+    acao: 'gerarRelatorio',
+    ator,
+    campos: { relatorio_arquivo: chave },
+    depois: async (tx) => {
+      await registrarVersao(tx, id, { chave, pdf, geradoPorIA, ator });
+    },
+  });
+}
+
+/** Nova versão a partir dos dados gravados (job "regerar"); o status não muda. */
+async function concluirRegeracao(idvistoria: number, ator: Ator): Promise<void> {
+  const d = await buscarDetalhes(idvistoria);
+  if (!d) throw new AppError(404, 'NAO_ENCONTRADO', 'Vistoria não encontrada.');
+  const { pdf, geradoPorIA } = await gerarPdfDosDados(idvistoria, d);
+  const chave = await enviarPdf(idvistoria, pdf);
+
+  await emTransacao(async (tx) => {
+    const [atual] = await tx<{ status: string }[]>`
+      SELECT status FROM vistoria WHERE idvistoria = ${idvistoria} FOR UPDATE`;
+    if (!STATUS_REGERAVEIS.includes(atual.status as StatusVistoria)) {
+      throw new AppError(409, 'TRANSICAO_INVALIDA', `A vistoria mudou para "${atual.status}" durante a geração.`);
+    }
+    const versao = await registrarVersao(tx, idvistoria, { chave, pdf, geradoPorIA, ator });
+    await tx`UPDATE vistoria SET relatorio_arquivo = ${chave} WHERE idvistoria = ${idvistoria}`;
+    await registrarEvento(tx, {
+      idvistoria,
+      acao: 'regerarRelatorio',
+      de: atual.status,
+      para: atual.status,
+      ator,
+      motivo: `Versão ${versao} do relatório.`,
+    });
+  });
+}
+
+/** Pega o próximo job pendente (ou travado) sem disputar com outros processos. */
+async function pegarJob(): Promise<Job | undefined> {
+  const [job] = await db<Job[]>`
+    UPDATE relatorio_job SET status = 'processando', iniciado_em = now(), tentativas = tentativas + 1
+    WHERE id = (
+      SELECT id FROM relatorio_job
+      WHERE status = 'pendente'
+         OR (status = 'processando' AND iniciado_em < now() - ${`${JOB_TRAVADO_MIN} minutes`}::interval)
+      ORDER BY id
+      FOR UPDATE SKIP LOCKED
+      LIMIT 1
+    )
+    RETURNING id, idvistoria, tipo, status, ator_id, ator_papel
+  `;
+  return job;
+}
+
+async function processarJob(job: Job): Promise<void> {
+  const ator: Ator = { sub: Number(job.ator_id), papel: job.ator_papel };
+  try {
+    if (job.tipo === 'gerar') await concluirGeracao(job.idvistoria, ator);
+    else await concluirRegeracao(job.idvistoria, ator);
+    await db`UPDATE relatorio_job SET status = 'concluido', concluido_em = now(), erro = NULL WHERE id = ${job.id}`;
+  } catch (err) {
+    // mensagem de negócio vai para a tela; o resto só para o log (B11: a vistoria fica como estava)
+    const msg = err instanceof AppError ? err.message : ERRO_GENERICO;
+    if (!(err instanceof AppError) || err.status >= 500) {
+      console.error(`[relatorio] job ${job.id} (vistoria ${job.idvistoria}) falhou:`, err);
+    }
+    await db`UPDATE relatorio_job SET status = 'erro', concluido_em = now(), erro = ${msg} WHERE id = ${job.id}`;
+  }
+}
+
+let rodando: Promise<number> | null = null;
+
+/** Processa a fila até esvaziar. Uma execução por processo de cada vez; devolve quantos jobs tratou. */
+export function processarFila(): Promise<number> {
+  if (rodando) return rodando;
+  rodando = (async () => {
+    let n = 0;
+    for (let job = await pegarJob(); job; job = await pegarJob()) {
+      await processarJob(job);
+      n++;
+    }
+    return n;
+  })().finally(() => {
+    rodando = null;
+  });
+  return rodando;
+}
+
+/** Acorda o worker logo após um pedido (sem esperar o próximo ciclo do intervalo). */
+function dispararWorker(): void {
+  setImmediate(() => {
+    processarFila().catch((err) => console.error('[relatorio] falha no worker:', err));
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Casos de uso
+// ---------------------------------------------------------------------------------------------
+
 /**
- * POST /relatorio/gerar (vistoriador): grava o formulário e as fotos (D3), gera o PDF, salva a versão
- * (R1) e muda Em Andamento/Em Revisão → Aguardando Validação pela máquina de estados (F1).
+ * POST /relatorio/gerar (vistoriador): grava o formulário e as fotos (D3) e enfileira a geração (R2).
+ * Responde na hora; o worker monta o PDF, salva a versão (R1) e muda para Aguardando Validação (F1).
  */
 export async function gerar({
   idVistoria,
@@ -487,42 +641,30 @@ export async function gerar({
   if (!d || Number(d.idvistoriador) !== ator.sub) {
     throw new AppError(404, 'NAO_ENCONTRADO', 'Vistoria não encontrada ou sem permissão.');
   }
-  // F1: confere antes de gastar storage, IA e PDF; a transição de verdade (com trava) acontece no fim.
+  // F1: confere antes de gastar storage; o worker confere de novo (com trava) ao concluir.
   if (!verificarTransicao('gerarRelatorio', { ...d, idcliente: null }, ator).ok) {
     throw new AppError(409, 'TRANSICAO_INVALIDA', `Não é possível gerar o relatório de uma vistoria com status "${d.status}".`);
+  }
+  const ativa = await situacaoGeracao(id);
+  if (ativa && (ativa.status === 'pendente' || ativa.status === 'processando')) {
+    throw new AppError(409, 'RELATORIO_EM_GERACAO', 'O relatório desta vistoria já está sendo gerado. Aguarde terminar.');
   }
 
   const fotosNovas = await enviarFotos(id, arquivos || []);
   await emTransacao((tx) => salvarDados(tx, id, comodos, dadosGerais, fotosNovas));
-
-  // relê: os dados gerais acabaram de ser gravados
-  const { pdf, geradoPorIA } = await gerarPdfDosDados(id, (await buscarDetalhes(id)) as Detalhes);
-  const chave = await enviarPdf(id, pdf);
-
-  let versao = 0;
-  await transicionar({
-    idvistoria: id,
-    acao: 'gerarRelatorio',
-    ator,
-    campos: { relatorio_arquivo: chave },
-    depois: async (tx) => {
-      versao = await registrarVersao(tx, id, { chave, pdf, geradoPorIA, ator });
-    },
-  });
+  const job = await enfileirar(id, 'gerar', ator);
 
   return {
-    mensagem: 'Relatório gerado com sucesso',
-    arquivo: `relatorio-vistoria-${id}.pdf`,
+    mensagem: 'Dados recebidos. O relatório está sendo gerado.',
+    geracao: job,
     // caminho na API (exige sessão e permissão): GET /api/vistorias/:id/relatorio
     url: `/vistorias/${id}/relatorio`,
-    versao,
-    gerado_por_ia: geradoPorIA,
   };
 }
 
 /**
  * POST /vistorias/:id/relatorio/regerar (admin, D3): nova versão do PDF a partir dos dados gravados,
- * sem o vistoriador reenviar o formulário. O status não muda; o histórico registra a ação.
+ * sem o vistoriador reenviar o formulário. R2: enfileira e responde na hora.
  */
 export async function regerar(idvistoria: number, ator: Ator) {
   const d = await buscarDetalhes(idvistoria);
@@ -534,28 +676,7 @@ export async function regerar(idvistoria: number, ator: Ator) {
   if (!temDados) {
     throw new AppError(409, 'SEM_DADOS', 'Esta vistoria não tem os dados do formulário gravados; o relatório não pode ser regerado.');
   }
-
-  const { pdf, geradoPorIA } = await gerarPdfDosDados(idvistoria, d);
-  const chave = await enviarPdf(idvistoria, pdf);
-
-  return emTransacao(async (tx) => {
-    const [atual] = await tx<{ status: string }[]>`
-      SELECT status FROM vistoria WHERE idvistoria = ${idvistoria} FOR UPDATE`;
-    if (!STATUS_REGERAVEIS.includes(atual.status as StatusVistoria)) {
-      throw new AppError(409, 'TRANSICAO_INVALIDA', `A vistoria mudou para "${atual.status}" durante a geração.`);
-    }
-    const versao = await registrarVersao(tx, idvistoria, { chave, pdf, geradoPorIA, ator });
-    await tx`UPDATE vistoria SET relatorio_arquivo = ${chave} WHERE idvistoria = ${idvistoria}`;
-    await registrarEvento(tx, {
-      idvistoria,
-      acao: 'regerarRelatorio',
-      de: atual.status,
-      para: atual.status,
-      ator,
-      motivo: `Versão ${versao} do relatório.`,
-    });
-    return { versao, gerado_por_ia: geradoPorIA };
-  });
+  return { mensagem: 'Nova versão em geração.', geracao: await enfileirar(idvistoria, 'regerar', ator) };
 }
 
 export interface VersaoRelatorio {

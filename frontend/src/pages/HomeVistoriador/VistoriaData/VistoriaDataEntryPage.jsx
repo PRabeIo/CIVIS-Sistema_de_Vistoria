@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { apiFetch, logoutNoServidor, urlDaApi } from "../../../services/api";
+import AvisoGeracao from "../../components/GeracaoRelatorio/AvisoGeracao";
 import "../../styles/vistoriaDetalhes.css";
 import { SERVER_URL } from "../../../config";
 import HistoricoVistoria from "../../components/HistoricoVistoria/HistoricoVistoria";
@@ -14,6 +15,7 @@ function VistoriaDataEntryPage() {
   const [vistoriaDetalhes, setVistoriaDetalhes] = useState(null);
   const [loading, setLoading] = useState(true);
   const [relatorioUrl, setRelatorioUrl] = useState(null);
+  const [recarga, setRecarga] = useState(0); // R2: recarrega enquanto o relatório é gerado
 
   const isCliente = location.pathname.includes("/cliente/");
 
@@ -45,7 +47,7 @@ function VistoriaDataEntryPage() {
     };
 
     fetchVistoria();
-  }, [id, location.state, navigate]);
+  }, [id, location.state, navigate, recarga]);
 
   // ✅ ADICIONADO: formatadores (não muda mais nada do código)
   const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
@@ -207,6 +209,8 @@ function VistoriaDataEntryPage() {
             {status || "Indefinido"}
           </span>
         </div>
+
+        <AvisoGeracao geracao={vistoriaDetalhes.geracao} aoAtualizar={() => setRecarga((n) => n + 1)} />
 
         {relatorioUrl && (
           <div className="relatorio-actions">

@@ -10,6 +10,7 @@ import { UPLOADS_DIR } from '../src/utils/upload';
 import { SENHA_PADRAO, USUARIOS_SEED } from '../scripts/seed';
 import { cookieDe, tokenDe } from './helpers/auth';
 import { gerarCpf, gerarEmail } from './helpers/dados';
+import { aguardarGeracao } from './helpers/relatorio';
 
 // PNG válido de 1x1 pixel
 const PNG = Buffer.from(
@@ -145,8 +146,9 @@ describe('S2 – relatório privado', () => {
       .field('comodos', JSON.stringify({ sala: { Quantidade: '1', Estrutura: 'Bom', Pintura: 'Razoável' } }))
       .attach('anexos_sala', PNG, { filename: 'sala.png', contentType: 'image/png' });
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(202); // R2: gerado em segundo plano
     expect(res.body.url).toBe(`/vistorias/${idVistoria}/relatorio`);
+    expect(await aguardarGeracao(idVistoria)).toBe('concluido');
 
     const [v] = await sql`SELECT status, relatorio_arquivo FROM vistoria WHERE idvistoria = ${idVistoria}`;
     expect(v.status).toBe('Aguardando Validação');

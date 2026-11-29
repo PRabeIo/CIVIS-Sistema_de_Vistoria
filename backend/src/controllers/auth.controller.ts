@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../domain/erros';
 import * as authService from '../services/auth.service';
+import * as senhaService from '../services/senha.service';
 import * as sessaoService from '../services/sessao.service';
 import { validar } from '../validacao/comum';
 import * as schemas from '../validacao/schemas';
@@ -16,6 +17,22 @@ export async function login(req: Request, res: Response) {
   });
   gravarCookiesSessao(res, tokens);
   return res.status(200).json({ usuario });
+}
+
+/** POST /auth/esqueci-senha (E3): sempre a mesma resposta, exista ou não o e-mail. */
+export async function esqueciSenha(req: Request, res: Response) {
+  const { email } = validar(schemas.esqueciSenha, req.body);
+  await senhaService.solicitar(email);
+  return res.status(200).json({
+    message: 'Se este e-mail estiver cadastrado, enviaremos um link para criar uma nova senha. Ele vale por 1 hora.',
+  });
+}
+
+/** POST /auth/redefinir-senha (E3): troca a senha com o token e encerra todas as sessões. */
+export async function redefinirSenha(req: Request, res: Response) {
+  const { token, senha } = validar(schemas.redefinicaoSenha, req.body);
+  await senhaService.redefinir(token, senha);
+  return res.status(200).json({ message: 'Senha alterada. Entre com a nova senha.' });
 }
 
 /** POST /auth/refresh: troca o refresh por um novo e renova o access. */

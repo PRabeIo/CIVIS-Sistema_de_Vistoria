@@ -8,6 +8,8 @@ import AnaliseAdmin from "./AnaliseAdmin";
 import AtribuicaoAdmin from "./AtribuicaoAdmin";
 import VersoesRelatorio from "../../components/VersoesRelatorio/VersoesRelatorio";
 import { rotuloTipo } from "../../../utils/tipoVistoria";
+import AvisoGeracao from "../../components/GeracaoRelatorio/AvisoGeracao";
+import { geracaoAtiva } from "../../../utils/geracaoRelatorio";
 
 function VistoriaDetalhes() {
   const { id } = useParams();
@@ -269,11 +271,13 @@ function VistoriaDetalhes() {
           </p>
         ) : null}
 
+        <AvisoGeracao geracao={vistoriaDetalhes.geracao} aoAtualizar={() => setVersao((v) => v + 1)} />
+
         {vistoriaDetalhes.relatorio_url ? (
           <VersoesRelatorio
             idvistoria={id}
             versao={versao}
-            podeRegerar={usuarioLogado?.tipo === "admin"}
+            podeRegerar={usuarioLogado?.tipo === "admin" && !geracaoAtiva(vistoriaDetalhes.geracao)}
             aoRegerar={() => setVersao((v) => v + 1)}
           />
         ) : null}

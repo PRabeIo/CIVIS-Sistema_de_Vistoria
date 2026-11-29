@@ -4,7 +4,7 @@
 >
 > Baseado na análise completa do código feita em 25/11/2026 (branch `main`, commit `7924985`).
 >
-> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). Fase 2: D2 · D3 · D4 · D5 · F1 · F2 · F3 · F4 · F5 · F7 · F8 · R1. Próximo: E1–E3 (e-mails e recuperação de senha) e R2 (geração assíncrona). Detalhes no [checklist](#checklist-de-acompanhamento).
+> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Próximo: Fase 3 (U1 design system → U2 layout → U4 camada de dados) ou Fase 4 (O3 CI, que destrava o "vermelho é corrigido antes"). Detalhes no [checklist](#checklist-de-acompanhamento).
 
 ---
 
@@ -424,6 +424,21 @@ stateDiagram-v2
 - [x] D2 · [x] D3 · [x] D4 · [x] D5 · [ ] D6
 - [x] F1 · [x] F2 · [x] F3 · [x] F4 · [x] F5 · [ ] F6 · [x] F7 · [x] F8
 
+- Notas do R2:
+  - Migration `0013_relatorio_job.sql`: fila em tabela (`relatorio_job`: tipo `gerar`/`regerar`, status `pendente → processando → concluido/erro`, tentativas, erro), com índice único parcial (um job ativo por vistoria). Sem `pg-boss`: o worker roda no próprio processo da API (`processarFila`), acordado logo após cada pedido e a cada 5 s pelo `server.js`; pega jobs com `FOR UPDATE SKIP LOCKED` (várias instâncias não disputam) e recupera jobs parados em "processando" há mais de 10 min (processo caiu no meio).
+  - `POST /relatorio/gerar` grava dados e fotos (D3) e responde **202** na hora; o worker gera o PDF, salva a versão e faz a transição (o e-mail "relatório pronto" sai daí). Regerar (admin) também é 202. Envio com geração em andamento → 409 `RELATORIO_EM_GERACAO`. Se a vistoria mudou antes do worker, o job termina em `erro` sem mexer em nada; falha de storage (B11) também vira `erro` com a vistoria intacta.
+  - O status `Gerando Relatório` do diagrama não foi criado: a vistoria fica em "Em Andamento"/"Em Revisão" até o PDF ficar pronto, e o "gerando" aparece pela fila. `GET /vistorias/:id` devolve `geracao` (último job).
+  - Telas: componente `AvisoGeracao` ("Gerando o relatório...", com recarga a cada 2 s, ou o erro da última geração) no detalhe do vistoriador e no do admin/cliente; o envio do formulário vai direto para o detalhe da vistoria; "Regerar relatório" some enquanto há geração.
+  - Testes: helper `tests/helpers/relatorio.ts` (`aguardarGeracao`) e 4 novos em `relatorio-dados.test.ts` (resposta < 1 s, 409, job travado, vistoria que mudou); os testes que geravam relatório passaram a esperar a fila (217 no total). Verificado no navegador: admin regera, aviso aparece e some sozinho com a versão nova.
+
+- Notas de E1, E2 e E3:
+  - **E1:** `services/email.service.ts` substitui `enviarEmail.js` (que nunca era chamado). `EMAIL_DRIVER`: `smtp` (produção; Resend, SES etc. via SMTP: `SMTP_HOST/PORT/SECURE/USER/PASS`, `EMAIL_FROM`), `ethereal` (padrão em dev, link no log) ou `log` (padrão nos testes; em dev imprime o texto com os links no console). Em produção o `env.ts` exige `smtp` e `APP_URL` (base dos links). Templates HTML + texto em `src/emails/templates.ts`, com tudo escapado. Envio em segundo plano (`emSegundoPlano`): falha só vai para o log, nunca desfaz nem atrasa a ação; o conteúdo não é logado em produção.
+  - **E2:** `services/notificacao.service.ts`, chamado pela máquina de estados **depois do commit** (`transicionar`) e na criação de vistoria: criada → cliente (agendar); agendada → cliente + vistoriador; reagendada → o outro participante, com o motivo; atribuída → vistoriador; relatório pronto → cliente; validado → vistoriador; rejeitado → vistoriador (ou todos os admins ativos quando as revisões acabam); nova revisão pelo admin → vistoriador; cancelada → cliente + vistoriador; finalizada/encerrada → cliente. Usuário inativo/excluído não recebe. **Lembrete 24 h antes:** `enviarLembretes()` a cada 15 min no `server.js`, marca `vistoria.lembrete_enviado_em` antes de enviar (sem duplicar com várias instâncias); reagendar zera a marca (migration `0012_email_senha.sql`).
+  - **E3:** `POST /auth/esqueci-senha` (resposta sempre igual, exista ou não o e-mail; limite de 5/h por IP + e-mail, `RATE_LIMIT_SENHA_MAX`) e `POST /auth/redefinir-senha`. Token de 32 bytes só no e-mail; no banco, o SHA-256 (`redefinicao_senha`), uso único, 1 h, pedido novo invalida os anteriores, redefinir encerra todas as sessões; excluído/inativo não recebe. Telas `/esqueci-senha` e `/redefinir-senha?token=` (link "Esqueci minha senha" no login).
+  - Teste: estado da caixa de saída em `globalThis` (o app via `require` e o teste via `import` carregam cópias diferentes do módulo).
+  - Pendente: E4/E5 (verificação de e-mail, convite do funcionário) continuam P2. O e-mail de "relatório pronto" não leva o PDF anexo (o link exige login, de propósito).
+  - Testes: `backend/tests/email-senha.test.ts` (11 novos) + 1 no `admin-env.test.ts` (213 no total). Verificado no navegador: pedido pela tela, link do log, nova senha e login com ela.
+
 - Notas de D3, D4 e R1:
   - Migration `0011_dados_vistoria_relatorio.sql`: tabelas `vistoria_comodo` (quantidade, `estados` JSONB por item, observações), `vistoria_foto` (chave no storage privado) e `relatorio` (versão, chave, SHA-256, `gerado_por_ia`, quem gerou). PDFs anteriores viram a versão 1 (sem hash). `relatoriotecnico` saiu.
   - **D3:** `relatorio.service` reescrito em TS. `POST /relatorio/gerar` grava o formulário e envia as fotos ao storage (`fotos/vistoria-<id>/<uuid>`), e só então monta o PDF **a partir do banco**. Na revisão, o cômodo enviado sem fotos mantém as fotos já gravadas (não precisa reenviar tudo). `POST /vistorias/:id/relatorio/regerar` (admin) gera uma versão nova a partir dos dados gravados, sem mudar o status (`Aguardando Validação`, `Validada`, `Finalizada` ou `Em Análise do Admin`), com evento `regerarRelatorio` no histórico; sem dados gravados → 409 `SEM_DADOS`. `storage.ler()` novo (local e Supabase).
@@ -474,8 +489,8 @@ stateDiagram-v2
   - **F7** (adiantado, era P2): status `Vistoria Cancelada` no CHECK, `PUT /vistorias/:id/cancelar` (admin, motivo obrigatório, só antes do início) e botão "Cancelar vistoria" no detalhe do admin.
   - Rejeição aceita `motivo` opcional (a tela pergunta); fica no histórico.
   - Testes: `backend/tests/vistoria-status.test.ts` (21 novos, 153 no total): cada ação × cada status × cada papel, fluxo completo pela API com o histórico esperado, 409/404/403, PUT do admin sem status, gatilho do banco e cancelamento. Verificado no navegador: histórico e cancelamento como admin.
-- [x] R1 · [ ] R2 · [ ] R3 · [ ] R4 · [ ] R5
-- [ ] E1 · [ ] E2 · [ ] E3 · [ ] E4 · [ ] E5 · [ ] E6
+- [x] R1 · [x] R2 · [ ] R3 · [ ] R4 · [ ] R5
+- [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
 - [ ] U1 · [ ] U2 · [ ] U3 · [ ] U4 · [ ] U5 · [ ] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14

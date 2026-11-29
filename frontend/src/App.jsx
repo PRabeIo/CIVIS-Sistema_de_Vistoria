@@ -46,6 +46,7 @@ import EditarPerfilVistoriador from "./pages/HomeVistoriador/Perfil/EditarPerfil
 import IniciarVistoriaDetalhesPage from "./pages/HomeVistoriador/IniciarVistoria/IniciarVistoriaDetalhesPage";
 import { logoutNoServidor } from "./services/api";
 import { ROTAS } from "./rotas";
+import { EsqueciSenha, RedefinirSenha } from "./pages/Login/RecuperarSenha";
 
 /** Usuário salvo no login (só dados públicos; a sessão em si está no cookie httpOnly). */
 function lerUsuarioSalvo() {
@@ -106,6 +107,8 @@ function App() {
         <Route path={ROTAS.cadastro} element={<CadastroLogin />} />
         <Route path={ROTAS.termos} element={<Legal tipo="termos" />} />
         <Route path={ROTAS.privacidade} element={<Legal tipo="privacidade" />} />
+        <Route path={ROTAS.esqueciSenha} element={<EsqueciSenha />} />
+        <Route path={ROTAS.redefinirSenha} element={<RedefinirSenha />} />
 
         {/* Rotas protegidas */}
         {isAuthenticated ? (

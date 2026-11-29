@@ -347,7 +347,7 @@ function CriarRelatorioPage() {
     if (!ok) return;
 
     setIsSubmitting(true);
-    setMensagem("Gerando relatório com IA... isso pode levar alguns segundos.");
+    setMensagem("Enviando os dados e as fotos...");
 
     try {
       const formData = new FormData();
@@ -374,15 +374,12 @@ function CriarRelatorioPage() {
       // apiFetch não define Content-Type para FormData (o navegador põe o boundary)
       const data = await apiFetch("/relatorio/gerar", { method: "POST", body: formData });
 
-      if (data.arquivo) {
-        // ✅ ao gerar com sucesso, limpa draft local
+      if (data.geracao) {
+        // R2: dados recebidos; o PDF é gerado em segundo plano e a tela da vistoria acompanha
         localStorage.removeItem(draftKey);
-
-        navigate(`/vistoriador/vistoria/${form.idVistoria}`, {
-          state: { relatorio: data.arquivo },
-        });
+        navigate(`/vistoriador/vistoria/${form.idVistoria}`);
       } else {
-        setMensagem("Erro ao gerar relatório no backend.");
+        setMensagem("Erro ao enviar os dados do relatório.");
       }
     } catch (error) {
       setMensagem("Erro na requisição: " + (error.message || "Erro desconhecido"));

@@ -17,6 +17,7 @@ import {
 import { USUARIOS_SEED } from '../scripts/seed';
 import { cookieDe, loginComo, tokenDe } from './helpers/auth';
 import { gerarCpf, gerarEmail } from './helpers/dados';
+import { aguardarGeracao } from './helpers/relatorio';
 
 const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
 
@@ -133,7 +134,8 @@ describe('F1 + D5: fluxo completo pela API, com histórico', () => {
       .set(bearer(vistoriador))
       .field('idVistoria', String(id))
       .field('comodos', JSON.stringify({ sala: { Quantidade: '1', Estrutura: 'Bom' } }));
-    expect(rel.status).toBe(200);
+    expect(rel.status).toBe(202); // R2
+    expect(await aguardarGeracao(id)).toBe('concluido');
     expect(await statusDe(id)).toBe(STATUS.aguardandoValidacao);
 
     expect((await passo('validar', cliente)).status).toBe(200);
@@ -284,7 +286,8 @@ describe('F2: rejeição com revisões', () => {
       // o vistoriador vê o motivo e reenvia o relatório
       const det = await request(app).get(`/api/vistorias/${id}`).set(bearer(vistoriador));
       expect(det.body).toMatchObject({ motivo_revisao: `Problema ${n}`, acoes: ['gerarRelatorio'] });
-      expect((await enviarRelatorio(id)).status).toBe(200);
+      expect((await enviarRelatorio(id)).status).toBe(202);
+      expect(await aguardarGeracao(id)).toBe('concluido');
       expect(await statusDe(id)).toBe(STATUS.aguardandoValidacao);
     }
 

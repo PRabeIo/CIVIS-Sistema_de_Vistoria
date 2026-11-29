@@ -22,7 +22,12 @@ export async function buscarPorId(req: Request, res: Response) {
     await vistoriaService.buscarPorIdComAcesso(idDe(req), usuario),
     'Vistoria não encontrada ou sem permissão.',
   );
-  return res.status(200).json({ ...vistoria, acoes: acoesDisponiveis(vistoria as unknown as VistoriaEstado, usuario) });
+  return res.status(200).json({
+    ...vistoria,
+    acoes: acoesDisponiveis(vistoria as unknown as VistoriaEstado, usuario),
+    // R2: geração do relatório mais recente (a tela acompanha enquanto está pendente/processando)
+    geracao: await relatorioService.situacaoGeracao(Number(vistoria.idvistoria)),
+  });
 }
 
 /** GET /vistorias/:id/eventos (D5): linha do tempo, para quem pode ver a vistoria. */
@@ -73,7 +78,7 @@ export async function versoesRelatorio(req: Request, res: Response) {
 
 /** POST /vistorias/:id/relatorio/regerar (admin, D3): nova versão a partir dos dados gravados. */
 export async function regerarRelatorio(req: Request, res: Response) {
-  return res.status(200).json(await relatorioService.regerar(idDe(req), usuarioDe(req)));
+  return res.status(202).json(await relatorioService.regerar(idDe(req), usuarioDe(req)));
 }
 
 // ---------- Cliente: listas ----------

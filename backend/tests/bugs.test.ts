@@ -9,6 +9,7 @@ import { STORAGE_LOCAL_DIR } from '../src/services/storage.service';
 import { USUARIOS_SEED } from '../scripts/seed';
 import { loginComo, tokenDe } from './helpers/auth';
 import { gerarCpf, gerarEmail } from './helpers/dados';
+import { aguardarGeracao } from './helpers/relatorio';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -121,7 +122,7 @@ describe('B7: listagem de vistorias do admin', () => {
 });
 
 describe('B11: falha no storage não avança a vistoria', () => {
-  it('responde 502 e a vistoria continua "Em Andamento"', async () => {
+  it('a geração termina com erro e a vistoria continua "Em Andamento" (R2: fora da requisição)', async () => {
     const id = await novaVistoria(await novoImovel(), 'Em Andamento', true);
     const antes = { ...process.env };
     // storage remoto inacessível (porta fechada): o envio do PDF falha
@@ -136,8 +137,10 @@ describe('B11: falha no storage não avança a vistoria', () => {
         .set(bearer(vistoriador))
         .field('idVistoria', String(id))
         .field('comodos', JSON.stringify({ sala: { Quantidade: '1', Estrutura: 'Bom' } }));
-      expect(res.status).toBe(502);
-      expect(res.body.erro.codigo).toBe('STORAGE_INDISPONIVEL');
+      expect(res.status).toBe(202);
+      expect(await aguardarGeracao(id)).toBe('erro');
+      const [job] = await sql`SELECT erro FROM relatorio_job WHERE idvistoria = ${id} ORDER BY id DESC LIMIT 1`;
+      expect(job.erro).toMatch(/Não foi possível salvar o relatório/);
     } finally {
       process.env = antes;
     }
@@ -188,7 +191,8 @@ describe('B12: assinatura do vistoriador e fotos do relatório', () => {
       .set(bearer(vistoriador))
       .field('idVistoria', String(id))
       .field('comodos', JSON.stringify({ sala: { Quantidade: '1', Estrutura: 'Bom' } }));
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(202);
+    expect(await aguardarGeracao(id)).toBe('concluido');
     const [v] = await sql`SELECT relatorio_arquivo FROM vistoria WHERE idvistoria = ${id}`;
     const pdf = fs.readFileSync(path.join(STORAGE_LOCAL_DIR, v.relatorio_arquivo));
     expect(pdf.subarray(0, 4).toString()).toBe('%PDF');

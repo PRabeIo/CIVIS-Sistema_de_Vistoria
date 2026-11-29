@@ -14,5 +14,5 @@ export async function gerarRelatorio(req: Request, res: Response) {
     arquivos: (Array.isArray(req.files) ? req.files : Object.values(req.files ?? {}).flat()) as Express.Multer.File[],
     idVistoriadorToken: usuarioDe(req).sub,
   });
-  return res.status(200).json(resultado);
+  return res.status(202).json(resultado); // R2: gerado em segundo plano
 }

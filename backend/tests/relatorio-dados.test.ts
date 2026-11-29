@@ -8,9 +8,11 @@ import app from '../src/app.js';
 import sql from '../src/config/db.js';
 import { emTransacao } from '../src/config/transacao';
 import { STATUS } from '../src/domain/vistoriaStatus';
+import { processarFila } from '../src/services/relatorio.service';
 import { STORAGE_LOCAL_DIR } from '../src/services/storage.service';
 import { USUARIOS_SEED } from '../scripts/seed';
 import { tokenDe } from './helpers/auth';
+import { aguardarGeracao } from './helpers/relatorio';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -42,7 +44,7 @@ async function vistoriaEmAndamento(): Promise<number> {
   return idvistoria;
 }
 
-function gerar(id: number, { comodos = COMODOS, gerais = GERAIS as object | null, fotos = 1 } = {}) {
+function enviar(id: number, { comodos = COMODOS, gerais = GERAIS as object | null, fotos = 1 } = {}) {
   let req = request(app)
     .post('/api/relatorio/gerar')
     .set(bearer(vistoriador))
@@ -53,8 +55,22 @@ function gerar(id: number, { comodos = COMODOS, gerais = GERAIS as object | null
   return req;
 }
 
+/** Envia o formulário e espera o worker (R2); devolve a resposta do envio e o status final do job. */
+async function gerar(id: number, opcoes: Parameters<typeof enviar>[1] = {}) {
+  const res = await enviar(id, opcoes);
+  const job = res.status === 202 ? await aguardarGeracao(id) : undefined;
+  return Object.assign(res, { job });
+}
+
+const ultimaVersao = async (id: number) =>
+  (await sql`SELECT max(versao) AS v FROM relatorio WHERE idvistoria = ${id}`)[0].v as number;
+
 const versoes = (id: number, token = admin) => request(app).get(`/api/vistorias/${id}/relatorios`).set(bearer(token));
-const regerar = (id: number, token = admin) => request(app).post(`/api/vistorias/${id}/relatorio/regerar`).set(bearer(token));
+async function regerar(id: number, token = admin) {
+  const res = await request(app).post(`/api/vistorias/${id}/relatorio/regerar`).set(bearer(token));
+  if (res.status === 202) await aguardarGeracao(id);
+  return res;
+}
 
 beforeAll(async () => {
   [admin, cliente, vistoriador] = await Promise.all([tokenDe('admin'), tokenDe('cliente'), tokenDe('vistoriador')]);
@@ -70,8 +86,9 @@ describe('D3 + D4: o formulário fica gravado', () => {
   it('cômodos, fotos e dados gerais vão para o banco/storage; a versão 1 guarda o hash do PDF', async () => {
     const id = await vistoriaEmAndamento();
     const res = await gerar(id);
-    expect(res.status).toBe(200);
-    expect(res.body.versao).toBe(1);
+    expect(res.status).toBe(202);
+    expect(res.job).toBe('concluido');
+    expect(await ultimaVersao(id)).toBe(1);
 
     const comodos = await sql`
       SELECT comodo, quantidade, estados, observacoes FROM vistoria_comodo WHERE idvistoria = ${id} ORDER BY comodo`;
@@ -109,14 +126,14 @@ describe('D3 + D4: o formulário fica gravado', () => {
 
   it('na revisão, reenviar sem fotos mantém as fotos já gravadas e gera a versão 2', async () => {
     const id = await vistoriaEmAndamento();
-    expect((await gerar(id, { fotos: 2 })).status).toBe(200);
+    expect((await gerar(id, { fotos: 2 })).job).toBe('concluido');
     const rej = await request(app).put(`/api/vistorias/${id}/rejeitar`).set(bearer(cliente)).send({ motivo: 'Faltou a cozinha' });
     expect(rej.body.status).toBe(STATUS.emRevisao);
 
     const comCozinha = { ...COMODOS, cozinha: { Quantidade: '1', Piso: 'Bom' } };
     const res = await gerar(id, { comodos: comCozinha, fotos: 0 });
-    expect(res.status).toBe(200);
-    expect(res.body.versao).toBe(2);
+    expect(res.job).toBe('concluido');
+    expect(await ultimaVersao(id)).toBe(2);
     expect(await sql`SELECT 1 FROM vistoria_foto WHERE idvistoria = ${id}`).toHaveLength(2);
     expect(await sql`SELECT 1 FROM vistoria_comodo WHERE idvistoria = ${id} AND comodo = 'cozinha'`).toHaveLength(1);
   });
@@ -126,7 +143,7 @@ describe('R1: versões do relatório', () => {
   it('cliente vê a versão atual e as anteriores e baixa qualquer uma', async () => {
     const id = await vistoriaEmAndamento();
     await gerar(id);
-    expect((await regerar(id)).status).toBe(200);
+    expect((await regerar(id)).status).toBe(202);
 
     const res = await versoes(id, cliente);
     expect(res.status).toBe(200);
@@ -151,8 +168,8 @@ describe('D3: regerar o relatório sem reenviar o formulário', () => {
     const [antes] = await sql`SELECT relatorio_arquivo FROM vistoria WHERE idvistoria = ${id}`;
 
     const res = await regerar(id);
-    expect(res.status).toBe(200);
-    expect(res.body.versao).toBe(2);
+    expect(res.status).toBe(202);
+    expect(await ultimaVersao(id)).toBe(2);
 
     const [depois] = await sql`SELECT status, relatorio_arquivo FROM vistoria WHERE idvistoria = ${id}`;
     expect(depois.status).toBe(STATUS.aguardandoValidacao);
@@ -199,5 +216,54 @@ describe('D4: vistorias realizadas é calculada', () => {
     const res = await request(app).get(`/api/empreendimentos/${idEmpreendimento}/imoveis`).set(bearer(admin));
     const imovel = res.body.find((i: { idimovel: number }) => i.idimovel === idimovel);
     expect(imovel.vistoriasrealizadas).toBe(1);
+  });
+});
+
+describe('R2: geração em segundo plano', () => {
+  it('responde 202 na hora, a tela acompanha pela vistoria e o worker conclui', async () => {
+    const id = await vistoriaEmAndamento();
+    const inicio = Date.now();
+    const res = await enviar(id);
+    expect(Date.now() - inicio).toBeLessThan(1000);
+    expect(res.status).toBe(202);
+    expect(['pendente', 'processando', 'concluido']).toContain(res.body.geracao.status);
+
+    expect(await aguardarGeracao(id)).toBe('concluido');
+    const det = await request(app).get(`/api/vistorias/${id}`).set(bearer(vistoriador));
+    expect(det.body.status).toBe(STATUS.aguardandoValidacao);
+    expect(det.body.geracao).toMatchObject({ tipo: 'gerar', status: 'concluido', erro: null });
+  });
+
+  it('com geração em andamento, outro envio → 409 RELATORIO_EM_GERACAO', async () => {
+    const id = await vistoriaEmAndamento();
+    await sql`INSERT INTO relatorio_job (idvistoria, tipo, status, ator_id, ator_papel, iniciado_em)
+              VALUES (${id}, 'gerar', 'processando', ${idVistoriador}, 'vistoriador', now())`;
+    const res = await enviar(id, { fotos: 0 });
+    expect(res.status).toBe(409);
+    expect(res.body.erro.codigo).toBe('RELATORIO_EM_GERACAO');
+  });
+
+  it('job travado (processo caiu no meio) volta para a fila e é concluído', async () => {
+    const id = await vistoriaEmAndamento();
+    await gerar(id);
+    await sql`INSERT INTO relatorio_job (idvistoria, tipo, status, ator_id, ator_papel, iniciado_em, tentativas)
+              VALUES (${id}, 'regerar', 'processando', ${idVistoriador}, 'admin', now() - interval '11 minutes', 1)`;
+    await processarFila();
+    await aguardarGeracao(id);
+    const [job] = await sql`SELECT status, tentativas FROM relatorio_job WHERE idvistoria = ${id} ORDER BY id DESC LIMIT 1`;
+    expect(job).toMatchObject({ status: 'concluido', tentativas: 2 });
+    expect(await ultimaVersao(id)).toBe(2);
+  });
+
+  it('se a vistoria mudou antes do worker, o job termina com erro e nada muda', async () => {
+    const id = await vistoriaEmAndamento();
+    await gerar(id); // agora "Aguardando Validação"
+    await sql`INSERT INTO relatorio_job (idvistoria, tipo, ator_id, ator_papel)
+              VALUES (${id}, 'gerar', ${idVistoriador}, 'vistoriador')`;
+    await processarFila();
+    expect(await aguardarGeracao(id)).toBe('erro');
+    const [job] = await sql`SELECT erro FROM relatorio_job WHERE idvistoria = ${id} ORDER BY id DESC LIMIT 1`;
+    expect(job.erro).toMatch(/mudou para "Aguardando Validação"/);
+    expect(await ultimaVersao(id)).toBe(1);
   });
 });

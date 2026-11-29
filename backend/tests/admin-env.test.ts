@@ -232,7 +232,14 @@ describe('S10: validação do env', () => {
     expect(e).toEqual([
       'CORS_ORIGIN: é obrigatória em produção (endereço do frontend)',
       'COOKIE_SECURE: não pode ser false em produção',
+      'EMAIL_DRIVER: use smtp em produção (ethereal e log não entregam e-mails)',
+      'APP_URL: é obrigatória em produção (links dos e-mails)',
     ]);
+  });
+
+  it('E1: EMAIL_DRIVER=smtp exige SMTP_HOST; driver inválido é recusado', () => {
+    expect(erros({ ...base, EMAIL_DRIVER: 'smtp' })).toEqual(['SMTP_HOST: é obrigatória com EMAIL_DRIVER=smtp']);
+    expect(erros({ ...base, EMAIL_DRIVER: 'pombo' })).toEqual(['EMAIL_DRIVER: use smtp, ethereal ou log']);
   });
 
   it('o env dos testes é válido', () => {

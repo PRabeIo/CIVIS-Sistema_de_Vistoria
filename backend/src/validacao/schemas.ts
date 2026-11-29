@@ -11,6 +11,19 @@ export const login = z.object({
   senha: z.string({ error: 'Email e senha são obrigatórios.' }).min(1, { error: 'Email e senha são obrigatórios.' }),
 });
 
+/** E3: pedir o link de redefinição (o e-mail não precisa existir: a resposta é sempre a mesma). */
+export const esqueciSenha = z.object({ email });
+
+/** E3: nova senha com o token recebido por e-mail. */
+export const redefinicaoSenha = z.object({
+  token: z
+    .string({ error: 'Link inválido.' })
+    .trim()
+    .min(20, { error: 'Link inválido.' })
+    .max(200, { error: 'Link inválido.' }),
+  senha,
+});
+
 export const trocaSenha = z.object({
   senhaAtual: z.string({ error: 'Informe a senha atual.' }).min(1, { error: 'Informe a senha atual.' }),
   senhaNova: senha,

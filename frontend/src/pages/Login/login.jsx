@@ -60,6 +60,9 @@ function Login({ onLogin }) {
             <p className="no-account" onClick={() => navigate("/cadastro-login")}>
               Não possui cadastro?
             </p>
+            <p className="no-account" onClick={() => navigate("/esqueci-senha")}>
+              Esqueci minha senha
+            </p>
           </form>
         </div>
       </div>

@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { AppError } = require('../domain/erros');
 const { criarVistoria, cancelarNaoIniciadas } = require('./transicao.service');
+const { aposAcao } = require('./notificacao.service');
 
 function badRequest(msg) {
   const err = new Error(msg);
@@ -27,7 +28,7 @@ async function criarImovelComVistoria({ descricao, bloco, numero, idcliente, ide
     throw badRequest('IDs inválidos.');
   }
 
-  return db.begin(async (tx) => {
+  const criado = await db.begin(async (tx) => {
     // D2: não cadastra imóvel em empreendimento ou para cliente excluído
     const [ok] = await tx`
       SELECT 1 FROM empreendimento e, usuario u
@@ -50,6 +51,8 @@ async function criarImovelComVistoria({ descricao, bloco, numero, idcliente, ide
 
     return { imovel: novoImovel, vistoria: novaVistoria };
   });
+  aposAcao('criar', criado.vistoria.idvistoria, null, ator?.sub ?? null); // E2
+  return criado;
 }
 
 async function listarPorEmpreendimento(empreendimentoid) {

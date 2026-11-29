@@ -3,6 +3,7 @@
 // qualquer UPDATE de status que não venha daqui.
 import db from '../config/db';
 import { emTransacao, type Executor } from '../config/transacao';
+import { aposAcao } from './notificacao.service';
 import { AppError } from '../domain/erros';
 import {
   STATUS,
@@ -89,7 +90,7 @@ export async function transicionar(opts: OpcoesTransicao): Promise<VistoriaRow> 
   const regra = TRANSICOES[opts.acao];
   const motivo = normalizarMotivo(opts.acao, opts.motivo);
 
-  return emTransacao(async (tx) => {
+  const nova = await emTransacao(async (tx) => {
     const [atual] = await tx<VistoriaRow[]>`
       SELECT * FROM vistoria WHERE idvistoria = ${opts.idvistoria} FOR UPDATE
     `;
@@ -127,6 +128,9 @@ export async function transicionar(opts: OpcoesTransicao): Promise<VistoriaRow> 
     if (opts.depois) await opts.depois(tx, nova);
     return nova;
   });
+  // E2: e-mails da ação, depois do commit e fora da requisição
+  aposAcao(opts.acao, opts.idvistoria, motivo, opts.ator.sub);
+  return nova;
 }
 
 /**
