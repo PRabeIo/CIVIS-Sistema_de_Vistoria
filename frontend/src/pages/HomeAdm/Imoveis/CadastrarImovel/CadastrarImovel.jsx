@@ -1,159 +1,80 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários do admin
-import { avisar } from "../../../../ui";
-import { apiFetch } from "../../../../services/api"; // ajuste o caminho se necessário
+// U5: react-hook-form + zod (mesmas regras de imovelCriacao no backend); erro em cada campo.
+// U4: a lista de clientes vem do cache (TanStack Query), a mesma da tela de Clientes.
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { useLocation, useNavigate } from "react-router-dom";
+import "../../../styles/formulario.css";
+import { apiFetch } from "../../../../services/api";
+import { useClientes } from "../../../../services/consultas";
+import { avisar, Input, Select } from "../../../../ui";
+import { formatarCpf } from "../../../../utils/mascaras";
+import { aplicarErrosDaApi } from "../../../../validacao/formulario";
+import { imovelCriacao } from "../../../../validacao/regras";
+
+const CAMPOS = ["idcliente", "descricao", "bloco", "numero"];
 
 function CadastrarImovel() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const empreendimentoid = new URLSearchParams(location.search).get("empreendimentoid");
+  const empreendimentoid = new URLSearchParams(useLocation().search).get("empreendimentoid");
+  const lista = `/imoveis?empreendimentoid=${empreendimentoid}`;
+  const { dados: clientes, isLoading } = useClientes();
 
-  const [clientes, setClientes] = useState([]);
-  const [formData, setFormData] = useState({
-    idcliente: "",
-    descricao: "",
-    bloco: "",
-    numero: "",
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(imovelCriacao),
+    mode: "onTouched",
+    defaultValues: { idcliente: "", descricao: "", bloco: "", numero: "" },
   });
 
-  useEffect(() => {
-    const fetchClientes = async () => {
-      try {
-        const data = await apiFetch("/clientes", { method: "GET" });
-        setClientes(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Erro ao buscar clientes:", error);
-        avisar.erro(error.message || "Erro ao buscar clientes.");
-      }
-    };
-    fetchClientes();
-  }, []);
-
-  const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
-
-  const formatarCPF = (cpf) => {
-    const original = String(cpf ?? "").trim();
-    if (!original) return "";
-
-    // se já está no formato 000.000.000-00, só retorna
-    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(original)) return original;
-
-    // tenta mascarar se tiver 11 dígitos
-    const digits = somenteDigitos(original);
-    if (digits.length === 11) {
-      return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-    }
-
-    // fallback: mostra como veio (pra não quebrar dados inesperados)
-    return original;
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  const enviar = handleSubmit(async (dados) => {
     if (!empreendimentoid) {
-      avisar.erro("Empreendimento ID não encontrado na URL.");
+      avisar.erro("Abra o cadastro a partir da lista de imóveis do empreendimento.");
       return;
     }
-
-    const payload = {
-      ...formData,
-      idempreendimento: Number(empreendimentoid),
-    };
-
     try {
       await apiFetch("/imoveis", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...dados, idcliente: Number(dados.idcliente), idempreendimento: Number(empreendimentoid) }),
       });
-
-      avisar.sucesso("Imóvel cadastrado com sucesso!");
-      navigate(`/imoveis?empreendimentoid=${empreendimentoid}`);
-    } catch (error) {
-      console.error("Erro ao cadastrar imóvel:", error);
-      avisar.erro(error.message || "Erro ao cadastrar imóvel.");
+      avisar.sucesso("Imóvel cadastrado.");
+      navigate(lista);
+    } catch (erro) {
+      if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro(erro.message || "Erro ao cadastrar imóvel.");
     }
-  };
+  });
 
   return (
     <div className="home-container form-admin">
-
       <main className="admin-page-container">
         <h1 className="titulo-centralizado">Cadastrar Imóvel</h1>
 
-        <form onSubmit={handleSubmit} className="form-container">
+        <form onSubmit={enviar} className="form-container form-pilha" noValidate>
+          <Select rotulo="Cliente" erro={errors.idcliente?.message} {...register("idcliente")}>
+            <option value="">{isLoading ? "Carregando..." : "Selecione um cliente"}</option>
+            {clientes.map((c) => (
+              <option key={c.idcliente} value={c.idcliente}>
+                {c.nome} - {formatarCpf(c.cpf)}
+              </option>
+            ))}
+          </Select>
+
+          <Input rotulo="Descrição" placeholder="Ex.: Apartamento 2 quartos" erro={errors.descricao?.message} {...register("descricao")} />
+
           <div className="form-grid">
-            <div className="form-group full-width-field">
-              <label htmlFor="idcliente">Cliente:</label>
-              <select
-                id="idcliente"
-                name="idcliente"
-                value={formData.idcliente}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Selecione um cliente</option>
-                {clientes.map((c) => (
-                  <option key={c.idcliente} value={c.idcliente}>
-                    {c.nome} - {formatarCPF(c.cpf)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group full-width-field">
-              <label htmlFor="descricao">Descrição:</label>
-              <input
-                type="text"
-                id="descricao"
-                name="descricao"
-                value={formData.descricao}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="bloco">Bloco:</label>
-              <input
-                type="text"
-                id="bloco"
-                name="bloco"
-                value={formData.bloco}
-                onChange={handleChange}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="numero">Número:</label>
-              <input
-                type="text"
-                id="numero"
-                name="numero"
-                value={formData.numero}
-                onChange={handleChange}
-              />
-            </div>
+            <Input rotulo="Bloco (opcional)" erro={errors.bloco?.message} {...register("bloco")} />
+            <Input rotulo="Número" erro={errors.numero?.message} {...register("numero")} />
           </div>
 
           <div className="form-actions">
-            <button
-              type="button"
-              className="btn-cancelar"
-              onClick={() => navigate(`/imoveis?empreendimentoid=${empreendimentoid}`)}
-            >
+            <button type="button" className="btn-cancelar" onClick={() => navigate(lista)}>
               Cancelar
             </button>
-
-            <button type="submit" className="btn-salvar">
-              Criar Imóvel
+            <button type="submit" className="btn-salvar" disabled={isSubmitting}>
+              {isSubmitting ? "Salvando..." : "Criar Imóvel"}
             </button>
           </div>
         </form>

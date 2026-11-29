@@ -7,6 +7,7 @@ import "../../styles/vistoriaDetalhes.css";
 import { SERVER_URL } from "../../../config";
 import HistoricoVistoria from "../../components/HistoricoVistoria/HistoricoVistoria";
 import { avisar, StatusBadge } from "../../../ui";
+import { formatarCep, formatarCpf } from "../../../utils/mascaras";
 
 function VistoriaDataEntryPage() {
   const { id } = useParams();
@@ -41,23 +42,6 @@ function VistoriaDataEntryPage() {
 
     fetchVistoria();
   }, [id, location.state, navigate, recarga]);
-
-  // ✅ ADICIONADO: formatadores (não muda mais nada do código)
-  const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
-
-  const formatarCPF = (cpf) => {
-    const digits = somenteDigitos(cpf);
-    if (!digits) return "";
-    if (digits.length !== 11) return String(cpf); // se vier estranho, mostra como veio
-    return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-  };
-
-  const formatarCEP = (cep) => {
-    const digits = somenteDigitos(cep);
-    if (!digits) return "";
-    if (digits.length !== 8) return String(cep); // se vier estranho, mostra como veio
-    return digits.replace(/(\d{5})(\d{3})/, "$1-$2");
-  };
 
   const handleIniciarVistoria = async () => {
     try {
@@ -203,7 +187,7 @@ function VistoriaDataEntryPage() {
             <span className="label">Cliente:</span>
             <span className="value">
               {/* ✅ ALTERADO: aplica máscara no CPF */}
-              {vistoriaDetalhes.nomecliente || ""} [{formatarCPF(vistoriaDetalhes.cpfcliente) || ""}]
+              {vistoriaDetalhes.nomecliente || ""} [{formatarCpf(vistoriaDetalhes.cpfcliente) || ""}]
             </span>
           </div>
 
@@ -225,7 +209,7 @@ function VistoriaDataEntryPage() {
           <div className="info-line">
             <span className="label">CEP:</span>
             {/* ✅ ALTERADO: aplica máscara no CEP */}
-            <span className="value">{formatarCEP(vistoriaDetalhes.cep) || ""}</span>
+            <span className="value">{formatarCep(vistoriaDetalhes.cep) || ""}</span>
           </div>
 
           <div className="info-line">

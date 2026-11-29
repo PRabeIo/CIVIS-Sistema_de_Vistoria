@@ -12,6 +12,7 @@ import AvisoGeracao from "../../components/GeracaoRelatorio/AvisoGeracao";
 import { geracaoAtiva } from "../../../utils/geracaoRelatorio";
 import { Button, ConfirmDialog, StatusBadge, avisar, useToast } from "../../../ui";
 import { useAuth } from "../../../auth/useAuth";
+import { formatarCep, formatarCpf } from "../../../utils/mascaras";
 
 function VistoriaDetalhes() {
   const { id } = useParams();
@@ -26,23 +27,6 @@ function VistoriaDetalhes() {
   const [motivoCancelamento, setMotivoCancelamento] = useState("");
   const toast = useToast();
   const { usuario: usuarioLogado } = useAuth();
-
-  // formatadores (iguais)
-  const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
-
-  const formatarCPF = (cpf) => {
-    const digits = somenteDigitos(cpf);
-    if (!digits) return "";
-    if (digits.length !== 11) return String(cpf);
-    return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-  };
-
-  const formatarCEP = (cep) => {
-    const digits = somenteDigitos(cep);
-    if (!digits) return "";
-    if (digits.length !== 8) return String(cep);
-    return digits.replace(/(\d{5})(\d{3})/, "$1-$2");
-  };
 
   const formatarDataHoraBR = (iso) => {
     if (!iso) return "N/A";
@@ -178,7 +162,7 @@ function VistoriaDetalhes() {
             <span className="label">Cliente:</span>
             <span className="value">
               {vistoriaDetalhes.nomecliente || ""} [
-              {formatarCPF(vistoriaDetalhes.cpfcliente) || ""}
+              {formatarCpf(vistoriaDetalhes.cpfcliente) || ""}
               ]
             </span>
           </div>
@@ -200,7 +184,7 @@ function VistoriaDetalhes() {
 
           <div className="info-line">
             <span className="label">CEP:</span>
-            <span className="value">{formatarCEP(vistoriaDetalhes.cep) || ""}</span>
+            <span className="value">{formatarCep(vistoriaDetalhes.cep) || ""}</span>
           </div>
 
           <div className="info-line">

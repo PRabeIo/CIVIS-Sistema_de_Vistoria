@@ -3,44 +3,13 @@ import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do a
 import { apiFetch } from "../../../services/api";
 import { chaves, useClientes, useAtualizarLista } from "../../../services/consultas";
 import { avisar, confirmar } from "../../../ui";
+import { formatarCpf, formatarTelefone } from "../../../utils/mascaras";
 
 function Clientes() {
   const navigate = useNavigate();
   // U4: lista com cache (TanStack Query); erro de carregamento vira toast
   const { dados: clientes, isLoading: loading } = useClientes();
   const atualizarLista = useAtualizarLista();
-
-  const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
-
-  const formatarCPF = (cpf) => {
-    const original = String(cpf ?? "").trim();
-    if (!original) return "";
-
-    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(original)) return original;
-
-    const digits = somenteDigitos(original);
-    if (digits.length === 11) {
-      return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-    }
-    return original;
-  };
-
-  const formatarTelefone = (tel) => {
-    const original = String(tel ?? "").trim();
-    if (!original) return "";
-
-    if (/^\(\d{2}\)\s?\d{4,5}-\d{4}$/.test(original)) return original;
-
-    const digits = somenteDigitos(original);
-
-    // se vier com DDI 55 (ex: 5511999999999), remove
-    const d = digits.length === 13 && digits.startsWith("55") ? digits.slice(2) : digits;
-
-    if (d.length === 11) return d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-    if (d.length === 10) return d.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
-
-    return original;
-  };
 
   const handleExcluir = async (id, nome) => {
     // U3: uma confirmação só, digitando o nome (antes eram duas: confirmar e digitar SIM)
@@ -104,7 +73,7 @@ function Clientes() {
                 {clientes.map((cli) => (
                   <tr key={cli.idcliente}>
                     <td data-label="Nome">{cli.nome}</td>
-                    <td data-label="CPF">{formatarCPF(cli.cpf)}</td>
+                    <td data-label="CPF">{formatarCpf(cli.cpf)}</td>
                     <td className="mobile-hidden" data-label="Email">
                       {cli.email}
                     </td>

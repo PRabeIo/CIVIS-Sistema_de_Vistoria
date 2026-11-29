@@ -64,10 +64,29 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
   }
 
   if (!response.ok) {
-    throw new Error(mensagemDeErro(data, "Erro na resposta do servidor."));
+    throw new ErroApi(mensagemDeErro(data, "Erro na resposta do servidor."), response.status, data);
   }
 
   return data as T;
+}
+
+/**
+ * Erro de uma chamada à API. É um Error comum (as telas antigas só leem `.message`), com o status,
+ * o código e, em erros de validação, a mensagem de cada campo (U5: o formulário mostra cada uma no seu campo).
+ */
+export class ErroApi extends Error {
+  readonly status: number;
+  readonly codigo: string | undefined;
+  readonly campos: Record<string, string>;
+
+  constructor(mensagem: string, status: number, corpo: unknown) {
+    super(mensagem);
+    this.name = "ErroApi";
+    this.status = status;
+    const erro = (corpo as { erro?: { codigo?: string; campos?: Record<string, string> } } | null)?.erro;
+    this.codigo = erro?.codigo;
+    this.campos = erro?.campos ?? {};
+  }
 }
 
 /** Extrai a mensagem do corpo de erro da API: { erro: { codigo, mensagem } } (formato único desde o B3). */

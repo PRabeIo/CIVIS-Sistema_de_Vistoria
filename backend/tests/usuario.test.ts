@@ -89,6 +89,7 @@ describe('cadastro de cliente', () => {
       .send({ ...novo, cpf: gerarCpf(), email: USUARIOS_SEED.admin.email });
     expect(res.status).toBe(409);
     expect(res.body.erro.mensagem).toMatch(/email/i);
+    expect(res.body.erro.campos).toEqual({ email: 'Email já cadastrado.' }); // U5: erro no campo
   });
 
   it('CPF duplicado → 409 e não deixa usuário órfão', async () => {
@@ -98,6 +99,8 @@ describe('cadastro de cliente', () => {
     // F8: explica como entrar na conta que a construtora criou
     expect(res.body.erro.codigo).toBe('CPF_EM_USO');
     expect(res.body.erro.mensagem).toMatch(/construtora/);
+    // U5: o erro vem também no campo, para o formulário mostrar embaixo do CPF
+    expect(res.body.erro.campos).toEqual({ cpf: res.body.erro.mensagem });
     const orfaos = await sql`SELECT 1 FROM usuario WHERE email = ${email}`;
     expect(orfaos).toHaveLength(0);
   });

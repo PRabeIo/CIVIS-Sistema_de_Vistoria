@@ -175,7 +175,7 @@ export async function deletar(id: number, papeis: readonly Papel[], ex: Executor
 export function traduzirErroUnico(err: unknown): unknown {
   const e = err as { code?: string; constraint_name?: string };
   if (e?.code !== '23505') return err;
-  if (e.constraint_name === 'usuario_email_key') return new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.');
-  if (e.constraint_name?.endsWith('_cpf_key')) return new AppError(409, 'CPF_EM_USO', 'CPF já cadastrado.');
+  if (e.constraint_name === 'usuario_email_key') return new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.', { email: 'Email já cadastrado.' });
+  if (e.constraint_name?.endsWith('_cpf_key')) return new AppError(409, 'CPF_EM_USO', 'CPF já cadastrado.', { cpf: 'CPF já cadastrado.' });
   return new AppError(409, 'CONFLITO', 'Registro duplicado.');
 }

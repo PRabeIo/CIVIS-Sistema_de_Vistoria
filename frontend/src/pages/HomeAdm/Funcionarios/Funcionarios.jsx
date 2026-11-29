@@ -3,54 +3,13 @@ import "../../styles/listaAdmin.css"; // U1/U2: estilo único das listagens do a
 import { apiFetch } from "../../../services/api";
 import { chaves, useFuncionarios, useAtualizarLista } from "../../../services/consultas";
 import { avisar, confirmar } from "../../../ui";
+import { formatarCpf, formatarTelefone } from "../../../utils/mascaras";
 
 function Funcionarios() {
   const navigate = useNavigate();
   // U4: lista com cache (TanStack Query); erro de carregamento vira toast
   const { dados: funcionarios, isLoading: loading } = useFuncionarios();
   const atualizarLista = useAtualizarLista();
-
-  const somenteDigitos = (v) => String(v ?? "").replace(/\D/g, "");
-
-  const formatarCPF = (cpf) => {
-    const original = String(cpf ?? "").trim();
-    if (!original) return "";
-
-    // se já está no formato 000.000.000-00, só retorna
-    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(original)) return original;
-
-    // tenta mascarar se tiver 11 dígitos
-    const digits = somenteDigitos(original);
-    if (digits.length === 11) {
-      return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-    }
-
-    // fallback: mostra como veio (pra não quebrar dados inesperados)
-    return original;
-  };
-
-  const formatarTelefone = (tel) => {
-    const original = String(tel ?? "").trim();
-    if (!original) return "";
-
-    // se já vier formatado (ex: (11) 91234-5678 ou (11) 1234-5678), retorna direto
-    if (/^\(\d{2}\)\s?\d{4,5}-\d{4}$/.test(original)) return original;
-
-    const digits = somenteDigitos(original);
-
-    // celular (11 dígitos): (DD) 9XXXX-XXXX
-    if (digits.length === 11) {
-      return digits.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-    }
-
-    // fixo (10 dígitos): (DD) XXXX-XXXX
-    if (digits.length === 10) {
-      return digits.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
-    }
-
-    // fallback: mostra como veio
-    return original;
-  };
 
   const handleExcluir = async (id, nome) => {
     // U3: uma confirmação só, digitando o nome (antes eram duas: confirmar e digitar SIM)
@@ -115,7 +74,7 @@ function Funcionarios() {
                 {funcionarios.map((func) => (
                   <tr key={func.id}>
                     <td data-label="Nome">{func.nome}</td>
-                    <td data-label="CPF">{formatarCPF(func.cpf)}</td>
+                    <td data-label="CPF">{formatarCpf(func.cpf)}</td>
                     <td className="mobile-hidden" data-label="Email">
                       {func.email}
                     </td>

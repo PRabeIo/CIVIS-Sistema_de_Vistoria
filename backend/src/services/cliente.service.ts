@@ -70,10 +70,10 @@ export async function criarCliente(
   },
   { publico = false }: { publico?: boolean } = {},
 ): Promise<Cliente> {
-  if (await usuarioService.emailEmUso(dados.email)) throw new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.');
+  if (await usuarioService.emailEmUso(dados.email)) throw new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.', { email: 'Email já cadastrado.' });
   if (publico) {
     const [existe] = await db`SELECT 1 FROM cliente WHERE cpf = ${dados.cpf}`;
-    if (existe) throw new AppError(409, 'CPF_EM_USO', MSG_CPF_JA_CADASTRADO);
+    if (existe) throw new AppError(409, 'CPF_EM_USO', MSG_CPF_JA_CADASTRADO, { cpf: MSG_CPF_JA_CADASTRADO });
   }
 
   const id = await emTransacao(async (tx) => {

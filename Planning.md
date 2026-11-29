@@ -4,7 +4,7 @@
 >
 > Baseado na análise completa do código feita em 25/11/2026 (branch `main`, commit `7924985`).
 >
-> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Fase 4: O1 · O2 · O3 · O4 · O5 · T5 (+ R4). Fase 3: U1 · U2 · U3 · U4. Próximo: U5 (formulários com react-hook-form + zod e busca de CEP), U6 (painel do admin), U7–U10; O6 (deploy) depende de contas externas. Detalhes no [checklist](#checklist-de-acompanhamento).
+> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Fase 4: O1 · O2 · O3 · O4 · O5 · T5 (+ R4). Fase 3: U1 · U2 · U3 · U4. U5 iniciado. Próximo: terminar o U5 (cadastro público, edições, agendar), U6 (painel do admin), U7–U10; O6 (deploy) depende de contas externas. Detalhes no [checklist](#checklist-de-acompanhamento).
 
 ---
 
@@ -76,7 +76,7 @@ Regra: uma tarefa adiada só entra no MVP se outra sair, para o prazo não cresc
 ## Convenções
 
 - Cada tarefa tem **ID**, prioridade, arquivos afetados e **critério de aceite**.
-- **Git:** trabalho direto na `main`, **um commit simples por grupo de tarefas** (ex.: `feat: sessão segura com cookies (S5)`). Sem branches remotas nem PRs por enquanto; o commit e o push são feitos pelo desenvolvedor.
+- **Git:** trabalho direto na `main`, **poucos commits, cada um juntando uma fase ou tema inteiro**, com mensagem curta dizendo o que foi feito e sem códigos de tarefa (ex.: `feat: sessão segura com cookies`, não `... (S5)`). Sem branches remotas nem PRs por enquanto; o commit e o push são feitos pelo desenvolvedor.
 - **Sem atribuição de IA nos commits:** nenhuma linha `Co-Authored-By` ou "Generated with" (configurado em `attribution` no settings do Claude Code). Um commit assim já chegou à `main` uma vez e precisou de reescrita do histórico.
 - Antes de cada commit: `typecheck`, `lint`, `test` e `build` verdes nos dois projetos.
 - Nenhuma tarefa é dada como concluída sem teste automatizado cobrindo o comportamento (a partir da Fase 0).
@@ -502,7 +502,7 @@ stateDiagram-v2
   - Componentes novos em `ui/campos.tsx`: `Input`, `Select`, `Textarea` (rótulo ligado por `htmlFor`, dica e erro por `aria-describedby`, `aria-invalid`), `Table` (vira cards no celular com o título da coluna como rótulo) e `Skeleton` (respeita `prefers-reduced-motion`). O `ConfirmDialog` faz o papel de `Modal`.
   - Critério testado em `layout/cssOrcamento.test.js`: nenhuma cor fixa (hex/rgba) fora de `ui/tokens.css` e nenhuma em `style={{}}`; só sobraram dois `style` dinâmicos (imagem de fundo do empreendimento e largura da barra de progresso).
   - Ressalva: ainda há medidas em px (≈200) nas folhas da coleta de dados, do relatório e da página inicial. As duas primeiras serão substituídas no U7/U9 (detalhe unificado e vistoriador em campo); converter agora seria retrabalho.
-  - Testes: `ui/campos.test.tsx` (6) e os de cor no `cssOrcamento.test.js`. 61 testes no front.
+  - Testes: `ui/campos.test.tsx` (6) e os de cor no `cssOrcamento.test.js`. 63 testes no front.
   - Testes: `src/ui/ui.test.tsx` (9 novos, 27 no front).
   - Atenção: depois de `npm install`/`npm audit fix` no front, reinicie o `npm run dev` (o Vite em execução perde os próprios arquivos e a tela fica em branco).
 - Notas do U3:
@@ -531,6 +531,19 @@ stateDiagram-v2
   - Teste `layout/cssOrcamento.test.js`: o CSS total não pode passar de 3.080 linhas, e nenhuma folha de página pode ter seletor global que vaze para outras telas (`body`, `*`, `.form-group`, `.titulo-centralizado`, `.btn`…). Lê do disco porque no Vitest o `?raw` de CSS chega vazio. 55 testes no front.
   - Testes: `layout/layout.test.tsx` (sem login → login; papel errado → home; layout com uma navegação só e rodapé; nenhuma tela importa a `Navbar`). 51 testes no front.
   - Verificado no navegador: home do admin, lista de vistorias e detalhe com a mesma barra e o rodapé no fim da página.
+- Notas do U5 (em andamento, ainda não marcado):
+  - **Base pronta:** `react-hook-form` 7 + `zod` 4 + `@hookform/resolvers`. `validacao/regras.ts` repete as regras do backend (`comum.ts`/`schemas.ts`: CPF pelos dígitos verificadores, e-mail, telefone com DDD, política de senha, nome até 100) e acrescenta a confirmação de senha; os testes usam os mesmos casos do backend. Não virou pacote compartilhado: exigiria mexer no build dos dois projetos e no Docker; fica anotado no topo do arquivo que uma mudança de regra precisa ser feita nos dois lados.
+  - `services/api.ts` agora lança `ErroApi` (continua sendo `Error`, com `status`, `codigo` e `campos`); `validacao/formulario.ts` põe cada erro de campo da API no campo certo (`aplicarErrosDaApi`) e aplica máscara sem perder o `register` (`comMascara`).
+  - Máscaras num só lugar: `utils/mascaras.ts` (`mascarar*` para digitação, `formatar*` para exibição, que preserva o CPF mascarado da LGPD). Saíram as cópias de `somenteDigitos`/`formatarCPF`/`formatarTelefone`/`formatarCEP` de 6 telas.
+  - Busca de CEP: `services/cep.ts` (ViaCEP; só o CEP sai do navegador; falha ou CEP inexistente → a pessoa digita à mão). No Cadastrar Empreendimento, o CEP completo preenche estado, cidade e rua. Corrigido junto: um efeito apagava a cidade toda vez que o estado mudava, o que também apagaria a cidade vinda do CEP.
+  - **Migrados:** Cadastrar Cliente e Cadastrar Funcionário viraram um componente só (`components/FormularioPessoa`, ~120 linhas no lugar de ~600), com `Input`/`Select` do design system, erro em cada campo, `aria-invalid` e erro da API no campo (ex.: e-mail já cadastrado).
+  - Cadastro público (`CadastroLogin`) migrado: ~330 → ~140 linhas, erro de cada campo (inclusive o aceite dos termos) e a logo, que apontava para `src/pages/...` (caminho que não existe no build de produção), agora usa `/assets/...`.
+  - Backend: os 409 de e-mail e CPF repetidos passaram a trazer `campos` (`{ email }` / `{ cpf }`), então o formulário mostra o erro embaixo do campo; no cadastro público, a mensagem do F8 (como entrar na conta criada pela construtora) aparece embaixo do CPF. Testes do backend cobrindo os dois casos.
+  - Edição de cliente e de funcionário pelo admin: o `FormularioPessoa` ganhou modo de edição (`id`): carrega com máscara, senha em branco mantém a atual (preenchida segue a política e precisa bater com a confirmação), salva com PUT. `EditarCliente`/`EditarFuncionario` viraram 8 linhas cada. Verificado no navegador (cliente salvo sem mudanças; funcionário com o cargo carregado).
+  - Agendar e Reagendar viraram um componente (`components/FormularioAgendamento`, modos `agendar`/`reagendar`) com `validacao/agendamento.ts`: vistoria, data e hora obrigatórias, nada no passado (erro na hora), motivo obrigatório no reagendamento; sem vistorias, a tela explica e desliga o botão. Bug corrigido: o "hoje" do campo de data vinha de `toISOString()` (UTC), então das 21h à meia-noite no Brasil o calendário já bloqueava o dia de hoje.
+  - Cadastrar Imóvel migrado (lista de clientes pelo cache do TanStack Query, erro em cada campo, envia `idcliente` como número).
+  - **Falta para fechar o U5:** Editar Imóvel (tem exclusão e a seção de vistorias embutidas), Cadastrar Empreendimento (já com busca de CEP, falta o react-hook-form) e os perfis do próprio usuário ainda usam o formulário antigo, com erro por toast.
+  - Testes: `mascaras.test.ts`, `regras.test.ts`, `cep.test.ts`, `FormularioPessoa.test.tsx`, `CadastroLogin.test.jsx` os do agendamento e `CadastrarImovel.test.jsx` (28 novos, 91 no front). Verificado no navegador: erros por campo no Cadastrar Cliente e CEP 01001-000 preenchendo SP / São Paulo / Praça da Sé.
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10

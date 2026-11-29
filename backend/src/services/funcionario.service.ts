@@ -83,7 +83,7 @@ export async function criar(dados: {
 }): Promise<Funcionario> {
   const papel = papelDoCargo(dados.cargo);
   if (!papel) throw new AppError(400, 'VALIDACAO', 'Cargo inválido.');
-  if (await usuarioService.emailEmUso(dados.email)) throw new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.');
+  if (await usuarioService.emailEmUso(dados.email)) throw new AppError(409, 'EMAIL_EM_USO', 'Email já cadastrado.', { email: 'Email já cadastrado.' });
 
   const id = await emTransacao(async (tx) => {
     const idUsuario = await usuarioService.criar(tx, { email: dados.email, senha: dados.senha, papel });

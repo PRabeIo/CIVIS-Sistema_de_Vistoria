@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { estadosECidades } from "../../../../utils/estadosECidades";
 import "../../../styles/formulario.css"; // U1/U2: estilo único dos formulários do admin
 import { apiFetch, IMAGENS_ACEITAS } from "../../../../services/api";
 import { avisar } from "../../../../ui";
+import { mascararCep } from "../../../../utils/mascaras";
+import { buscarCep } from "../../../../services/cep";
 
 function CadastrarEmpreendimento() {
   const navigate = useNavigate();
@@ -18,26 +20,23 @@ function CadastrarEmpreendimento() {
     anexos: null,
   });
 
-  function formatarCEP(valor) {
-    // remove tudo que não é número
-    valor = valor.replace(/\D/g, "");
-
-    // limita a 8 números
-    valor = valor.slice(0, 8);
-
-    // adiciona hífen
-    if (valor.length > 5) {
-      valor = valor.replace(/^(\d{5})(\d{0,3})/, "$1-$2");
-    }
-
-    return valor;
-  }
-
   const estados = Object.keys(estadosECidades);
+  const [buscandoCep, setBuscandoCep] = useState(false);
 
-  useEffect(() => {
-    setFormData((prev) => ({ ...prev, cidade: "" }));
-  }, [formData.estado]);
+  // U5: com o CEP completo, preenche estado, cidade e rua (ViaCEP); a pessoa pode corrigir depois
+  const preencherPeloCep = async (cep) => {
+    setBuscandoCep(true);
+    const end = await buscarCep(cep);
+    setBuscandoCep(false);
+    if (!end) {
+      avisar.info("CEP não encontrado. Preencha o endereço à mão.");
+      return;
+    }
+    const uf = estadosECidades[end.uf] ? end.uf : "";
+    const cidade = uf && estadosECidades[uf].includes(end.cidade) ? end.cidade : "";
+    const rua = [end.rua, end.bairro].filter(Boolean).join(", ");
+    setFormData((prev) => ({ ...prev, estado: uf || prev.estado, cidade: cidade || (uf ? "" : prev.cidade), rua: rua || prev.rua }));
+  };
 
   const handleChange = (e) => {
     const { name, value, files, type } = e.target;
@@ -47,10 +46,16 @@ function CadastrarEmpreendimento() {
       return;
     }
 
-    // 🔵 tratamento especial CEP
     if (name === "cep") {
-      const cepFormatado = formatarCEP(value);
-      setFormData((prev) => ({ ...prev, cep: cepFormatado }));
+      const cep = mascararCep(value);
+      setFormData((prev) => ({ ...prev, cep }));
+      if (cep.length === 9 && cep !== formData.cep) preencherPeloCep(cep);
+      return;
+    }
+
+    // trocar o estado à mão limpa a cidade (ela depende do estado)
+    if (name === "estado") {
+      setFormData((prev) => ({ ...prev, estado: value, cidade: "" }));
       return;
     }
 
@@ -172,6 +177,7 @@ function CadastrarEmpreendimento() {
                 placeholder="00000-000"
                 inputMode="numeric"
               />
+              {buscandoCep ? <small className="form-dica">Buscando endereço...</small> : null}
             </div>
 
             <div className="form-group">
