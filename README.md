@@ -1,7 +1,5 @@
 # CIVIS – Sistema de Vistorias Imobiliárias
 
-[![CI](https://github.com/PRabeIo/CIVIS-Sistema_de_Vistoria/actions/workflows/ci.yml/badge.svg)](https://github.com/PRabeIo/CIVIS-Sistema_de_Vistoria/actions/workflows/ci.yml)
-
 Sistema web full-stack para gerenciamento completo de vistorias imobiliárias, com autenticação por perfil, controle de fluxo de vistoria e geração de relatórios técnicos por IA.
 
 Desenvolvido com foco em organização, rastreabilidade e automação do processo de vistoria entre administradores, clientes e vistoriadores.
