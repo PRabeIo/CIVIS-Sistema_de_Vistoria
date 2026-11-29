@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiFetch } from "../../../services/api";
+import { apiFetch } from "../../services/api";
 
 // F5 (DEC-2): antes do início, o admin atribui, troca ou devolve ao pool o vistoriador.
 // Conflito de horário (mesmo vistoriador a menos de 2 h) é recusado pela API (409).

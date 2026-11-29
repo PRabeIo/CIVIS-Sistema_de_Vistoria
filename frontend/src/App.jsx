@@ -36,16 +36,15 @@ import SolicitarNovaVistoria from "./pages/HomeCliente/SolicitarNovaVistoria/Sol
 import SolicitarVistoria from "./pages/HomeCliente/SolicitarVistoria/SolicitarVistoria";
 import PerfilCliente from "./pages/HomeCliente/Perfil/PerfilCliente";
 import EditarPerfilCliente from "./pages/HomeCliente/Perfil/EditarPerfilCliente";
-import VistoriaDetalhes from "./pages/HomeCliente/VistoriaDetalhes/VistoriaDetalhes";
+import VistoriaPage, { RedirecionarVistoria } from "./pages/Vistoria/VistoriaPage";
 
 // Páginas do vistoriador
-import VistoriaDataEntryPage from "./pages/HomeVistoriador/VistoriaData/VistoriaDataEntryPage";
 import CriarRelatorioPage from "./pages/HomeVistoriador/CriarRelatorio/CriarRelatorioPage";
 import PerfilVistoriador from "./pages/HomeVistoriador/Perfil/PerfilVistoriador";
 import EditarPerfilVistoriador from "./pages/HomeVistoriador/Perfil/EditarPerfilVistoriador";
 import IniciarVistoriaDetalhesPage from "./pages/HomeVistoriador/IniciarVistoria/IniciarVistoriaDetalhesPage";
 import { useAuth } from "./auth/useAuth";
-import { ROTAS } from "./rotas";
+import { ROTAS, ROTAS_ANTIGAS_VISTORIA } from "./rotas";
 import { EsqueciSenha, RedefinirSenha } from "./pages/Login/RecuperarSenha";
 
 /** A home muda conforme o papel. */
@@ -74,6 +73,11 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path={ROTAS.home} element={<HomePorPapel />} />
+            {/* U7: um detalhe para os 3 papéis (o backend decide o acesso); endereços antigos redirecionam */}
+            <Route path={ROTAS.vistoria()} element={<VistoriaPage />} />
+            {ROTAS_ANTIGAS_VISTORIA.map((antiga) => (
+              <Route key={antiga} path={antiga} element={<RedirecionarVistoria />} />
+            ))}
 
             <Route element={<RoleRoute papeis={["admin"]} />}>
               <Route path={ROTAS.admin.funcionarios} element={<Funcionarios />} />
@@ -87,7 +91,6 @@ function App() {
               <Route path={ROTAS.admin.imoveis} element={<Imoveis />} />
               <Route path={ROTAS.admin.cadastrarImovel} element={<CadastrarImovel />} />
               <Route path={ROTAS.admin.editarImovel()} element={<EditarImovel />} />
-              <Route path={ROTAS.admin.vistoriaDetalhes()} element={<VistoriaDetalhes />} />
               <Route path={ROTAS.admin.perfil} element={<PerfilAdministrador />} />
               <Route path={ROTAS.admin.editarPerfil} element={<EditarPerfilAdministrador />} />
             </Route>
@@ -95,7 +98,6 @@ function App() {
             <Route element={<RoleRoute papeis={["cliente"]} />}>
               <Route path={ROTAS.cliente.agendarVistoria} element={<AgendarVistoria />} />
               <Route path={ROTAS.cliente.validarVistoria} element={<ValidarVistoria />} />
-              <Route path={ROTAS.cliente.vistoria()} element={<VistoriaDetalhes />} />
               <Route path={ROTAS.cliente.reagendarVistoria} element={<SolicitarNovaVistoria />} />
               <Route path={ROTAS.cliente.solicitarVistoria} element={<SolicitarVistoria />} />
               <Route path={ROTAS.cliente.perfil} element={<PerfilCliente />} />
@@ -103,7 +105,6 @@ function App() {
             </Route>
 
             <Route element={<RoleRoute papeis={["vistoriador"]} />}>
-              <Route path={ROTAS.vistoriador.vistoria()} element={<VistoriaDataEntryPage />} />
               <Route path={ROTAS.vistoriador.iniciarVistoria()} element={<IniciarVistoriaDetalhesPage />} />
               <Route path={ROTAS.vistoriador.criarRelatorio()} element={<CriarRelatorioPage />} />
               <Route path={ROTAS.vistoriador.perfil} element={<PerfilVistoriador />} />

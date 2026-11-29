@@ -47,13 +47,16 @@ const dados = (c: Contexto, nome: string): DadosVistoriaEmail => ({
   nome,
 });
 
-// Telas de cada papel (mesmos caminhos de frontend/src/rotas.js)
+// Telas de cada papel (mesmos caminhos de frontend/src/rotas.js). U7: o detalhe é um só para os três
+// papéis; os endereços antigos continuam redirecionando no front (e-mails já enviados).
+const detalhe = (id: number) => urlDoApp(`/vistorias/${id}`);
 const url = {
-  cliente: (id: number) => urlDoApp(`/cliente/vistoria/${id}`),
-  agendar: () => urlDoApp('/agendar-vistoria'),
-  validar: () => urlDoApp('/validar-vistoria'),
-  vistoriador: (id: number) => urlDoApp(`/vistoriador/vistoria/${id}`),
-  admin: (id: number) => urlDoApp(`/vistoria-detalhes/${id}`),
+  cliente: detalhe,
+  // U7: o e-mail leva direto à vistoria, onde o cliente agenda ou valida (sem procurar numa lista)
+  agendar: detalhe,
+  validar: detalhe,
+  vistoriador: detalhe,
+  admin: detalhe,
 };
 
 async function admins(): Promise<{ nome: string; email: string }[]> {
@@ -71,7 +74,7 @@ async function notificar(acao: AcaoEvento, idvistoria: number, motivo: string | 
 
   switch (acao) {
     case 'criar':
-      if (cli) enviar(templates.vistoriaCriada(cli.email, dados(c, cli.nome), url.agendar()));
+      if (cli) enviar(templates.vistoriaCriada(cli.email, dados(c, cli.nome), url.agendar(c.idvistoria)));
       break;
     case 'agendar':
     case 'reagendar': {
@@ -86,7 +89,7 @@ async function notificar(acao: AcaoEvento, idvistoria: number, motivo: string | 
       if (vist) enviar(templates.vistoriaAtribuida(vist.email, dados(c, vist.nome), url.vistoriador(c.idvistoria)));
       break;
     case 'gerarRelatorio':
-      if (cli) enviar(templates.relatorioPronto(cli.email, dados(c, cli.nome), url.validar()));
+      if (cli) enviar(templates.relatorioPronto(cli.email, dados(c, cli.nome), url.validar(c.idvistoria)));
       break;
     case 'validar':
       if (vist) enviar(templates.relatorioValidado(vist.email, dados(c, vist.nome), url.vistoriador(c.idvistoria)));

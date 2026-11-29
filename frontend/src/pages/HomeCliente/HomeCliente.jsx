@@ -182,7 +182,7 @@ function Home() {
                 {idVistoria && (
                   <button
                     className="view-survey-button"
-                    onClick={() => navigate(`/cliente/vistoria/${idVistoria}`)}
+                    onClick={() => navigate(`/vistorias/${idVistoria}`)}
                   >
                     Ver Detalhes
                   </button>

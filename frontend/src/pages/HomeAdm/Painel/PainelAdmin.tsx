@@ -75,7 +75,7 @@ const COLUNAS: Coluna<Vistoria>[] = [
   {
     titulo: "Ações",
     valor: (v) => (
-      <Link className="ui-botao ui-botao--secundario" to={ROTAS.admin.vistoriaDetalhes(String(v.idvistoria))}>
+      <Link className="ui-botao ui-botao--secundario" to={ROTAS.vistoria(String(v.idvistoria))}>
         Detalhes
       </Link>
     ),

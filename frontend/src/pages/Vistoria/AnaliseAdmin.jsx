@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { apiFetch } from "../../../services/api";
-import { avisar, confirmar } from "../../../ui";
+import { apiFetch } from "../../services/api";
+import { avisar, confirmar } from "../../ui";
 
 // F2: depois de esgotadas as revisões, o admin decide: devolver para revisão (podendo trocar o
 // vistoriador), encerrar com parecer ou cancelar (botão "Cancelar vistoria" da tela).

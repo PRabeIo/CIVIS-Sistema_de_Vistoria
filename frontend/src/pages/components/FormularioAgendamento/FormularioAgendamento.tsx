@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ROTAS } from "../../../rotas";
 import { apiFetch } from "../../../services/api";
 import { avisar, Input, Select, Textarea } from "../../../ui";
 import { rotuloTipo } from "../../../utils/tipoVistoria";
@@ -56,11 +57,15 @@ export function FormularioAgendamento({ modo }: { modo: keyof typeof MODOS }) {
   const reagendar = modo === "reagendar";
   const navigate = useNavigate();
   const [vistorias, setVistorias] = useState<Vistoria[] | null>(null);
+  // U7: vindo do detalhe da vistoria (?vistoria=ID), já abre com ela escolhida e volta para ela
+  const escolhida = useSearchParams()[0].get("vistoria");
+  const voltarPara = escolhida ? ROTAS.vistoria(escolhida) : ROTAS.home;
 
   const {
     register,
     handleSubmit,
     setError,
+    setValue,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<DadosAgendamento>({
@@ -78,6 +83,10 @@ export function FormularioAgendamento({ modo }: { modo: keyof typeof MODOS }) {
       });
   }, [cfg]);
 
+  useEffect(() => {
+    if (escolhida && vistorias?.some((v) => String(v.idvistoria) === escolhida)) setValue("idvistoria", escolhida);
+  }, [escolhida, vistorias, setValue]);
+
   const hoje = useMemo(() => hojeLocal(), []);
   const data = watch("dataagendada");
 
@@ -88,7 +97,7 @@ export function FormularioAgendamento({ modo }: { modo: keyof typeof MODOS }) {
         body: JSON.stringify(reagendar ? { dataagendada, horaagendada, motivo } : { dataagendada, horaagendada }),
       });
       avisar.sucesso(cfg.ok);
-      navigate("/home");
+      navigate(voltarPara);
     } catch (erro) {
       if (!aplicarErrosDaApi(erro, setError, CAMPOS)) avisar.erro((erro as Error).message);
     }
@@ -124,7 +133,7 @@ export function FormularioAgendamento({ modo }: { modo: keyof typeof MODOS }) {
           {reagendar ? <Textarea rotulo="Motivo" rows={3} maxLength={1000} erro={errors.motivo?.message} {...register("motivo")} /> : null}
 
           <div className="form-actions">
-            <button type="button" className="ui-botao ui-botao--secundario" onClick={() => navigate("/home")}>
+            <button type="button" className="ui-botao ui-botao--secundario" onClick={() => navigate(voltarPara)}>
               Voltar
             </button>
             <button type="submit" className="ui-botao ui-botao--primario" disabled={isSubmitting || vistorias?.length === 0}>

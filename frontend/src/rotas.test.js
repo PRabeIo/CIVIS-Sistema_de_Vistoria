@@ -9,9 +9,8 @@ import { NAV_BY_TIPO } from "./utils/navConfig";
 const SRC = path.resolve(import.meta.dirname);
 const TODAS = [...new Set([...ROTAS_PUBLICAS, ...Object.values(ROTAS_POR_PAPEL).flat()])];
 
-/** Papéis que usam cada pasta de telas (VistoriaDetalhes do cliente também é aberta pelo admin). */
+/** Papéis que usam cada pasta de telas (pages/Vistoria é dos três). */
 function papeisDoArquivo(rel) {
-  if (rel.includes("HomeCliente/VistoriaDetalhes/")) return ["cliente", "admin"];
   if (rel.startsWith("pages/HomeAdm/")) return ["admin"];
   if (rel.startsWith("pages/HomeCliente/")) return ["cliente"];
   if (rel.startsWith("pages/HomeVistoriador/")) return ["vistoriador"];

@@ -60,7 +60,7 @@ export default function VistoriasDoImovel({ idimovel }) {
               <button
                 type="button"
                 className="btn-editar"
-                onClick={() => navigate(ROTAS.admin.vistoriaDetalhes(v.idvistoria))}
+                onClick={() => navigate(ROTAS.vistoria(v.idvistoria))}
               >
                 #{v.idvistoria}
               </button>{" "}

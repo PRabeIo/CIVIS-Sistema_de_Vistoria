@@ -1,0 +1,148 @@
+/* U7: detalhe único da vistoria (/vistorias/:id). Raiz .vistoria-pagina; só tokens.
+   Também estiliza os blocos do admin (atribuição, análise) e o aviso da geração do relatório. */
+.vistoria-pagina {
+  padding: var(--espaco-5) var(--espaco-4) var(--espaco-6);
+  color: var(--cor-texto);
+}
+
+.vistoria-cartao {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: var(--espaco-5);
+  border-radius: var(--raio-lg);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-md);
+}
+
+.vistoria-imagem {
+  width: 100%;
+  max-height: 260px;
+  margin-bottom: var(--espaco-4);
+  object-fit: cover;
+  border-radius: var(--raio-lg);
+}
+
+.vistoria-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espaco-3);
+}
+
+.vistoria-cabecalho h1 {
+  margin: 0;
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-xl);
+}
+
+.vistoria-sobretitulo,
+.vistoria-unidade {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.vistoria-proximo {
+  margin: var(--espaco-4) 0 0;
+  padding: var(--espaco-3) var(--espaco-4);
+  border-radius: var(--raio-md);
+  background: var(--cor-primaria-clara);
+  color: var(--cor-primaria-escura);
+}
+
+.vistoria-acoes,
+.vistoria-rodape,
+.vistoria-pagina .analise-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-4);
+}
+
+.vistoria-rodape {
+  justify-content: space-between;
+  margin-top: var(--espaco-6);
+}
+
+.vistoria-secao {
+  margin-top: var(--espaco-5);
+}
+
+.vistoria-secao h2 {
+  margin: 0 0 var(--espaco-3);
+  color: var(--cor-primaria-escura);
+  font-size: var(--texto-lg);
+}
+
+.vistoria-dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--espaco-3) var(--espaco-5);
+  margin: 0;
+}
+
+.vistoria-dado dt {
+  color: var(--cor-texto-fraco);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+}
+
+.vistoria-dado dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* F2/F5: blocos do admin (atribuição e análise) */
+.vistoria-pagina .analise-admin {
+  display: grid;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-5);
+  padding: var(--espaco-4);
+  border: 1px solid var(--cor-alerta);
+  border-radius: var(--raio-lg);
+  background: var(--cor-alerta-fundo);
+}
+
+.vistoria-pagina .analise-admin h2 {
+  margin: 0;
+  color: var(--cor-alerta);
+  font-size: var(--texto-lg);
+}
+
+.vistoria-pagina .analise-admin label {
+  font-weight: var(--peso-medio);
+}
+
+.vistoria-pagina .analise-admin textarea,
+.vistoria-pagina .analise-admin select {
+  width: 100%;
+  padding: var(--espaco-2);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+}
+
+.vistoria-aviso,
+.vistoria-pagina .aviso-revisao {
+  margin-top: var(--espaco-4);
+  padding: var(--espaco-3);
+  border-radius: var(--raio-md);
+  background: var(--cor-info-fundo);
+  color: var(--cor-info);
+}
+
+@media (max-width: 600px) {
+  .vistoria-pagina {
+    padding: var(--espaco-3) var(--espaco-2) var(--espaco-5);
+  }
+
+  .vistoria-cartao {
+    padding: var(--espaco-4);
+  }
+
+  .vistoria-acoes .ui-botao,
+  .vistoria-rodape .ui-botao {
+    flex: 1 1 100%;
+  }
+}

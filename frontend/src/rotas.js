@@ -6,6 +6,7 @@ export const ROTAS = {
   login: "/login",
   cadastro: "/cadastro-login",
   home: "/home", // a home muda conforme o papel
+  vistoria: (id = ":id") => `/vistorias/${id}`, // U7: detalhe único para os 3 papéis
   termos: "/termos", // S11
   privacidade: "/privacidade", // S11
   esqueciSenha: "/esqueci-senha", // E3
@@ -23,7 +24,6 @@ export const ROTAS = {
     imoveis: "/imoveis",
     cadastrarImovel: "/cadastrar-imovel",
     editarImovel: (id = ":id") => `/editar-imovel/${id}`,
-    vistoriaDetalhes: (id = ":id") => `/vistoria-detalhes/${id}`,
     perfil: "/admin/perfil",
     editarPerfil: "/admin/editar-perfil",
   },
@@ -31,7 +31,6 @@ export const ROTAS = {
   cliente: {
     agendarVistoria: "/agendar-vistoria",
     validarVistoria: "/validar-vistoria",
-    vistoria: (id = ":id") => `/cliente/vistoria/${id}`,
     reagendarVistoria: "/reagendar-vistoria",
     solicitarVistoria: "/solicitar-vistoria", // F4
     perfil: "/perfil-cliente",
@@ -39,7 +38,6 @@ export const ROTAS = {
   },
 
   vistoriador: {
-    vistoria: (id = ":id") => `/vistoriador/vistoria/${id}`,
     iniciarVistoria: (id = ":id") => `/vistoriador/iniciar-vistoria-detalhes/${id}`,
     criarRelatorio: (id = ":id") => `/vistoriador/criar-relatorio/${id}`,
     perfil: "/vistoriador/perfil",
@@ -62,7 +60,10 @@ export const ROTAS_PUBLICAS = [
   ROTAS.redefinirSenha,
 ];
 export const ROTAS_POR_PAPEL = {
-  admin: [ROTAS.home, ...padroes(ROTAS.admin)],
-  cliente: [ROTAS.home, ...padroes(ROTAS.cliente)],
-  vistoriador: [ROTAS.home, ...padroes(ROTAS.vistoriador)],
+  admin: [ROTAS.home, ROTAS.vistoria(), ...padroes(ROTAS.admin)],
+  cliente: [ROTAS.home, ROTAS.vistoria(), ...padroes(ROTAS.cliente)],
+  vistoriador: [ROTAS.home, ROTAS.vistoria(), ...padroes(ROTAS.vistoriador)],
 };
+
+/** U7: endereços antigos do detalhe da vistoria (links de e-mails já enviados) → `/vistorias/:id`. */
+export const ROTAS_ANTIGAS_VISTORIA = ["/vistoria-detalhes/:id", "/cliente/vistoria/:id", "/vistoriador/vistoria/:id"];

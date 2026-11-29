@@ -55,7 +55,7 @@ function montar(entrada = "/home") {
         <MemoryRouter initialEntries={[entrada]}>
           <Routes>
             <Route path="/home" element={<PainelAdmin />} />
-            <Route path="/vistoria-detalhes/:id" element={<p>detalhe</p>} />
+            <Route path="/vistorias/:id" element={<p>detalhe</p>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -73,7 +73,7 @@ describe("U6: painel do administrador", () => {
     expect(await screen.findByText("Cliente 1")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Sem vistoriador" })).toBeInTheDocument();
     expect(screen.getByText("2 vistorias")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Detalhes" })[0]).toHaveAttribute("href", "/vistoria-detalhes/1");
+    expect(screen.getAllByRole("link", { name: "Detalhes" })[0]).toHaveAttribute("href", "/vistorias/1");
   });
 
   it("clicar num indicador filtra a lista; limpar volta a tudo", async () => {

@@ -493,7 +493,7 @@ stateDiagram-v2
 - [x] E1 · [x] E2 · [x] E3 · [ ] E4 · [ ] E5 · [ ] E6
 
 ### Fase 3
-- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [ ] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
+- [x] U1 · [x] U2 · [x] U3 · [x] U4 · [x] U5 · [x] U6 · [x] U7 · [ ] U8 · [ ] U9 · [ ] U10 · [ ] U11 · [ ] U12 · [ ] U13 · [ ] U14
 
 - Notas do U1:
   - **Feito:** `src/ui/` em TypeScript: `tokens.css` (cores da marca e de estado com contraste AA, tipografia, espaço de 4 px, raio, sombra e foco visível), `ui.css` (só tokens) e os componentes `Button` (variantes), `Badge`/`StatusBadge` (cor por status da vistoria, tabela única em `statusVistoria.ts`, mesmos status do backend), `Card`, `PageHeader`, `EmptyState`, `ConfirmDialog` (Esc/clique fora cancelam, foco no Cancelar, opção de digitar o nome para liberar exclusões destrutivas, U3) e `ToastProvider`/`useToast` (envolve o app em `main.jsx`). Os testes do front passaram a aceitar `.ts/.tsx`.
@@ -551,6 +551,13 @@ stateDiagram-v2
   - **Front:** `HomeAdm/Painel/PainelAdmin.tsx` é a home do admin (no lugar da Home estática e de "Vistorias agendadas", que foram apagadas; o menu troca "Home" + "Vistorias" por "Painel"). Indicadores clicáveis filtram a lista; filtros por status, empreendimento, vistoriador (ou sem vistoriador) e período; busca espera parar de digitar; paginação de 20. Os filtros ficam na URL e o "Voltar" do detalhe da vistoria volta para a lista filtrada (antes ia sempre para `/home`). O aviso do F2 (vistorias esperando análise) continua no topo.
   - CSS: `painel.css` só com tokens; para caber no orçamento do U2, saíram as regras da Home antiga e classes sem uso (`form-dica`, `form-erro`, `full-width-field`, `lista-sub`).
   - Testes: `backend/tests/painel.test.ts` (5: paginação, filtros, fuso de Brasília às 23h30, busca literal, validação e permissão, indicadores) e `PainelAdmin.test.tsx` (4). 235 no backend, 104 no front. Verificado no navegador (desktop e 375 px): indicador filtrando, busca na URL, voltar do detalhe mantendo o filtro.
+
+- Notas do U7:
+  - `/vistorias/:id` (`pages/Vistoria/VistoriaPage.tsx`) é o detalhe único dos três papéis, no lugar de `VistoriaDetalhes` (cliente/admin) e `VistoriaDataEntryPage` (vistoriador), que foram apagadas. Mostra imóvel, endereço, cliente, vistoriador, datas (agendada, início, conclusão), o próximo passo em palavras, relatório e versões, linha do tempo (D5) e só os botões que o backend libera em `acoes`.
+  - Ações na própria tela (`AcoesVistoria.tsx`): cliente valida ou pede correção (diálogo com motivo obrigatório no campo) e agenda/reagenda pelo formulário, que agora abre com a vistoria escolhida (`?vistoria=ID`) e volta para ela; vistoriador inicia (PUT + coleta de dados), continua/corrige o relatório e finaliza; admin atribui, analisa e cancela (motivo no campo, não mais por toast).
+  - Os endereços antigos (`/vistoria-detalhes/:id`, `/cliente/vistoria/:id`, `/vistoriador/vistoria/:id`) redirecionam para o novo, então links de e-mails já enviados continuam funcionando. Os e-mails novos levam a `/vistorias/:id`, inclusive "agende sua vistoria" e "relatório pronto" (antes iam para telas com lista de seleção).
+  - Ficou de fora: `IniciarVistoriaDetalhesPage` (dados gerais da coleta) continua separada, porque é o começo do fluxo do vistoriador em campo e será refeita no U9. Fotos da vistoria aparecem só no PDF: a API não tem listagem de fotos (U9).
+  - Testes: `VistoriaPage.test.tsx` (6: dados e próximo passo, pedir correção com motivo, link de agendar com a vistoria, iniciar, cancelar pelo admin, redirecionamento de endereço antigo) e +1 no `FormularioAgendamento.test.tsx`; teste de e-mail do backend confere o link novo. 111 no front, 235 no backend. Verificado no navegador como admin (endereço antigo redirecionando, versões, histórico) e cliente (validar/pedir correção).
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10

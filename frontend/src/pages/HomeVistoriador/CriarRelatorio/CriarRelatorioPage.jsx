@@ -379,7 +379,7 @@ function CriarRelatorioPage() {
       if (data.geracao) {
         // R2: dados recebidos; o PDF é gerado em segundo plano e a tela da vistoria acompanha
         localStorage.removeItem(draftKey);
-        navigate(`/vistoriador/vistoria/${form.idVistoria}`);
+        navigate(`/vistorias/${form.idVistoria}`);
       } else {
         setMensagem("Erro ao enviar os dados do relatório.");
       }

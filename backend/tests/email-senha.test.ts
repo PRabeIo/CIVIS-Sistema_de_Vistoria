@@ -65,7 +65,7 @@ describe('E2: e-mails por evento', () => {
     const m = await enviados();
     expect(m).toHaveLength(1);
     expect(m[0]).toMatchObject({ para: USUARIOS_SEED.cliente.email, assunto: 'Sua vistoria está pronta para agendar' });
-    expect(m[0].html).toContain('/agendar-vistoria');
+    expect(m[0].html).toMatch(/\/vistorias\/\d+/); // U7: o link leva direto à vistoria
     expect(m[0].texto).toContain('Bloco C · Nº 7');
   });
 
