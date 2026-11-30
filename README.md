@@ -20,6 +20,7 @@ Desenvolvido com foco em organização, rastreabilidade e automação do process
 - [API REST](#api-rest)
 - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [Como rodar localmente](#como-rodar-localmente)
+- [Deploy em produção (VPS)](#deploy-em-produção-vps)
 - [Uploads e Relatórios](#uploads-e-relatórios)
 - [Regras de negócio](#regras-de-negócio-implementadas)
 - [Roadmap](#roadmap-próximas-melhorias)
@@ -43,7 +44,7 @@ O CIVIS resolve esse problema por meio de uma plataforma digital que centraliza 
 - Relatórios técnicos gerados com IA
 - Controle completo de status
 
-O sistema segue arquitetura full-stack desacoplada com API REST, sessões revogáveis em cookies httpOnly e armazenamento privado de relatórios (local em dev, Supabase Storage em produção).
+O sistema segue arquitetura full-stack desacoplada com API REST, sessões revogáveis em cookies httpOnly e armazenamento privado de relatórios e fotos (em disco, entregues só pela API). Em produção roda numa VPS com Docker Compose: Postgres, API, front e Caddy com HTTPS automático.
 
 ---
 
@@ -201,7 +202,7 @@ O sistema utiliza autenticação baseada em JWT com controle de acesso por perfi
 ### Segurança aplicada
 - Senhas criptografadas com bcrypt
 - JWT com expiração configurada
-- Variáveis sensíveis protegidas via .env
+- Variáveis sensíveis num `.env` fora do Git (o front só recebe as `VITE_*`)
 - Validação de dados no backend
 - Uploads controlados pelo servidor
 - Rotas críticas protegidas por autenticação e autorização
@@ -232,7 +233,7 @@ CIVIS/
  │   ├── scripts/          # migrate, seed
  │   ├── tests/            # integração (Vitest + supertest + Postgres)
  │   ├── uploads/          # avatares e imagens de empreendimento (públicos)
- │   └── storage/          # relatórios e fotos em dev (privado, fora do Git)
+ │   └── storage/          # relatórios e fotos (privado, fora do Git; STORAGE_DIR)
  │
  ├── frontend/
  │   └── src/
@@ -244,14 +245,17 @@ CIVIS/
  │
  ├── docs/API.md           # referência das rotas
  ├── diagramas/
- └── docker-compose.yml
+ ├── deploy/Caddyfile      # proxy reverso com HTTPS (produção)
+ ├── example.env           # modelo do .env único (back, front e compose)
+ ├── docker-compose.yml    # desenvolvimento local
+ └── docker-compose.prod.yml  # produção na VPS
 ```  
 
 ---
 
 ## Banco de Dados
 
-PostgreSQL (Supabase)
+PostgreSQL 17
 
 Tabelas principais:
 - usuario: identidade única de todos (e-mail único, senha, papel `admin` | `vistoriador` | `cliente`, ativo)
@@ -278,8 +282,7 @@ npm run seed:admin               # cria o primeiro admin a partir de ADMIN_* (pr
 Usuários do seed: `admin@civis.test`, `vistoriador@civis.test` e `cliente@civis.test`. A senha é
 `SEED_PASSWORD` ou o padrão definido em `backend/scripts/seed.ts`.
 
-Para usar o Supabase, aponte `DATABASE_URL` para o projeto, defina `DATABASE_SSL=require` e rode
-`npm run migrate`.
+Em produção as migrations rodam sozinhas quando a API sobe (ver [Deploy](#deploy-em-produção-vps)).
 
 ---
 
@@ -310,80 +313,44 @@ A lista completa de rotas, com quem pode chamar cada uma, está em [docs/API.md]
 
 ## Variáveis de ambiente
 
-Renomeie o arquivo `backend/example.env` para `backend/.env`, ele deve ter a seguinte estrutura:
+Há **um único `.env`, na raiz do repositório**, lido pelo backend, pelo frontend e pelo Docker
+Compose. O modelo é o [`example.env`](example.env):
 
-```env
-PORT=3001
-DATABASE_URL=postgres://civis:civis@127.0.0.1:55432/civis
-DATABASE_SSL=disable            # "require" para Supabase
-SUPABASE_URL=https://seu-projeto.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=sua_service_role_key
-# Storage dos relatórios (S2): "local" (dev, pasta backend/storage/) ou "supabase" (produção).
-# Com supabase, o bucket PRECISA ser privado (o acesso é por URL assinada de 10 min).
-STORAGE_DRIVER=local
-SUPABASE_BUCKET_RELATORIOS=relatorios
-JWT_SECRET=                     # mínimo 32 caracteres (veja "Gerar JWT_SECRET")
-# Sessão (S5): access 15 min + refresh 7 dias, em cookies httpOnly
-SESSAO_ACCESS_MIN=15
-SESSAO_REFRESH_DIAS=7
-# Origens do frontend liberadas no CORS (lista separada por vírgula)
-CORS_ORIGIN=http://localhost:5173
-# Limites de tentativas (S4)
-RATE_LIMIT_LOGIN_MAX=5
-RATE_LIMIT_CADASTRO_MAX=10
-# strict (padrão) | lax | none. Front e API precisam estar no mesmo site (ex.: app.x.com e api.x.com)
-COOKIE_SAMESITE=strict
-# true em produção (HTTPS). Padrão: true quando NODE_ENV=production
-# COOKIE_SECURE=true
-# true atrás de proxy/load balancer (Render, Railway...) para o IP real ir para a sessão
-# TRUST_PROXY=true
-BCRYPT_SALT_ROUNDS=10
-GEMINI_API_KEY=SUA_CHAVE_AQUI
-# SEED_PASSWORD=                # senha dos usuários do seed
-# Primeiro admin (npm run seed:admin): ADMIN_NOME, ADMIN_EMAIL, ADMIN_CPF, ADMIN_SENHA, ADMIN_TELEFONE
-```
-
-Ao iniciar, o backend **confere as variáveis** e não sobe se alguma obrigatória faltar ou estiver errada (`DATABASE_URL`, `JWT_SECRET` com 32+ caracteres, `SUPABASE_*` quando `STORAGE_DRIVER=supabase`, `CORS_ORIGIN` em produção, números e opções válidos). A mensagem lista cada variável com o problema. Sem `GEMINI_API_KEY` ele só avisa e gera os relatórios no modo simplificado.
-
-No frontend, copie `frontend/.env.example` para `frontend/.env.local`:
-
-```env
-VITE_SERVER_URL=http://localhost:3001   # origem do backend (arquivos em /uploads)
-VITE_API_URL=http://localhost:3001/api  # opcional; padrão: ${VITE_SERVER_URL}/api
-```
-### Onde obter o DATABASE_URL
-
-No painel do Supabase:
-
-1. Abra seu projeto no Supabase
-2. Clique em **Connect** (botão no topo da tela)
-3. Selecione **Connection string**
-4. Copie a URI PostgreSQL exibida
-
-Cole no `.env` na variável:
 ```bash
-DATABASE_URL=postgresql://USER:SENHA@HOST:5432/postgres
+cp example.env .env
 ```
 
-> Observação: O USER:SENHA são definidos na criação do projeto Supabase.
-Caso não lembre, é possível redefinir a senha em: Database → Settings → Reset database password.
+- O `example.env` vem com os valores de **produção numa VPS** (domínio, HTTPS, SMTP, cookies seguros).
+- Para rodar na sua máquina, descomente o bloco **DESENVOLVIMENTO LOCAL** no fim do arquivo: ele
+  sobrescreve os valores de produção (banco na porta 55432, `EMAIL_DRIVER=log`, front em `localhost:5173`).
+- O frontend só enxerga as variáveis que começam com `VITE_` (`VITE_SERVER_URL`, `VITE_API_URL`), que
+  entram no build e são públicas. Segredos como `JWT_SECRET` e `SMTP_PASS` nunca chegam ao navegador.
+- Os testes do backend não leem o `.env`: usam só o ambiente fixo do `backend/vitest.config.mjs`.
 
+Principais variáveis:
 
-### Onde obter a SUPABASE_SERVICE_ROLE_KEY
+| Variável | Para quê |
+|---|---|
+| `DATABASE_URL`, `DATABASE_SSL` | Conexão com o Postgres |
+| `JWT_SECRET` | Assinatura das sessões (mínimo 32 caracteres) |
+| `CORS_ORIGIN`, `APP_URL` | Endereço público do front (CORS e links dos e-mails) |
+| `TRUST_PROXY`, `COOKIE_SECURE`, `COOKIE_SAMESITE` | API atrás do proxy, cookies só por HTTPS |
+| `STORAGE_DIR` | Pasta dos relatórios e fotos (padrão `backend/storage`) |
+| `EMAIL_DRIVER`, `SMTP_*`, `EMAIL_FROM` | E-mail: `smtp` em produção, `log`/`ethereal` em dev |
+| `GEMINI_API_KEY`, `GEMINI_*` | IA dos relatórios (opcional) |
+| `DOMINIO`, `ACME_EMAIL`, `POSTGRES_PASSWORD` | Só para o `docker-compose.prod.yml` |
+| `ADMIN_*` | Primeiro administrador (`npm run seed:admin`) |
+| `VITE_SERVER_URL`, `VITE_API_URL` | Endereço da API visto pelo navegador |
 
-No painel do Supabase:
-
-Settings → API → Service Role Key
-
-⚠️ Nunca publique essa chave no GitHub.
-Ela possui acesso administrativo ao projeto.
+Ao iniciar, o backend **confere as variáveis** e não sobe se alguma obrigatória faltar ou estiver errada (`DATABASE_URL`, `JWT_SECRET` com 32+ caracteres, `CORS_ORIGIN`, `APP_URL` e `EMAIL_DRIVER=smtp` em produção, números e opções válidos). A mensagem lista cada variável com o problema. Sem `GEMINI_API_KEY` ele só avisa e gera os relatórios no modo simplificado.
 
 ### Gerar JWT_SECRET
 
 Você pode gerar uma chave segura com:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+openssl rand -hex 32
+# ou: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 ### Primeiro administrador (produção)
@@ -391,7 +358,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 O `npm run seed` é só para dev/teste. Num banco novo de produção, crie o primeiro admin assim:
 
 1. Defina no ambiente `ADMIN_NOME`, `ADMIN_EMAIL`, `ADMIN_CPF` e `ADMIN_SENHA` (mesmas regras do cadastro: CPF válido, senha com 8+ caracteres, letras e números).
-2. Rode `npm run seed:admin` (ou `npm run seed:admin:prod` depois do `npm run build`).
+2. Rode `npm run seed:admin` (na VPS: `docker compose -f docker-compose.prod.yml exec api npm run seed:admin:prod`).
 3. Apague `ADMIN_SENHA` do ambiente e troque a senha pelo sistema.
 
 O script só cria o admin se ainda não existir nenhum; rodar de novo não altera nada.
@@ -406,7 +373,7 @@ A geração de relatórios utiliza a **API do Google Gemini**. Para habilitá-la
 3. Vá em **Get API key** (ou "API keys") e clique em **Create API key**.
 4. Copie a chave gerada.
 
-Abra o `.env` e adicione a variável:
+Abra o `.env` da raiz e preencha a variável:
 
 ```env
 GEMINI_API_KEY=SUA_CHAVE_AQUI
@@ -422,16 +389,21 @@ git clone https://github.com/PRabeIo/CIVIS-Sistema_de_Vistoria.git
 cd CIVIS-Sistema_de_Vistoria
 ``` 
 
-2. Banco de dados (Docker)
+2. Variáveis de ambiente
+```bash
+cp example.env .env
+```
+No `.env`, descomente o bloco **DESENVOLVIMENTO LOCAL** do fim do arquivo.
+
+3. Banco de dados (Docker)
 ```bash
 docker compose up -d db
 ```
 
-3. Backend
+4. Backend
 ```bash
 cd backend
 npm install
-cp example.env .env
 npm run db:reset
 npm run dev
 ``` 
@@ -439,7 +411,7 @@ npm run dev
 Backend disponível em:
 `http://localhost:3001`
 
-4. Frontend
+5. Frontend
 ```bash  
 cd frontend
 npm install
@@ -475,6 +447,59 @@ uma rota inexistente ou de outro perfil.
 
 ---
 
+## Deploy em produção (VPS)
+
+O deploy previsto é numa VPS Linux (qualquer provedor) com Docker. O `docker-compose.prod.yml` sobe
+tudo no mesmo servidor e no mesmo domínio:
+
+```
+Internet ──443──> Caddy ──/api, /uploads, /health──> API (Node) ──> Postgres
+                     └────────── resto ──────────> front (nginx, arquivos estáticos)
+```
+
+- **Caddy** emite e renova o certificado HTTPS (Let's Encrypt) sozinho e redireciona HTTP para HTTPS.
+- Postgres e API ficam só na rede interna do Docker: só as portas 80 e 443 ficam abertas.
+- Front e API no mesmo domínio: cookies `SameSite=Strict` funcionam e não há CORS entre sites.
+- A API aplica as migrations pendentes ao subir.
+
+### Primeira subida
+
+1. Na VPS: instale Docker, libere as portas 80 e 443 no firewall e aponte o DNS do domínio (registro A) para o IP do servidor.
+2. Clone o repositório e crie o `.env`:
+   ```bash
+   cp example.env .env
+   ```
+   Preencha `DOMINIO`, `ACME_EMAIL`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `CORS_ORIGIN`/`APP_URL`/`VITE_*` (o endereço `https://` do domínio), o SMTP e, se quiser IA, `GEMINI_API_KEY`.
+3. Suba:
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d --build
+   ```
+4. Crie o primeiro administrador (com `ADMIN_*` preenchidos no `.env`) e depois apague a `ADMIN_SENHA` do `.env`:
+   ```bash
+   docker compose -f docker-compose.prod.yml exec api npm run seed:admin:prod
+   ```
+
+### Atualizar
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+### Backup
+
+O que precisa de cópia: o banco e os volumes `civis-storage` (relatórios e fotos) e `civis-uploads` (fotos de perfil e de empreendimento). Exemplo:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T db pg_dump -U civis -Fc civis > civis-$(date +%F).dump
+docker run --rm -v civis_civis-storage:/dados -v "$PWD":/backup alpine \
+  tar czf /backup/storage-$(date +%F).tar.gz -C /dados .
+```
+
+Guarde as cópias fora da VPS. A rotina automática e o teste de restauração estão no Planning (O8).
+
+---
+
 ## Uploads e Relatórios
 
 ### Relatórios Técnicos (IA + PDF)
@@ -484,14 +509,12 @@ A geração do relatório ocorre em etapas:
 1. O backend envia os dados da vistoria para a API do Google Gemini.
 2. A IA gera um texto técnico humanizado com base nas informações fornecidas.
 3. O backend monta o PDF em memória com PDFKit (nada é gravado em pasta pública).
-4. O PDF vai para um **storage privado** com nome UUID, e a chave fica em `vistoria.relatorio_arquivo`:
-   - `STORAGE_DRIVER=local` (dev/teste): pasta `backend/storage/`, fora do Git e não servida estaticamente;
-   - `STORAGE_DRIVER=supabase` (produção): bucket **privado** `SUPABASE_BUCKET_RELATORIOS`.
-5. Quem pode ver a vistoria abre o relatório por `GET /api/vistorias/:id/relatorio`: em dev a API envia o PDF; com Supabase, redireciona para uma URL assinada que expira em 10 minutos.
+4. O PDF vai para o **storage privado** com nome UUID (pasta `STORAGE_DIR`, padrão `backend/storage/`; na VPS, o volume `civis-storage`). A pasta fica fora do Git e não é servida estaticamente.
+5. Quem pode ver a vistoria abre o relatório por `GET /api/vistorias/:id/relatorio`: a API confere o acesso e envia o PDF. As fotos da coleta seguem a mesma regra.
 
 Caso a variável `GEMINI_API_KEY` não esteja configurada, o sistema gera um relatório simplificado com base nos dados estruturados.
 
-> Em produção, crie o bucket no Supabase com **Public bucket desligado**. A API nunca devolve uma URL pública.
+A API nunca devolve uma URL pública de relatório ou foto.
 
 ---
 
@@ -523,7 +546,7 @@ inicial, app instalável (PWA), monitoramento de erros e backup.
 
 ### Backend
 - Node.js 22, Express, TypeScript
-- PostgreSQL (Supabase) com postgres.js
+- PostgreSQL 17 com postgres.js
 - zod, pino, nodemailer
 - Vitest + supertest
 - Google Gemini API (geração de relatórios técnicos humanizados)
@@ -535,9 +558,9 @@ inicial, app instalável (PWA), monitoramento de erros e backup.
 
 - Sistema funcional end-to-end  
 - Geração de relatórios com IA (Google Gemini)  
-- Frontend totalmente responsivo (desktop e mobile)  
+- Frontend responsivo (desktop e mobile)  
 - Arquitetura desacoplada e padronizada  
-- Ainda sem ambiente publicado (deploy pendente) 
+- Pronto para deploy em VPS (Docker Compose + Caddy); ainda sem ambiente publicado
 
 ---
 
@@ -552,7 +575,7 @@ Foco em:
 - Fluxo real de negócio
 - Organização de código escalável
 
-Arquitetura preparada para deploy em produção (Render, Railway ou VPS) e expansão para uso real.
+Arquitetura preparada para deploy em produção numa VPS (Docker Compose, HTTPS automático) e expansão para uso real.
 
 ---
 

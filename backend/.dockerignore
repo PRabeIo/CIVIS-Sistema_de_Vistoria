@@ -5,5 +5,4 @@ uploads
 coverage
 .env
 .env.*
-!example.env
 *.log

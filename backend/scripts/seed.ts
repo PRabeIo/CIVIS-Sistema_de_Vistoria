@@ -5,7 +5,7 @@
  * Senha de todos os usuários: SEED_PASSWORD (padrão abaixo). Só para ambiente local/teste.
  * Uso: npm run seed
  */
-import 'dotenv/config';
+import '../src/config/dotenv';
 import bcrypt from 'bcrypt';
 import type postgres from 'postgres';
 import { TERMOS_VERSAO } from '../src/domain/lgpd';

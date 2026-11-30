@@ -1,0 +1,28 @@
+# Proxy reverso da VPS (docker-compose.prod.yml). O Caddy emite e renova o certificado HTTPS do
+# DOMINIO sozinho e redireciona http → https.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMINIO} {
+	encode zstd gzip
+
+	# relatórios com fotos podem passar de alguns MB
+	request_body {
+		max_size 60MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	@api path /api/* /uploads/* /health
+	handle @api {
+		reverse_proxy api:3001
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

@@ -16,7 +16,7 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/migrations ./migrations
 # migrate.js usa dist/config/db (src/ é TypeScript e não vai para a imagem)
 COPY --from=build /app/scripts/migrate.js ./scripts/migrate.js
-# storage local (STORAGE_DRIVER=local) e avatares/imagens públicas
+# storage privado (STORAGE_DIR, relatórios e fotos) e avatares/imagens públicas
 RUN mkdir -p storage uploads/clientes uploads/funcionarios uploads/empreendimentos && chown -R node:node storage uploads
 USER node
 EXPOSE 3001

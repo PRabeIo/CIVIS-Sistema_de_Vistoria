@@ -45,7 +45,7 @@ export async function eventos(req: Request, res: Response) {
 
 /**
  * GET /vistorias/:idvistoria/relatorio (S2): entrega o PDF só para quem pode ver a vistoria.
- * Storage local: a API envia o arquivo. Supabase: redireciona para uma URL assinada de 10 min.
+ * O arquivo sai do storage privado pela própria API (nunca por URL pública).
  */
 export async function relatorio(req: Request, res: Response) {
   const id = idDe(req);
@@ -58,16 +58,15 @@ export async function relatorio(req: Request, res: Response) {
   const chave = versao
     ? ou404(await relatorioService.chaveDaVersao(id, versao), 'Versão do relatório não encontrada.')
     : ou404(vistoria.relatorio_arquivo as string | null, 'Esta vistoria ainda não tem relatório.');
-  const acesso = ou404(await storage.acesso(chave), 'Arquivo do relatório não encontrado.');
+  const caminho = ou404(await storage.acesso(chave), 'Arquivo do relatório não encontrado.');
 
   res.setHeader('Cache-Control', 'private, no-store');
-  if (acesso.tipo === 'url') return res.redirect(302, acesso.url);
 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="relatorio-vistoria-${id}${versao ? `-v${versao}` : ''}.pdf"`);
   // o visualizador de PDF do navegador precisa de uma CSP menos restrita que a padrão da API
   res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'");
-  return res.sendFile(acesso.caminho);
+  return res.sendFile(caminho);
 }
 
 /** POST /vistorias (admin) e POST /vistorias/solicitar (cliente), F4: nova vistoria para imóvel existente. */

@@ -1,9 +1,9 @@
-import 'dotenv/config';
+import './dotenv';
 import postgres from 'postgres';
 
 /**
- * DATABASE_SSL: "require" (Supabase/produção) ou "disable" (Postgres local via Docker).
- * Sem valor definido: desliga SSL para localhost e exige nos demais hosts.
+ * DATABASE_SSL: "disable" (Postgres na mesma máquina ou na rede interna do Docker) ou "require"
+ * (banco em outro servidor). Sem valor definido: desliga SSL para localhost e exige nos demais hosts.
  */
 function resolveSsl(url: string | undefined): false | 'require' {
   const mode = process.env.DATABASE_SSL;

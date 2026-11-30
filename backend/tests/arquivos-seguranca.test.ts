@@ -5,7 +5,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
 import sql from '../src/config/db.js';
-import { STORAGE_LOCAL_DIR } from '../src/services/storage.service';
+import { diretorioStorage } from '../src/services/storage.service';
 import { UPLOADS_DIR } from '../src/utils/upload';
 import { SENHA_PADRAO, USUARIOS_SEED } from '../scripts/seed';
 import { cookieDe, tokenDe } from './helpers/auth';
@@ -153,7 +153,7 @@ describe('S2 – relatório privado', () => {
     const [v] = await sql`SELECT status, relatorio_arquivo FROM vistoria WHERE idvistoria = ${idVistoria}`;
     expect(v.status).toBe('Aguardando Validação');
     expect(v.relatorio_arquivo).toMatch(new RegExp(`^relatorios/vistoria-${idVistoria}/[0-9a-f-]{36}\\.pdf$`));
-    expect(fs.existsSync(path.join(STORAGE_LOCAL_DIR, v.relatorio_arquivo))).toBe(true);
+    expect(fs.existsSync(path.join(diretorioStorage(), v.relatorio_arquivo))).toBe(true);
   });
 
   it('cliente dono baixa o PDF pela API', async () => {
@@ -167,7 +167,7 @@ describe('S2 – relatório privado', () => {
   it('a vistoria expõe só o caminho protegido do relatório', async () => {
     const res = await request(app).get(`/api/vistorias/${idVistoria}`).set(bearer(cliente));
     expect(res.body.relatorio_url).toBe(`/vistorias/${idVistoria}/relatorio`);
-    expect(JSON.stringify(res.body)).not.toMatch(/supabase|https?:\/\//i);
+    expect(JSON.stringify(res.body)).not.toMatch(/https?:\/\//i);
   });
 
   it('outro cliente não acessa (404) e sem sessão é 401', async () => {

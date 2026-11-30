@@ -1,11 +1,12 @@
 // Bugs da Fase 1 (B3, B6, B7, B11, B12, B14) cobertos pela API.
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
 import sql from '../src/config/db.js';
-import { STORAGE_LOCAL_DIR } from '../src/services/storage.service';
+import { diretorioStorage } from '../src/services/storage.service';
 import { USUARIOS_SEED } from '../scripts/seed';
 import { loginComo, tokenDe } from './helpers/auth';
 import { gerarCpf, gerarEmail } from './helpers/dados';
@@ -124,13 +125,11 @@ describe('B7: listagem de vistorias do admin', () => {
 describe('B11: falha no storage não avança a vistoria', () => {
   it('a geração termina com erro e a vistoria continua "Em Andamento" (R2: fora da requisição)', async () => {
     const id = await novaVistoria(await novoImovel(), 'Em Andamento', true);
-    const antes = { ...process.env };
-    // storage remoto inacessível (porta fechada): o envio do PDF falha
-    Object.assign(process.env, {
-      STORAGE_DRIVER: 'supabase',
-      SUPABASE_URL: 'http://127.0.0.1:9',
-      SUPABASE_SERVICE_ROLE_KEY: 'chave-de-teste',
-    });
+    const antes = process.env.STORAGE_DIR;
+    // storage sem como gravar (a "pasta" é um arquivo): o envio do PDF falha
+    const bloqueado = path.join(os.tmpdir(), `civis-storage-bloqueado-${process.pid}`);
+    fs.writeFileSync(bloqueado, 'x');
+    process.env.STORAGE_DIR = bloqueado;
     try {
       const res = await request(app)
         .post('/api/relatorio/gerar')
@@ -142,7 +141,9 @@ describe('B11: falha no storage não avança a vistoria', () => {
       const [job] = await sql`SELECT erro FROM relatorio_job WHERE idvistoria = ${id} ORDER BY id DESC LIMIT 1`;
       expect(job.erro).toMatch(/Não foi possível salvar o relatório/);
     } finally {
-      process.env = antes;
+      if (antes === undefined) delete process.env.STORAGE_DIR;
+      else process.env.STORAGE_DIR = antes;
+      fs.rmSync(bloqueado, { force: true });
     }
     const [v] = await sql`SELECT status, relatorio_arquivo FROM vistoria WHERE idvistoria = ${id}`;
     expect(v).toMatchObject({ status: 'Em Andamento', relatorio_arquivo: null });
@@ -194,7 +195,7 @@ describe('B12: assinatura do vistoriador e fotos do relatório', () => {
     expect(res.status).toBe(202);
     expect(await aguardarGeracao(id)).toBe('concluido');
     const [v] = await sql`SELECT relatorio_arquivo FROM vistoria WHERE idvistoria = ${id}`;
-    const pdf = fs.readFileSync(path.join(STORAGE_LOCAL_DIR, v.relatorio_arquivo));
+    const pdf = fs.readFileSync(path.join(diretorioStorage(), v.relatorio_arquivo));
     expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
     expect(pdf.includes('/Subtype /Image')).toBe(true); // a assinatura entrou no PDF
   });

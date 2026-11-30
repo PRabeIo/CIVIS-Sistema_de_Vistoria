@@ -43,10 +43,8 @@ const schema = z
     // F2: rejeições do cliente antes de a vistoria ir para a análise do admin
     MAX_REVISOES: inteiro(0, 10),
 
-    STORAGE_DRIVER: z.enum(['local', 'supabase'], { error: 'use local ou supabase' }).default('local'),
-    SUPABASE_URL: z.url({ error: 'deve ser uma URL (https://seu-projeto.supabase.co)' }).optional(),
-    SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
-    SUPABASE_BUCKET_RELATORIOS: z.string().optional(),
+    // S2: pasta do storage privado (relatórios e fotos). Padrão: backend/storage/
+    STORAGE_DIR: z.string().optional(),
 
     GEMINI_API_KEY: z.string().optional(),
     // R4: modelo, tempo limite (ms) e tentativas da IA
@@ -67,12 +65,6 @@ const schema = z
   .superRefine((env, ctx) => {
     const falta = (campo: string, motivo: string) =>
       ctx.addIssue({ code: 'custom', path: [campo], message: motivo });
-
-    if (env.STORAGE_DRIVER === 'supabase') {
-      if (!env.SUPABASE_URL) falta('SUPABASE_URL', 'é obrigatória com STORAGE_DRIVER=supabase');
-      if (!env.SUPABASE_SERVICE_ROLE_KEY)
-        falta('SUPABASE_SERVICE_ROLE_KEY', 'é obrigatória com STORAGE_DRIVER=supabase');
-    }
 
     const producao = env.NODE_ENV === 'production';
     if (producao && !env.CORS_ORIGIN)
@@ -108,9 +100,6 @@ export function validarEnv(fonte: NodeJS.ProcessEnv = process.env): ResultadoEnv
   if (!env.GEMINI_API_KEY || env.GEMINI_API_KEY === 'SUA_CHAVE_AQUI') {
     avisos.push('GEMINI_API_KEY não definida: os relatórios serão gerados sem IA (modo simplificado).');
   }
-  if (env.NODE_ENV === 'production' && env.STORAGE_DRIVER === 'local') {
-    avisos.push('STORAGE_DRIVER=local em produção: os relatórios ficam no disco do servidor (use supabase).');
-  }
   return { ok: true, env, avisos };
 }
 
@@ -119,7 +108,7 @@ export function carregarEnv(fonte: NodeJS.ProcessEnv = process.env): Env {
   const r = validarEnv(fonte);
   if (!r.ok) {
     console.error(
-      'Configuração inválida: corrija as variáveis abaixo (veja backend/example.env).\n' +
+      'Configuração inválida: corrija as variáveis abaixo (veja o example.env na raiz do projeto).\n' +
         r.erros.map((e) => `  - ${e}`).join('\n'),
     );
     process.exit(1);

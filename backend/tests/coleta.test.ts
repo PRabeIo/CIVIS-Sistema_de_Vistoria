@@ -8,7 +8,7 @@ import app from '../src/app.js';
 import sql from '../src/config/db.js';
 import { STATUS } from '../src/domain/vistoriaStatus';
 import { MAX_FOTOS_POR_COMODO } from '../src/services/coleta.service';
-import { STORAGE_LOCAL_DIR } from '../src/services/storage.service';
+import { diretorioStorage } from '../src/services/storage.service';
 import { SENHA_PADRAO, USUARIOS_SEED } from '../scripts/seed';
 import { cookieDe, loginComo, tokenDe } from './helpers/auth';
 import { gerarCpf, gerarEmail } from './helpers/dados';
@@ -106,9 +106,9 @@ describe('U9: coleta em campo', () => {
     expect((await request(app).get(`/api/vistorias/${id}/fotos/${idfoto}`)).status).toBe(401);
 
     const [{ storage_chave: chave }] = await sql`SELECT storage_chave FROM vistoria_foto WHERE id = ${idfoto}`;
-    expect(fs.existsSync(path.join(STORAGE_LOCAL_DIR, chave))).toBe(true);
+    expect(fs.existsSync(path.join(diretorioStorage(), chave))).toBe(true);
     expect((await request(app).delete(`/api/vistorias/${id}/fotos/${idfoto}`).set(bearer(vistoriador))).status).toBe(200);
-    expect(fs.existsSync(path.join(STORAGE_LOCAL_DIR, chave))).toBe(false);
+    expect(fs.existsSync(path.join(diretorioStorage(), chave))).toBe(false);
     expect((await request(app).get(`/api/vistorias/${id}/fotos/${idfoto}`).set(bearer(admin))).status).toBe(404);
 
     // conteúdo que não é imagem e cômodo inválido

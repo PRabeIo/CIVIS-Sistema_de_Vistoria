@@ -220,13 +220,6 @@ describe('S10: validação do env', () => {
     ]);
   });
 
-  it('supabase exige URL e chave', () => {
-    expect(erros({ ...base, STORAGE_DRIVER: 'supabase' })).toEqual([
-      'SUPABASE_URL: é obrigatória com STORAGE_DRIVER=supabase',
-      'SUPABASE_SERVICE_ROLE_KEY: é obrigatória com STORAGE_DRIVER=supabase',
-    ]);
-  });
-
   it('produção exige CORS_ORIGIN e cookie seguro', () => {
     const e = erros({ ...base, NODE_ENV: 'production', COOKIE_SECURE: 'false' });
     expect(e).toEqual([

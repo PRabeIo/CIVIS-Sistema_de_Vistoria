@@ -6,7 +6,7 @@ dns.setDefaultResultOrder('ipv4first');
 process.env.TZ = 'America/Sao_Paulo';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- precisa rodar antes dos imports abaixo
-require('dotenv').config();
+require('./config/dotenv'); // .env único na raiz do repositório
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require('./config/env').carregarEnv(); // encerra com a lista do que falta
 

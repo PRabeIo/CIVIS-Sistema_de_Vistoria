@@ -4,7 +4,7 @@
 >
 > Baseado na análise completa do código feita em 25/11/2026 (branch `main`, commit `7924985`).
 >
-> **Progresso:** Fase 0 concluída · T1 (setup TypeScript) · D1 (usuário único) · **Fase 1 concluída** (S1–S12 · B1–B14). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, E1–E3). Fase 4: O1 · O2 · O3 · O4 · O5 · T5 (+ R4). Fase 3: U1 · U2 · U3 · U4. U5 iniciado. Próximo: terminar o U5 (cadastro público, edições, agendar), U6 (painel do admin), U7–U10; O6 (deploy) depende de contas externas. Detalhes no [checklist](#checklist-de-acompanhamento).
+> **Progresso:** Fase 0 concluída · **Fase 1 concluída** (S1–S12 · B1–B14 · D1). **Fase 2 do MVP concluída** (D2–D5, F1–F5, F7, F8, R1, R2, R4, E1–E3). **Fase 3:** U1–U10. **Fase 4:** O1–O5, com a configuração de produção da VPS pronta (O6). **TypeScript:** T1–T5. Próximo: P2 que dá para fazer localmente (D6, F6, R5, R3, U11, U12), depois publicar na VPS (O6) e ligar monitoramento e backup (O7, O8). Detalhes no [checklist](#checklist-de-acompanhamento).
 
 ---
 
@@ -36,6 +36,7 @@
 | DEC-3 | Rejeição do relatório | Volta para **Em Revisão** com motivo obrigatório; **máximo de 2 revisões**, depois escala para o admin. | Define F2. |
 | DEC-4 | Dados existentes | O banco tem **só dados de teste**. | O banco pode ser recriado do zero: sem script de migração de dados, sem janela de manutenção. LGPD (S11) continua P2. |
 | DEC-5 | Linguagem | Migrar backend e frontend para **TypeScript (strict)**, de forma **incremental**: todo arquivo criado ou reescrito a partir da Fase 1 já nasce em TS. | Trilha T1–T6, que corre junto das Fases 1–4. T1 entra antes de D1. |
+| DEC-6 | Hospedagem | **VPS própria com Docker Compose**: Postgres, API, front (nginx) e Caddy (HTTPS automático) no mesmo servidor e domínio. Arquivos privados em disco (volume). Sem serviços gerenciados de terceiros (BaaS) no caminho dos dados. **Um único `.env`** na raiz para back, front e compose. | O6, O8 e S2 reescritos; driver de storage remoto removido. |
 
 ---
 
@@ -92,13 +93,13 @@ Regra: uma tarefa adiada só entra no MVP se outra sair, para o prazo não cresc
 |---|---|---|---|
 | F0.1 | P0 | Remover arquivos de teste commitados em `backend/uploads/clientes/` e `backend/uploads/funcionarios/` (imagens reais/teste) e revisar `.gitignore`. | `git ls-files backend/uploads` mostra só `.gitkeep`. |
 | F0.2 | P1 | Remover dependências não usadas: `openai`, `node-fetch` (Node 18+ tem `fetch`), `pg` (manter só `postgres`), `path-to-regexp`. Avaliar troca de `react-input-mask-next` (alpha). | `npm ls` limpo; app sobe normalmente. |
-| F0.3 | P1 | Remover código morto: controllers "LEGADO" em `vistoria.controller.js`, `atualizarCargo` sem rota (ou criar rota), `frontend/src/pages/supabaseClient.js`, `NotificarClientePage` placeholder em `App.jsx`. | Nenhum import/export órfão (verificar com ESLint `no-unused-vars`). |
+| F0.3 | P1 | Remover código morto: controllers "LEGADO" em `vistoria.controller.js`, `atualizarCargo` sem rota (ou criar rota), o cliente de storage antigo do front, `NotificarClientePage` placeholder em `App.jsx`. | Nenhum import/export órfão (verificar com ESLint `no-unused-vars`). |
 | F0.4 | P1 | Renomear pastas com espaço/`(OFF)` e o arquivo `MeuImovel .jsx` (espaço antes da extensão). Páginas OFF: mover para `frontend/src/_arquivadas/` ou apagar, e tirar do router. | Nenhum caminho com espaço ou parênteses em `frontend/src`. |
 | F0.5 | P1 | Configurar ESLint + Prettier no backend (hoje só o frontend tem). | `npm run lint` passa nos dois projetos. |
 | F0.6 | P1 | **Docker Compose do Postgres** (adiantado de O2): um serviço `db` para desenvolvimento e um `db-test` para os testes. Sem Testcontainers, que é pesado no Windows. | `docker compose up db` sobe o banco local. |
 | F0.7 | P1 | Base de testes: **Vitest + Supertest** no backend usando o `db-test`; **Vitest + Testing Library** no frontend. | `npm test` roda ao menos 1 teste de login e 1 de rota protegida. |
 | F0.8 | P1 | Como o banco só tem dados de teste (DEC-4), **recriar o schema do zero** a partir das migrations (O1 adiantado no mínimo necessário) em vez de evoluir o `script.sql`. | Banco local e de teste criados só por migrations. |
-| F0.9 | P2 | Criar `.env.example` no frontend com `VITE_API_URL`. | Documentado no README. |
+| F0.9 | P2 | Documentar as variáveis do front (`VITE_API_URL`). *Hoje: `.env` único na raiz (DEC-6).* | Documentado no README. |
 
 ---
 
@@ -117,7 +118,7 @@ Regra: uma tarefa adiada só entra no MVP se outra sair, para o prazo não cresc
 | ID | Prio | Tarefa | Arquivos | Critério de aceite |
 |---|---|---|---|---|
 | S1 | P0 | **Parar de retornar o hash da senha.** Trocar `SELECT *`/`RETURNING *` por listas explícitas de colunas (criar constantes `CLIENTE_PUBLICO`, `FUNCIONARIO_PUBLICO`). | `cliente.service.js`, `funcionario.service.js`, `administrador.service.js` | Teste garante que nenhuma resposta de `/clientes`, `/funcionarios`, `/clientes/cadastro`, `/administradores` contém `senha`. |
-| S2 | P0 | **Relatórios privados.** Bucket Supabase privado + URL assinada com expiração curta (ex.: 10 min) gerada sob demanda em `GET /vistorias/:id/relatorio` (com checagem de acesso). Remover `express.static('/relatorios')` e apagar o PDF local após upload (ou gerar só em memória). Nome do arquivo com UUID. | `app.js`, `relatorio.service.js`, novo endpoint em `vistoria.routes.js` | URL antiga pública deixa de funcionar; cliente de outra vistoria recebe 404; PDF não fica em disco. |
+| S2 | P0 | **Relatórios privados.** Storage privado (fora de qualquer pasta pública), entregue só pela API em `GET /vistorias/:id/relatorio` (com checagem de acesso). Remover `express.static('/relatorios')` e apagar o PDF local após upload (ou gerar só em memória). Nome do arquivo com UUID. | `app.js`, `relatorio.service.js`, novo endpoint em `vistoria.routes.js` | URL antiga pública deixa de funcionar; cliente de outra vistoria recebe 404; PDF não fica em disco. |
 | S3 | P0 | **Uploads seguros.** Middleware de upload único (`utils/upload.js`) com `fileFilter` (apenas `image/jpeg`, `image/png`, `image/webp`), checagem de *magic bytes* (pacote `file-type`), `limits.fileSize` (ex.: 5 MB avatar, 10 MB foto de vistoria, máx. 30 arquivos), nome gerado por UUID (nunca `originalname`). Trocar `upload.any()` por `upload.fields()` com os cômodos conhecidos. | `*.routes.js` com multer | Upload de `.html`/`.svg` retorna 400; arquivo > limite retorna 413. |
 | S4 | P0 | **Hardening HTTP.** `helmet`, CORS restrito por `CORS_ORIGIN` (env), `express-rate-limit` em `/auth/login` (ex.: 5 tentativas/15 min por IP+email) e `/clientes/cadastro`, `express.json({ limit: '1mb' })`. | `app.js` | Sexta tentativa de login errada retorna 429. |
 | S5 | P1 | **Sessão revogável.** Access token curto (15 min) + refresh token (7 dias) em cookie `httpOnly; Secure; SameSite=Strict`, armazenado com hash no banco (tabela `sessao`). No `auth.middleware`, cargo lido do banco (ou cache curto) em vez de confiar no payload. Logout invalida o refresh. Excluir/rebaixar funcionário invalida as sessões dele. | `auth.*`, `auth.middleware.js`, `services/api.js` | Funcionário removido perde acesso em ≤ 15 min; token não fica em `localStorage`. |
@@ -125,7 +126,7 @@ Regra: uma tarefa adiada só entra no MVP se outra sair, para o prazo não cresc
 | S7 | P0 | **Middleware central de erros.** Remover `detalhes: err.message` das respostas; logar internamente com id de correlação e retornar mensagem genérica em 500. Criar classe `AppError(status, codigo, mensagem)`. | todos os controllers, `app.js` | Erro de SQL nunca aparece no corpo da resposta. |
 | S8 | P1 | **Proteção de administradores.** Impedir que o admin exclua a si mesmo ou o último admin; remover/proteger `DELETE /administradores/:id` (duplica `DELETE /funcionarios/:id`). Criar script de **seed do primeiro admin** (`npm run seed:admin`, lendo de env). | `administrador.*`, `funcionario.service.js`, novo `scripts/seed-admin.js` | Teste: excluir último admin retorna 409. |
 | S9 | P0 | **Validação de entrada com `zod`.** Schemas por rota (body, params, query). CPF validado com dígito verificador e salvo só com dígitos; telefone normalizado; e-mail normalizado (lowercase/trim); **política de senha única** (mín. 8, letra + número) aplicada em cadastro, troca de senha, criação e edição de funcionário. | novo `middlewares/validate.js`, `schemas/*.js` | Mensagens consistentes; CPF inválido retorna 400. |
-| S10 | P1 | **Validar env na inicialização** (`JWT_SECRET` ≥ 32 chars, `DATABASE_URL`, `SUPABASE_*`, `GEMINI_API_KEY` opcional com fallback). | `server.js`, novo `config/env.js` | Servidor não sobe com env incompleto e diz qual variável falta. |
+| S10 | P1 | **Validar env na inicialização** (`JWT_SECRET` ≥ 32 chars, `DATABASE_URL`, `GEMINI_API_KEY` opcional com fallback). | `server.js`, novo `config/env.js` | Servidor não sobe com env incompleto e diz qual variável falta. |
 | S11 | P2 | **LGPD.** Termo de uso + política de privacidade no cadastro (checkbox obrigatório com data de aceite salva), endpoint de exportação/exclusão dos próprios dados, mascarar CPF nas listagens (`***.456.789-**`). | cadastro, perfil, novas páginas estáticas | Aceite registrado em `cliente.termos_aceitos_em`. |
 | S12 | P2 | Sanitizar o texto livre (`observacoes`) antes de mandar ao Gemini (limite de tamanho, remoção de instruções óbvias) e manter a validação de schema da resposta. | `relatorioAI.service.js` | Observação com 10 000 caracteres é cortada/recusada. |
 
@@ -145,7 +146,7 @@ Regra: uma tarefa adiada só entra no MVP se outra sair, para o prazo não cresc
 | B8 | P0 | Botão "Sair" das navbars antigas não limpa token. | Remover navbars inline e usar o componente `Navbar` em todas as páginas. | `EditarFuncionario`, `NovaVistoria`, `EditarImovel`, `IniciarVistoriaDetalhesPage`, `SolicitarNovaVistoria` |
 | B9 | P0 | Imports com caixa errada (`'../../Home.css'` vs `home.css`) quebram build em Linux. | Padronizar nomes e rodar `vite build` em CI Linux. | vários |
 | B10 | P1 | `navigate("/home-cliente")` e links para `/minhas-vistorias`, `/meus-imoveis`, `/vistorias-agendadas`, `/vistoriador/historico` (rotas OFF ou de outro perfil). | Centralizar rotas em `routes.js` (constantes) e corrigir todos os links. | vários |
-| B11 | P0 | Upload do relatório ao Supabase não verifica resposta → URL quebrada salva e status avança. | Checar `response.ok`; só atualizar status após sucesso; em falha, retornar 502 e manter `Em Andamento`. | `relatorio.service.js:354` |
+| B11 | P0 | Upload do relatório ao storage não verifica resposta → URL quebrada salva e status avança. | Checar `response.ok`; só atualizar status após sucesso; em falha, retornar 502 e manter `Em Andamento`. | `relatorio.service.js:354` |
 | B12 | P1 | `assinatura.png` não existe; data do relatório = data de geração. | Assinatura opcional por vistoriador (upload no perfil) e usar `datahorainicio` da vistoria no PDF. | `relatorio.service.js` |
 | B13 | P0 | Servidor só sobe se o Ethereal responder (`await initEmail()` sem `catch`). | Inicializar e-mail de forma tolerante (ver Fase 2, E1). | `server.js:13` |
 | B14 | P1 | Atualizações do admin passam `undefined` ao `postgres` (ex.: `atualizarCliente` sem telefone) → 500. | Coberto pela validação S9 + `COALESCE`/merge explícito. | `cliente.service.js:54` |
@@ -233,10 +234,10 @@ Regra: uma tarefa adiada só entra no MVP se outra sair, para o prazo não cresc
 | O3 | P1 | **CI (GitHub Actions)**: lint, testes backend com Postgres de serviço, testes frontend, `vite build` em Linux, `npm audit` (nível high), rodando em todo push na `main`. | Pipeline verde em todo push; vermelho é corrigido antes de qualquer outra tarefa. |
 | O4 | P1 | **Cobertura mínima**: services de vistoria (máquina de estados), auth, permissões por papel (matriz papel × rota), relatório (IA mockada). | ≥ 70% em `services/` e `domain/`. |
 | O5 | P1 | **Logs estruturados** (`pino`) com id de requisição; nunca logar senha/token/CPF completo. **Healthcheck** `GET /health` (app + banco). | Logs em JSON em produção. |
-| O6 | P1 | **Deploy**: frontend (Vercel/Netlify), backend (Render/Railway/Fly), Postgres e Storage no Supabase; ambientes `staging` e `production` com variáveis separadas; HTTPS obrigatório. | URL de staging funcionando com dados de seed. |
+| O6 | P1 | **Deploy numa VPS** (DEC-6): `docker-compose.prod.yml` com Postgres, API, front e Caddy (HTTPS automático via Let's Encrypt), só as portas 80/443 abertas, front e API no mesmo domínio, migrations na subida, `.env` único com os valores de produção. Ambiente de homologação = outra pasta/VPS com outro `.env`. | Sistema no ar no domínio, com HTTPS e o primeiro admin criado. |
 | O7 | P2 | **Monitoramento de erros** (Sentry no front e back) e alerta de indisponibilidade. | Erro em produção chega ao Sentry. |
-| O8 | P2 | **Backup** do banco (rotina do Supabase confirmada) e do Storage; teste de restauração documentado. | Restauração testada uma vez. |
-| O9 | P2 | **Documentação da API** (OpenAPI/Swagger gerado ou escrito) e README atualizado (setup, arquitetura, fluxo, decisões). | `/docs` disponível em staging. |
+| O8 | P2 | **Backup** do banco (`pg_dump` diário) e dos volumes `civis-storage` e `civis-uploads`, copiados para fora da VPS (outro servidor ou armazenamento de objetos), com retenção definida; teste de restauração documentado. | Restauração testada uma vez. |
+| O9 | P2 | **Documentação da API** (OpenAPI/Swagger gerado ou escrito) e README atualizado (setup, arquitetura, fluxo, decisões). | `/docs` disponível em produção. |
 | O10 | P3 | Dependabot/Renovate para dependências. | — |
 
 ---
@@ -324,9 +325,9 @@ stateDiagram-v2
 | 1 | D1 mexe em login, cadastro e todos os `/me` logo no início. | Fazer D1 antes de qualquer outra tarefa da Fase 1, com testes de login dos 3 papéis como rede de segurança. |
 | 2 | Banco recriado do zero (DEC-4) apaga os dados de teste atuais. | Seed com dados fictícios realistas (O1) pronto antes de recriar o banco. |
 | 3 | O estado `Em Análise do Admin` (DEC-3) cria uma tela nova para o admin. | Entra no painel U6 como filtro/aba, sem tela separada. |
-| 4 | Cookies `httpOnly` exigem front e back no mesmo domínio-pai (ou configuração `SameSite=None; Secure`). | Usar `app.dominio.com` e `api.dominio.com`. |
+| 4 | Cookies `httpOnly` exigem front e back no mesmo domínio-pai (ou configuração `SameSite=None; Secure`). | Resolvido no O6: front e API no mesmo domínio, atrás do Caddy (`/api` vai para a API). |
 | 5 | Custo e disponibilidade da IA (Gemini). | Manter o fallback determinístico; registrar quando ele é usado; IA nunca bloqueia o fluxo. |
-| 6 | LGPD: o PDF contém dados pessoais e fotos. | Bucket privado, URL assinada, política de retenção definida com o "cliente" do produto. |
+| 6 | LGPD: o PDF contém dados pessoais e fotos. | Storage privado entregue só pela API com checagem de acesso; política de retenção definida com o "cliente" do produto. |
 | 7a | TypeScript em paralelo às outras fases pode atrasar tarefas de produto. | Converter só o que a tarefa já reescreve; tipagem perfeita (T6) fica pós-MVP. `any` temporário é permitido com comentário `// TODO(ts)`. |
 | 7 | Escopo: o projeto pode crescer demais. | Lançar após Fases 1, 2 (P0/P1) e 3 (P1); o resto entra em iterações. |
 
@@ -341,9 +342,9 @@ Conferido em 29/11/2026 (cada item diz o que comprova ou o que falta):
 - [x] Todos os fluxos dos 3 perfis funcionam ponta a ponta, cobertos por testes de integração. *(vistoria-status: fluxo completo, revisões, reagendamento, cancelamento; coleta, atribuicao, nova-vistoria; não há E2E no navegador)*
 - [x] Transições de status passam exclusivamente pela máquina de estados e ficam auditadas. *(gatilho no banco recusa UPDATE de status por fora; cada transição grava `vistoria_evento`)*
 - [ ] E-mails transacionais reais e recuperação de senha funcionando. *(código pronto com `EMAIL_DRIVER=smtp`; falta provedor real no deploy)*
-- [x] Nenhum `alert()`, nenhuma URL `localhost` fixa, nenhuma navbar duplicada. *(teste semAlert; `localhost` só como padrão de dev em `config.ts`, o deploy precisa definir `VITE_SERVER_URL`; navbar só no AppLayout)*
+- [x] Nenhum `alert()`, nenhuma URL `localhost` fixa, nenhuma navbar duplicada. *(teste semAlert; `localhost` só como padrão de dev em `config.ts`, o `.env` de produção define `VITE_SERVER_URL`; navbar só no AppLayout)*
 - [ ] Telas principais utilizáveis em celular (375 px), Lighthouse Acessibilidade ≥ 90. *(375 px conferido no navegador; Lighthouse ainda não rodado)*
-- [ ] Migrations + seed criam o ambiente do zero; CI verde; staging publicado com HTTPS. *(migrations do zero no CI e seed-dev testado; falta ver o CI verde e publicar staging)*
+- [ ] Migrations + seed criam o ambiente do zero; CI verde; publicado na VPS com HTTPS. *(migrations do zero no CI e seed-dev testado; compose de produção pronto; falta ver o CI verde e publicar)*
 - [ ] Logs estruturados, healthcheck, monitoramento de erros e backup verificados. *(pino + `/health` prontos; falta Sentry (O7) e backup (O8))*
 - [x] Backend e frontend em TypeScript strict, com `typecheck` no CI. *(todo o código do app; `allowJs` desligado no front; só testes antigos em JS)*
 - [x] README e documentação da API atualizados. *(README revisado; rotas em `docs/API.md`)*
@@ -390,15 +391,14 @@ Conferido em 29/11/2026 (cada item diz o que comprova ou o que falta):
   - Verificado no navegador (front em :5173, API em :3001): login pela tela, recarregar `/clientes`, tela com `fetch` direto, refresh e "Sair".
   - Ainda não há detecção de reuso de refresh roubado (o antigo só deixa de valer); fica para o backlog de segurança.
 - Notas de S2, S3 e S4:
-  - **S2:** migration `0004_relatorio_privado.sql` renomeia `relatorio_url` → `relatorio_arquivo` (chave no storage). PDF gerado só em memória, chave `relatorios/vistoria-<id>/<uuid>.pdf`, upload com checagem da resposta. `services/storage.service.ts` com driver `local` (dev/teste, `backend/storage/`) e `supabase` (bucket privado + URL assinada de 10 min). `GET /vistorias/:id/relatorio` confere o acesso (mesma regra do detalhe da vistoria) e envia o PDF ou redireciona. A API devolve `relatorio_url` como caminho protegido (`/vistorias/:id/relatorio`); o frontend monta o endereço com `urlDaApi()`. `express.static('/relatorios')` e a pasta saíram. O admin não define mais `relatorio_url` à mão.
+  - **S2:** migration `0004_relatorio_privado.sql` renomeia `relatorio_url` → `relatorio_arquivo` (chave no storage). PDF gerado só em memória, chave `relatorios/vistoria-<id>/<uuid>.pdf`, upload com checagem da resposta. `services/storage.service.ts` grava em disco (`backend/storage/`, depois configurável por `STORAGE_DIR`). `GET /vistorias/:id/relatorio` confere o acesso (mesma regra do detalhe da vistoria) e envia o PDF. A API devolve `relatorio_url` como caminho protegido (`/vistorias/:id/relatorio`); o frontend monta o endereço com `urlDaApi()`. `express.static('/relatorios')` e a pasta saíram. O admin não define mais `relatorio_url` à mão.
   - **S3:** `utils/upload.ts` único: só JPEG/PNG/WebP, checagem de *magic bytes* própria (sem `file-type`, que é só ESM), nome UUID com extensão pelo tipo, limites (avatar 5 MB, empreendimento 10 MB, fotos da vistoria 10 MB cada, até 10 por cômodo e 30 no total). O relatório usa `upload.fields()` com os cômodos conhecidos. Arquivo recusado é apagado. Os `<input type="file">` aceitam só esses formatos.
   - **S4:** `helmet` (CSP `default-src 'none'`, CORP `same-site` para o front exibir `/uploads`), sem `X-Powered-By`, rate limit no login (5 falhas/15 min por IP+e-mail), no cadastro público (10/h por IP) e no refresh. Limites ajustáveis por env. O CORS restrito já tinha entrado no S5.
   - Rotas de cliente, funcionário, empreendimento e relatório passaram para TS.
   - Verificado no navegador: link "Visualizar Relatório" aponta para a API, o PDF chega com sessão (200, `%PDF`), sem sessão dá 401, `/relatorios/*` dá 404 e as imagens de `/uploads` continuam carregando no front.
-  - Pendente para produção: criar o bucket privado no Supabase e definir `STORAGE_DRIVER=supabase`. O driver Supabase não tem teste automatizado (depende do serviço externo).
 - Notas de S8 e S10:
   - **S8:** o admin não exclui nem rebaixa a própria conta (409 `ACAO_SOBRE_SI_MESMO`), e o último admin ativo não pode ser excluído nem rebaixado (409 `ULTIMO_ADMIN`). A checagem trava as linhas dos admins na transação (`SELECT ... FOR UPDATE`), então duas remoções simultâneas não deixam o sistema sem admin. A rota duplicada `DELETE /administradores/:id` já não existia desde o D1 (há teste garantindo 404). `npm run seed:admin` (`src/cli/seed-admin.ts`, também em `dist/` para produção via `seed:admin:prod`) cria o primeiro admin a partir de `ADMIN_NOME/EMAIL/CPF/SENHA`, com a mesma validação do cadastro, e não faz nada se já existe admin.
-  - **S10:** `config/env.ts` valida o env com zod antes de carregar o app (`server.js`): `DATABASE_URL` postgres, `JWT_SECRET` ≥ 32, números e opções válidos, `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` obrigatórios com `STORAGE_DRIVER=supabase`, `CORS_ORIGIN` obrigatório e `COOKIE_SECURE` ≠ false em produção. Variável vazia conta como ausente. Sem `GEMINI_API_KEY` só avisa (fallback sem IA). Lista todas as variáveis com problema e encerra com código 1. Os módulos continuam lendo `process.env`.
+  - **S10:** `config/env.ts` valida o env com zod antes de carregar o app (`server.js`): `DATABASE_URL` postgres, `JWT_SECRET` ≥ 32, números e opções válidos, `CORS_ORIGIN` obrigatório e `COOKIE_SECURE` ≠ false em produção. Variável vazia conta como ausente. Sem `GEMINI_API_KEY` só avisa (fallback sem IA). Lista todas as variáveis com problema e encerra com código 1. Os módulos continuam lendo `process.env`.
   - Verificado rodando `node dist/server.js`: sem env lista `DATABASE_URL` e `JWT_SECRET`; com env válido sobe normalmente.
   - Atenção: um `.env` com `JWT_SECRET` curto (como o antigo `sua_chave_jwt`) agora impede o servidor de subir; gere uma chave nova.
 - Notas de B3–B14:
@@ -443,7 +443,7 @@ Conferido em 29/11/2026 (cada item diz o que comprova ou o que falta):
 
 - Notas de D3, D4 e R1:
   - Migration `0011_dados_vistoria_relatorio.sql`: tabelas `vistoria_comodo` (quantidade, `estados` JSONB por item, observações), `vistoria_foto` (chave no storage privado) e `relatorio` (versão, chave, SHA-256, `gerado_por_ia`, quem gerou). PDFs anteriores viram a versão 1 (sem hash). `relatoriotecnico` saiu.
-  - **D3:** `relatorio.service` reescrito em TS. `POST /relatorio/gerar` grava o formulário e envia as fotos ao storage (`fotos/vistoria-<id>/<uuid>`), e só então monta o PDF **a partir do banco**. Na revisão, o cômodo enviado sem fotos mantém as fotos já gravadas (não precisa reenviar tudo). `POST /vistorias/:id/relatorio/regerar` (admin) gera uma versão nova a partir dos dados gravados, sem mudar o status (`Aguardando Validação`, `Validada`, `Finalizada` ou `Em Análise do Admin`), com evento `regerarRelatorio` no histórico; sem dados gravados → 409 `SEM_DADOS`. `storage.ler()` novo (local e Supabase).
+  - **D3:** `relatorio.service` reescrito em TS. `POST /relatorio/gerar` grava o formulário e envia as fotos ao storage (`fotos/vistoria-<id>/<uuid>`), e só então monta o PDF **a partir do banco**. Na revisão, o cômodo enviado sem fotos mantém as fotos já gravadas (não precisa reenviar tudo). `POST /vistorias/:id/relatorio/regerar` (admin) gera uma versão nova a partir dos dados gravados, sem mudar o status (`Aguardando Validação`, `Validada`, `Finalizada` ou `Em Análise do Admin`), com evento `regerarRelatorio` no histórico; sem dados gravados → 409 `SEM_DADOS`. `storage.ler()` novo.
   - **D4:** `imovel.vistoriasrealizadas` saiu e é calculada (vistorias finalizadas). `condicoesclimaticas` e `imprevistos` passaram a ser usadas: a tela "Iniciar vistoria" já tinha esses campos (e "Observações gerais"), mas eles ficavam só no navegador; agora vão no envio do relatório (`dadosGerais`, validados no schema), são gravados na vistoria e aparecem no PDF (e, limpos, no contexto da IA).
   - **R1:** a versão nasce na mesma transação da mudança de status (`transicionar` ganhou o gancho `depois`). `GET /vistorias/:id/relatorios` lista as versões (atual primeiro) e `GET /vistorias/:id/relatorio?versao=N` entrega uma anterior, com a mesma regra de acesso. Tela de detalhe: "Versões do relatório" (links, data, IA ou não, início do hash) e botão "Regerar relatório" para o admin.
   - Pendente: fotos substituídas ficam órfãs no storage (limpeza entra com a política de retenção); remover uma foto específica entra no U9.
@@ -579,13 +579,19 @@ Conferido em 29/11/2026 (cada item diz o que comprova ou o que falta):
   - **Agenda:** a home do vistoriador (`HomeVistoriador.tsx`) virou a agenda: em andamento/correções (botão "Continuar"/"Corrigir" direto para a coleta), atrasadas, hoje (por horário, com endereço e as sem vistoriador), próximas e as que esperam o cliente. Finalizadas ficam no Histórico (U10).
   - Rascunhos antigos guardados no localStorage pelas telas removidas não são importados (eram só do aparelho; o fluxo novo salva no servidor). O endpoint antigo `POST /relatorio/gerar` continua funcionando (testes e compatibilidade), mas nenhuma tela usa mais.
   - CSS: saíram as folhas da coleta antiga (~670 linhas); `rotas.test.js` passou a ler também `.ts/.tsx`.
-  - Testes: `backend/tests/coleta.test.ts` (4) e o `remover` no teste do driver Supabase; `ColetaVistoria.test.tsx` (5, inclui a compressão) e `HomeVistoriador.test.tsx` (2). 241 no backend, 124 no front. Verificado no navegador em 375 px com uma vistoria criada pela API no banco local: agenda, salvamento automático, foto (compressão real) e envio até a versão 1 do relatório.
+  - Testes: `backend/tests/coleta.test.ts` (4) e o `remover` no teste do storage; `ColetaVistoria.test.tsx` (5, inclui a compressão) e `HomeVistoriador.test.tsx` (2). 241 no backend, 124 no front. Verificado no navegador em 375 px com uma vistoria criada pela API no banco local: agenda, salvamento automático, foto (compressão real) e envio até a versão 1 do relatório.
 
 ### Fase 4
 - [x] O1 · [x] O2 · [x] O3 · [x] O4 · [x] O5 · [ ] O6 · [ ] O7 · [ ] O8 · [ ] O9 · [ ] O10
+- Notas de VPS e `.env` único (DEC-6, preparação do O6):
+  - **Sem serviços gerenciados:** o driver de storage remoto saiu (código, variáveis, validação do env e testes). `storage.service.ts` grava só em disco, na pasta `STORAGE_DIR` (padrão `backend/storage/`; na VPS, o volume `civis-storage`). Relatórios e fotos continuam saindo só pela API, com checagem de acesso.
+  - **`.env` único na raiz:** `backend/src/config/dotenv.ts` carrega `../../../.env` (vale para `src/` e `dist/`); `scripts/migrate.js`, os seeds e o `seed-admin` usam o mesmo arquivo; o Vite lê da raiz (`envDir: '..'`) e só expõe as `VITE_*`; o compose lê o mesmo `.env`. Saíram `backend/example.env` e `frontend/.env.example`; o modelo é o `example.env` da raiz, com os valores de produção e um bloco "DESENVOLVIMENTO LOCAL" no fim que os sobrescreve. Os testes não leem o `.env` (só o `vitest.config.mjs`).
+  - **Produção:** `docker-compose.prod.yml` (projeto `civis`): Postgres sem porta exposta, API com `NODE_ENV=production` e `TRUST_PROXY`, front em nginx e Caddy (`deploy/Caddyfile`) em 80/443 com HTTPS automático, HSTS e roteamento `/api`, `/uploads`, `/health` → API. Sem `POSTGRES_PASSWORD`, `DOMINIO` ou `ACME_EMAIL` o compose recusa subir. README ganhou a seção "Deploy em produção (VPS)" (primeira subida, atualização e backup manual).
+  - Verificado: `docker compose config` dos dois arquivos, API compilada (`node dist/server.js`) subindo com o `.env` da raiz (`/health` ok), migrations pelo mesmo arquivo, build do front lendo as `VITE_*` da raiz. 244 testes no backend, 125 no front. **Não testado:** a subida completa do compose de produção com domínio real (depende da VPS).
+
 - Notas de O4 e R4:
   - **O4:** `@vitest/coverage-v8`; `npm run test:coverage` exige 70% de linhas e instruções em `src/services` e `src/domain` (o CI roda esse script no lugar do `npm test`). Hoje: 73% linhas, 70,6% instruções, 70,6% funções, 59% ramos. Relatório HTML em `backend/coverage/` (ignorado no git).
-  - Testes novos (`ia-storage-imovel.test.ts`, 9): o **driver Supabase** do storage, que nunca tinha teste (pendência do S2), contra um servidor HTTP falso local (salvar, ler, URL assinada, inexistente, fora do ar, chave inválida, cabeçalhos com a chave); IA com cliente falso; listagens e edição de imóveis.
+  - Testes novos (`ia-storage-imovel.test.ts`, 9): o storage (salvar, ler, inexistente, falha, chave inválida); IA com cliente falso; listagens e edição de imóveis.
   - **R4** (adiantado, era P2): `GEMINI_MODEL` (troca de modelo sem deploy), `GEMINI_TIMEOUT_MS` (padrão 30 s) e `GEMINI_TENTATIVAS` (padrão 2; JSON inválido também conta como falha), validados no `env.ts`. A métrica de uso do fallback é o `relatorio.gerado_por_ia` de cada versão, e cada fallback gera um `warn` no log (O5). `definirClienteIA()` troca o cliente nos testes.
   - 230 testes no total.
 

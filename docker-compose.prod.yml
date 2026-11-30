@@ -1,0 +1,81 @@
+# Produção numa VPS (Linux com Docker). Tudo no mesmo servidor e no mesmo domínio:
+#   Caddy (80/443, HTTPS automático) → /api, /uploads e /health para a API; o resto para o front.
+#   Postgres e API ficam só na rede interna do Docker (nenhuma porta exposta além de 80/443).
+#
+#   cp example.env .env           # e preencha (DOMINIO, POSTGRES_PASSWORD, JWT_SECRET, SMTP...)
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml exec api npm run seed:admin:prod   # 1º admin
+#
+# A API aplica as migrations pendentes ao subir. Atualizar: git pull e o mesmo "up -d --build".
+# Backup: banco (pg_dump) + volumes civis-storage e civis-uploads; ver "Deploy" no README.
+name: civis
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: civis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: civis
+    volumes:
+      - civis-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U civis -d civis"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # o que vale dentro do compose, independente do que estiver no .env
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgres://civis:${POSTGRES_PASSWORD}@db:5432/civis
+      DATABASE_SSL: disable
+      STORAGE_DIR: /app/storage
+      TRUST_PROXY: "true"
+    volumes:
+      - civis-storage:/app/storage
+      - civis-uploads:/app/uploads
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_SERVER_URL: https://${DOMINIO:?defina DOMINIO no .env}
+        VITE_API_URL: https://${DOMINIO}/api
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+    environment:
+      DOMINIO: ${DOMINIO}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  civis-db:
+  civis-storage:
+  civis-uploads:
+  caddy-data:
+  caddy-config:

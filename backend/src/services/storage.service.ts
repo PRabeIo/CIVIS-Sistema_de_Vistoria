@@ -1,20 +1,17 @@
-// S2: armazenamento PRIVADO de arquivos (relatórios). Nada aqui é servido publicamente.
+// S2: armazenamento PRIVADO de arquivos (relatórios em PDF e fotos da vistoria).
 //
-// STORAGE_DRIVER:
-//  - "local" (padrão em dev/teste): grava em backend/storage/, entregue só pela API com checagem de acesso.
-//  - "supabase" (produção): bucket privado no Supabase Storage; o acesso é por URL assinada de curta duração.
+// Os arquivos ficam em disco, na pasta STORAGE_DIR (padrão: backend/storage/). Nada aqui é servido
+// publicamente: quem entrega o arquivo é a API, depois de conferir o acesso. Em produção (VPS),
+// a pasta é um volume do Docker e entra no backup junto com o banco.
 import fs from 'fs';
 import path from 'path';
 
-export const STORAGE_LOCAL_DIR = path.join(__dirname, '..', '..', 'storage');
-export const URL_ASSINADA_SEG = 10 * 60;
+const PADRAO = path.join(__dirname, '..', '..', 'storage');
 
-export type AcessoArquivo = { tipo: 'arquivo'; caminho: string } | { tipo: 'url'; url: string };
-
-type Driver = 'local' | 'supabase';
-
-function driver(): Driver {
-  return process.env.STORAGE_DRIVER === 'supabase' ? 'supabase' : 'local';
+/** Pasta do storage. Lida a cada chamada para os testes poderem trocar. */
+export function diretorioStorage(): string {
+  const dir = process.env.STORAGE_DIR?.trim();
+  return dir ? path.resolve(dir) : PADRAO;
 }
 
 /** Chaves são geradas pelo backend (UUID); mesmo assim, nada de "..", barras invertidas ou caminho absoluto. */
@@ -25,83 +22,34 @@ function validarChave(chave: string): string {
   return chave;
 }
 
-function supabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_BUCKET_RELATORIOS || 'relatorios';
-  if (!url || !key) throw new Error('SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY são obrigatórias com STORAGE_DRIVER=supabase.');
-  return { url: url.replace(/\/$/, ''), key, bucket, headers: { Authorization: `Bearer ${key}`, apikey: key } };
+function caminhoDe(chave: string): string {
+  return path.join(diretorioStorage(), validarChave(chave));
 }
 
-export async function salvar(chave: string, conteudo: Buffer, contentType: string): Promise<void> {
-  validarChave(chave);
-
-  if (driver() === 'local') {
-    const destino = path.join(STORAGE_LOCAL_DIR, chave);
+export async function salvar(chave: string, conteudo: Buffer, _contentType?: string): Promise<void> {
+  const destino = caminhoDe(chave);
+  try {
     await fs.promises.mkdir(path.dirname(destino), { recursive: true });
     await fs.promises.writeFile(destino, conteudo, { flag: 'wx' }); // nunca sobrescreve
-    return;
-  }
-
-  const s = supabase();
-  const res = await fetch(`${s.url}/storage/v1/object/${s.bucket}/${chave}`, {
-    method: 'POST',
-    headers: { ...s.headers, 'Content-Type': contentType, 'x-upsert': 'false' },
-    body: new Uint8Array(conteudo),
-  });
-  if (!res.ok) {
-    // não inclui o corpo no erro (pode ecoar dados); o handler central loga e responde 500 genérico
-    throw new Error(`Falha ao enviar arquivo ao storage (HTTP ${res.status}).`);
+  } catch (err) {
+    // não inclui o caminho no erro; o handler central loga e responde 500 genérico
+    throw new Error(`Falha ao gravar arquivo no storage (${(err as NodeJS.ErrnoException).code ?? 'erro'}).`);
   }
 }
 
 /** D3: lê o arquivo (fotos da vistoria, para regerar o PDF). `null` se não existe. */
 export async function ler(chave: string): Promise<Buffer | null> {
-  validarChave(chave);
-
-  if (driver() === 'local') {
-    const caminho = path.join(STORAGE_LOCAL_DIR, chave);
-    return fs.existsSync(caminho) ? fs.promises.readFile(caminho) : null;
-  }
-
-  const s = supabase();
-  const res = await fetch(`${s.url}/storage/v1/object/${s.bucket}/${chave}`, { headers: s.headers });
-  if (res.status === 404 || res.status === 400) return null;
-  if (!res.ok) throw new Error(`Falha ao ler arquivo do storage (HTTP ${res.status}).`);
-  return Buffer.from(await res.arrayBuffer());
+  const caminho = caminhoDe(chave);
+  return fs.existsSync(caminho) ? fs.promises.readFile(caminho) : null;
 }
 
 /** U9: apaga o arquivo (foto descartada na coleta). Arquivo que já não existe não é erro. */
 export async function remover(chave: string): Promise<void> {
-  validarChave(chave);
-
-  if (driver() === 'local') {
-    await fs.promises.rm(path.join(STORAGE_LOCAL_DIR, chave), { force: true });
-    return;
-  }
-
-  const s = supabase();
-  const res = await fetch(`${s.url}/storage/v1/object/${s.bucket}/${chave}`, { method: 'DELETE', headers: s.headers });
-  if (!res.ok && res.status !== 404 && res.status !== 400) throw new Error(`Falha ao apagar arquivo do storage (HTTP ${res.status}).`);
+  await fs.promises.rm(caminhoDe(chave), { force: true });
 }
 
-/** Como entregar o arquivo: caminho local (a API envia) ou URL assinada (o navegador baixa direto). */
-export async function acesso(chave: string): Promise<AcessoArquivo | null> {
-  validarChave(chave);
-
-  if (driver() === 'local') {
-    const caminho = path.join(STORAGE_LOCAL_DIR, chave);
-    return fs.existsSync(caminho) ? { tipo: 'arquivo', caminho } : null;
-  }
-
-  const s = supabase();
-  const res = await fetch(`${s.url}/storage/v1/object/sign/${s.bucket}/${chave}`, {
-    method: 'POST',
-    headers: { ...s.headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expiresIn: URL_ASSINADA_SEG }),
-  });
-  if (res.status === 404 || res.status === 400) return null;
-  if (!res.ok) throw new Error(`Falha ao assinar URL no storage (HTTP ${res.status}).`);
-  const { signedURL } = (await res.json()) as { signedURL: string };
-  return { tipo: 'url', url: `${s.url}/storage/v1${signedURL}` };
+/** Caminho do arquivo para a API enviar (`res.sendFile`); `null` se não existe. */
+export async function acesso(chave: string): Promise<string | null> {
+  const caminho = caminhoDe(chave);
+  return fs.existsSync(caminho) ? caminho : null;
 }

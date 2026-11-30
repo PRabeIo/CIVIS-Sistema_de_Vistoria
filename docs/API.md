@@ -124,6 +124,6 @@ As mudanças de status seguem a máquina de estados (tabela no [README](../READM
 | `GET /vistorias/:id` | Detalhe, com `acoes` e situação da geração do relatório. |
 | `PUT /vistorias/:id/reagendar` | Nova data + motivo (cliente dono, vistoriador atribuído ou admin; antes do início). |
 | `GET /vistorias/:id/eventos` | Histórico de status (auditoria). |
-| `GET /vistorias/:id/relatorio` | PDF atual (em produção, redireciona para URL assinada de 10 min). |
+| `GET /vistorias/:id/relatorio` | PDF atual (a API confere o acesso e envia o arquivo). |
 | `GET /vistorias/:id/relatorios` | Versões do relatório. |
 | `GET /vistorias/:id/fotos/:idfoto` | Foto da coleta. |

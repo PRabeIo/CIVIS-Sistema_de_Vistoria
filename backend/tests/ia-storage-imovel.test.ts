@@ -1,7 +1,7 @@
-// R4 (IA configurável, tempo limite, novas tentativas), driver Supabase do storage (S2, contra um
-// servidor falso local) e listagens de imóveis — O4: cobertura de services.
-import http from 'http';
-import type { AddressInfo } from 'net';
+// R4 (IA configurável, tempo limite, novas tentativas), storage em disco (S2) e listagens de imóveis — O4: cobertura de services.
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
@@ -102,67 +102,35 @@ describe('R4: IA configurável, com tempo limite e novas tentativas', () => {
   });
 });
 
-describe('S2: driver Supabase do storage (servidor falso)', () => {
-  const arquivos = new Map<string, Buffer>();
-  const cabecalhos: http.IncomingHttpHeaders[] = [];
-  let falhar = false;
-  let servidor: http.Server;
-  const antes = { ...process.env };
+describe('S2: storage em disco (STORAGE_DIR)', () => {
+  const antes = process.env.STORAGE_DIR;
+  let dir: string;
 
-  beforeAll(async () => {
-    servidor = http.createServer((req, res) => {
-      cabecalhos.push(req.headers);
-      const corpo: Buffer[] = [];
-      req.on('data', (c) => corpo.push(c));
-      req.on('end', () => {
-        const url = req.url ?? '';
-        if (falhar) return res.writeHead(500).end();
-        const assinar = url.match(/^\/storage\/v1\/object\/sign\/relatorios\/(.+)$/);
-        if (assinar) {
-          if (!arquivos.has(assinar[1])) return res.writeHead(400).end();
-          return res.writeHead(200, { 'Content-Type': 'application/json' }).end(
-            JSON.stringify({ signedURL: `/object/sign/relatorios/${assinar[1]}?token=abc` }),
-          );
-        }
-        const obj = url.match(/^\/storage\/v1\/object\/relatorios\/(.+)$/);
-        if (obj && req.method === 'POST') {
-          arquivos.set(obj[1], Buffer.concat(corpo));
-          return res.writeHead(200).end('{}');
-        }
-        if (obj && req.method === 'DELETE') {
-          return arquivos.delete(obj[1]) ? res.writeHead(200).end('[]') : res.writeHead(404).end();
-        }
-        if (obj && req.method === 'GET') {
-          const a = arquivos.get(obj[1]);
-          return a ? res.writeHead(200).end(a) : res.writeHead(404).end();
-        }
-        res.writeHead(404).end();
-      });
-    });
-    await new Promise<void>((r) => servidor.listen(0, '127.0.0.1', r));
-    Object.assign(process.env, {
-      STORAGE_DRIVER: 'supabase',
-      SUPABASE_URL: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/`,
-      SUPABASE_SERVICE_ROLE_KEY: 'chave-teste',
-      SUPABASE_BUCKET_RELATORIOS: 'relatorios',
-    });
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'civis-storage-'));
+    process.env.STORAGE_DIR = dir;
   });
-  afterAll(async () => {
-    process.env = antes;
-    await new Promise((r) => servidor.close(r));
+  afterAll(() => {
+    if (antes === undefined) delete process.env.STORAGE_DIR;
+    else process.env.STORAGE_DIR = antes;
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('salva, lê e gera URL assinada; arquivo inexistente → null', async () => {
+  it('salva na pasta configurada, lê e devolve o caminho; inexistente → null', async () => {
     const pdf = Buffer.from('%PDF-1.4 teste');
     await storage.salvar('relatorios/vistoria-1/abc.pdf', pdf, 'application/pdf');
+    expect(storage.diretorioStorage()).toBe(path.resolve(dir));
+    expect(fs.readFileSync(path.join(dir, 'relatorios/vistoria-1/abc.pdf'))).toEqual(pdf);
     expect(await storage.ler('relatorios/vistoria-1/abc.pdf')).toEqual(pdf);
-    const acesso = await storage.acesso('relatorios/vistoria-1/abc.pdf');
-    expect(acesso).toMatchObject({ tipo: 'url' });
-    expect((acesso as { url: string }).url).toMatch(/\/storage\/v1\/object\/sign\/relatorios\/relatorios\/vistoria-1\/abc\.pdf\?token=abc$/);
+    expect(await storage.acesso('relatorios/vistoria-1/abc.pdf')).toBe(path.join(path.resolve(dir), 'relatorios/vistoria-1/abc.pdf'));
     expect(await storage.acesso('relatorios/nao-existe.pdf')).toBeNull();
     expect(await storage.ler('relatorios/nao-existe.pdf')).toBeNull();
-    // a chave de serviço vai nos dois cabeçalhos que o Supabase exige
-    expect(cabecalhos.every((h) => h.authorization === 'Bearer chave-teste' && h.apikey === 'chave-teste')).toBe(true);
+  });
+
+  it('nunca sobrescreve um arquivo existente', async () => {
+    await storage.salvar('relatorios/unico.pdf', Buffer.from('1'), 'application/pdf');
+    await expect(storage.salvar('relatorios/unico.pdf', Buffer.from('2'), 'application/pdf')).rejects.toThrow(/EEXIST/);
+    expect((await storage.ler('relatorios/unico.pdf'))?.toString()).toBe('1');
   });
 
   it('U9: remover apaga o arquivo; remover de novo não é erro', async () => {
@@ -172,17 +140,11 @@ describe('S2: driver Supabase do storage (servidor falso)', () => {
     await expect(storage.remover('fotos/vistoria-1/x.png')).resolves.toBeUndefined();
   });
 
-  it('storage fora do ar: salvar, ler e assinar lançam; chave com ".." é recusada', async () => {
-    falhar = true;
-    try {
-      await expect(storage.salvar('relatorios/x.pdf', Buffer.from('x'), 'application/pdf')).rejects.toThrow(/HTTP 500/);
-      await expect(storage.ler('relatorios/x.pdf')).rejects.toThrow(/HTTP 500/);
-      await expect(storage.acesso('relatorios/x.pdf')).rejects.toThrow(/HTTP 500/);
-      await expect(storage.remover('relatorios/x.pdf')).rejects.toThrow(/HTTP 500/);
-    } finally {
-      falhar = false;
+  it('chave com "..", barra invertida ou caminho absoluto é recusada', async () => {
+    for (const chave of ['../fora.pdf', 'relatorios/../../fora.pdf', 'a\b.pdf', '/etc/passwd']) {
+      await expect(storage.salvar(chave, Buffer.from('x'), 'application/pdf')).rejects.toThrow(/inválida/);
+      await expect(storage.acesso(chave)).rejects.toThrow(/inválida/);
     }
-    await expect(storage.salvar('../fora.pdf', Buffer.from('x'), 'application/pdf')).rejects.toThrow(/inválida/);
   });
 });
 

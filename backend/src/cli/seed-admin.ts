@@ -6,7 +6,7 @@
  * Uso: npm run seed:admin (dev, via tsx) ou npm run seed:admin:prod (depois do build, via node).
  * Depois de criado, apague ADMIN_SENHA do ambiente e troque a senha pelo sistema.
  */
-import 'dotenv/config';
+import '../config/dotenv';
 import db from '../config/db';
 import { AppError } from '../domain/erros';
 import * as funcionarioService from '../services/funcionario.service';

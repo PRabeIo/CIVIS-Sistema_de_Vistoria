@@ -3,12 +3,17 @@
  * - Aplica, em ordem alfabética, os arquivos backend/migrations/*.sql ainda não aplicados.
  * - Cada arquivo roda numa transação e é registrado em public.schema_migrations.
  *
- * Uso: npm run migrate            (usa DATABASE_URL do .env)
+ * Uso: npm run migrate            (usa DATABASE_URL do .env da raiz do repositório)
  *      npm run migrate -- --reset (DERRUBA o schema public antes; só para dev/teste)
  */
-require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
+
+// .env único na raiz do repositório (na imagem Docker não existe: o env vem do compose).
+// Nos testes não é lido (o globalSetup roda no processo principal e o env vazaria para os workers).
+if (process.env.NODE_ENV !== 'test') {
+  require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env'), quiet: true });
+}
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations');
 

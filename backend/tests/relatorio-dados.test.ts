@@ -9,7 +9,7 @@ import sql from '../src/config/db.js';
 import { emTransacao } from '../src/config/transacao';
 import { STATUS } from '../src/domain/vistoriaStatus';
 import { processarFila } from '../src/services/relatorio.service';
-import { STORAGE_LOCAL_DIR } from '../src/services/storage.service';
+import { diretorioStorage } from '../src/services/storage.service';
 import { USUARIOS_SEED } from '../scripts/seed';
 import { tokenDe } from './helpers/auth';
 import { aguardarGeracao } from './helpers/relatorio';
@@ -101,13 +101,13 @@ describe('D3 + D4: o formulário fica gravado', () => {
     const fotos = await sql`SELECT comodo, storage_chave, tipo FROM vistoria_foto WHERE idvistoria = ${id}`;
     expect(fotos).toHaveLength(1);
     expect(fotos[0].storage_chave).toMatch(new RegExp(`^fotos/vistoria-${id}/[0-9a-f-]{36}\\.png$`));
-    expect(fs.readFileSync(path.join(STORAGE_LOCAL_DIR, fotos[0].storage_chave))).toEqual(PNG);
+    expect(fs.readFileSync(path.join(diretorioStorage(), fotos[0].storage_chave))).toEqual(PNG);
 
     const [v] = await sql`SELECT condicoesclimaticas, imprevistos, observacoes, relatorio_arquivo FROM vistoria WHERE idvistoria = ${id}`;
     expect(v).toMatchObject({ condicoesclimaticas: 'Ensolarado', imprevistos: 'Portaria atrasou', observacoes: 'Visita tranquila' });
 
     const [r] = await sql`SELECT versao, storage_chave, sha256, gerado_por, gerado_por_ia FROM relatorio WHERE idvistoria = ${id}`;
-    const pdf = fs.readFileSync(path.join(STORAGE_LOCAL_DIR, r.storage_chave));
+    const pdf = fs.readFileSync(path.join(diretorioStorage(), r.storage_chave));
     expect(r).toMatchObject({ versao: 1, storage_chave: v.relatorio_arquivo, gerado_por: idVistoriador, gerado_por_ia: false });
     expect(r.sha256).toBe(createHash('sha256').update(pdf).digest('hex'));
   });

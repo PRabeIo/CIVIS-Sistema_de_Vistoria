@@ -41,11 +41,10 @@ export async function verFoto(req: Request, res: Response) {
   const { idvistoria, idfoto } = validar(schemas.paramsFoto, req.params);
   ou404(await vistoriaService.buscarPorIdComAcesso(idvistoria, usuarioDe(req)), 'Vistoria não encontrada ou sem permissão.');
   const foto = ou404(await coletaService.chaveDaFoto(idvistoria, idfoto), 'Foto não encontrada.');
-  const acesso = ou404(await storage.acesso(foto.chave), 'Arquivo da foto não encontrado.');
+  const caminho = ou404(await storage.acesso(foto.chave), 'Arquivo da foto não encontrado.');
   res.setHeader('Cache-Control', 'private, max-age=300');
-  if (acesso.tipo === 'url') return res.redirect(302, acesso.url);
   res.setHeader('Content-Type', foto.tipo);
-  return res.sendFile(acesso.caminho);
+  return res.sendFile(caminho);
 }
 
 /** POST /vistorias/:id/coleta/enviar — gera o relatório com o que já está salvo. */

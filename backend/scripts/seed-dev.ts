@@ -7,7 +7,7 @@
  * Senha de todos os usuários: SEED_PASSWORD (padrão: a do seed mínimo). Só para ambiente local.
  * Uso: npm run seed:dev   (ou npm run db:reset, que recria o banco e roda este seed)
  */
-import 'dotenv/config';
+import '../src/config/dotenv';
 import bcrypt from 'bcrypt';
 import type postgres from 'postgres';
 import { STATUS, type StatusVistoria } from '../src/domain/vistoriaStatus';

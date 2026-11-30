@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  // .env único na raiz do repositório (o Vite só expõe as variáveis VITE_*)
+  envDir: '..',
   server: {
     proxy: {
       '/api': 'http://localhost:3001'

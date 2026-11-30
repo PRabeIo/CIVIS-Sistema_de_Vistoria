@@ -19,7 +19,6 @@ export default defineConfig({
       RATE_LIMIT_CADASTRO_MAX: '1000',
       // Nunca chamar a IA real nos testes: sem chave, o relatório usa o texto de fallback.
       GEMINI_API_KEY: '',
-      STORAGE_DRIVER: 'local',
     },
     // Os testes compartilham um único banco: rodar arquivos em série evita interferência.
     fileParallelism: false,
